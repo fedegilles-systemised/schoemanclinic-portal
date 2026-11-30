@@ -84,7 +84,7 @@ insert into public.user_roles (user_id, role) values
 insert into public.locations (id, name, kind, address, ghl_calendar_id) values
   ('c0000000-0000-4000-8000-000000000001', 'Harley Street', 'clinic', '1 Harley Street, London W1G', 'ghl_cal_demo_harley'),
   ('c0000000-0000-4000-8000-000000000002', 'Wimbledon', 'clinic', '1 Wimbledon Hill Road, London SW19', 'ghl_cal_demo_wimbledon'),
-  ('c0000000-0000-4000-8000-000000000003', 'Video', 'video', null, 'ghl_cal_demo_video');
+  ('c0000000-0000-4000-8000-000000000003', 'Online', 'video', null, 'ghl_cal_demo_video');
 
 insert into public.staff_profiles (id, user_id, job_title, clinical_role, gmc_number, signature_path, ghl_user_id, semble_user_id) values
   ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Medical Director', 'doctor', '0000001', 'a0000000-0000-4000-8000-000000000001/signature.png', 'ghl_user_demo_gs', 'semble_user_demo_gs'),

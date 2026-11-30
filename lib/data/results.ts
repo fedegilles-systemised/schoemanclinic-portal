@@ -107,6 +107,19 @@ export async function getResultsQueue(): Promise<ResultsQueue> {
   };
 }
 
+/** One patient's reports, newest first, for their record. Row-level security decides what the person may see. */
+export async function getPatientReports(patientId: string): Promise<ReportRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lab_reports")
+    .select(REPORT_COLUMNS)
+    .eq("patient_id", patientId)
+    .order("sample_date", { ascending: false, nullsFirst: true })
+    .limit(20);
+  if (error) throw new Error("Could not load this patient's results.");
+  return data.map(toReportRow);
+}
+
 export type EntryOptions = {
   patients: { id: string; name: string; clinicRef: string }[];
   markers: { id: string; name: string; code: string; unit: string | null; otherUnits: string[] }[];

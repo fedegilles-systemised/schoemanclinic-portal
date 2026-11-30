@@ -24,6 +24,7 @@ export type AttentionRow = {
 
 export type DiaryRow = {
   id: string;
+  patientId: string;
   startsAt: string;
   durationMin: number;
   type: string;
@@ -36,6 +37,7 @@ export type DiaryRow = {
 
 export type RiskCard = {
   appointmentId: string;
+  patientId: string;
   patientName: string;
   startsAt: string;
   orderStatus: OrderStatus;
@@ -101,7 +103,7 @@ export async function getClinicHome(locationId: string | null): Promise<ClinicHo
     supabase
       .from("appointments")
       .select(
-        "id, starts_at, patient:patient_profiles!inner(first_name, last_name), lab_orders!inner(status, due_by, sample_taken_at, panel:lab_panels(name))",
+        "id, starts_at, patient_id, patient:patient_profiles!inner(first_name, last_name), lab_orders!inner(status, due_by, sample_taken_at, panel:lab_panels(name))",
       )
       .gte("starts_at", dayStart)
       .lt("starts_at", riskEnd)
@@ -161,6 +163,7 @@ export async function getClinicHome(locationId: string | null): Promise<ClinicHo
     const openOrder = row.lab_orders.some((o) => o.status === "sent_to_patient" || o.status === "paid");
     return {
       id: row.id,
+      patientId: row.patient_id,
       startsAt: row.starts_at,
       durationMin: row.duration_min,
       type: row.type,
@@ -187,6 +190,7 @@ export async function getClinicHome(locationId: string | null): Promise<ClinicHo
       const order = row.lab_orders[0];
       return {
         appointmentId: row.id,
+        patientId: row.patient_id,
         patientName: fullName(row.patient),
         startsAt: row.starts_at,
         orderStatus: order.status,

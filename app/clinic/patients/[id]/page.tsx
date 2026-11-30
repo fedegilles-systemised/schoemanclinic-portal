@@ -26,6 +26,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasAnyOption, OPTION_CHECKS, type TreatmentOptions } from "@/lib/notes/options";
 import { getUpcomingAppointments } from "@/lib/data/appointments";
 import { listPatientOrders } from "@/lib/data/orders";
+import { getPatientReports } from "@/lib/data/results";
 import { getPatientAssignments, getReadings, listCourses } from "@/lib/data/education";
 import { getConsents } from "@/lib/data/consents";
 import { listDocuments } from "@/lib/data/documents";
@@ -102,7 +103,8 @@ export default async function PatientRecordPage({
   const today = todayInLondon();
   const myStaffId = canWrite ? await getMyStaffId(user.id) : null;
   const canOrder = user.roles.some((role) => role === "doctor" || role === "pa");
-  const [orders, assignments, library, readings, appointments, summary, documents, questions, safeguarding, consents, medicineList, forms, registration] = await Promise.all([
+  const [reports, orders, assignments, library, readings, appointments, summary, documents, questions, safeguarding, consents, medicineList, forms, registration] = await Promise.all([
+    getPatientReports(record.id),
     canOrder ? listPatientOrders(record.id) : Promise.resolve([]),
     getPatientAssignments(record.id),
     listCourses(),
@@ -197,6 +199,29 @@ export default async function PatientRecordPage({
       </section>
 
       <ConsentsSection consents={consents} />
+
+      <section aria-labelledby="lab-results" className="mb-12 flex flex-col gap-4">
+        <SectionHeader id="lab-results" title="Lab " accent="results" />
+        {reports.length === 0 ? (
+          <EmptyState>No lab results yet.</EmptyState>
+        ) : (
+          <ul className="flex flex-col divide-y divide-surface-border">
+            {reports.map((report) => (
+              <li key={report.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link href={`/clinic/results/${report.id}`} className="text-content underline underline-offset-2">
+                  {report.sampleDate ? formatDate(report.sampleDate) : "No sample date"} · {report.labName ?? "Lab results"}
+                </Link>
+                <span className="type-small text-content-muted">
+                  {report.resultCount} {report.resultCount === 1 ? "result" : "results"}
+                  {report.outOfRangeCount > 0 ? ` · ${report.outOfRangeCount} out of range` : ""}
+                  {" · "}
+                  {report.releasedAt ? `Released ${formatDate(report.releasedAt)}` : "Awaiting review"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {canOrder ? (
         <section aria-labelledby="bloods" className="mb-12 flex flex-col gap-4">
