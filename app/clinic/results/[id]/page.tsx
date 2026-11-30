@@ -119,7 +119,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       {isDoctor ? (
         <div className="mt-10 grid max-w-3xl gap-10">
           <section aria-labelledby="comments">
-            <SectionHeader id="comments" title="Comments on " accent="markers" className="mb-3" />
+            <SectionHeader id="comments" title="Comments on " accent="markers (optional)" className="mb-3" />
             <CommentsForm
               reportId={report.id}
               fields={report.results.map((r) => ({ id: r.id, name: r.markerName, comment: r.doctorComment }))}

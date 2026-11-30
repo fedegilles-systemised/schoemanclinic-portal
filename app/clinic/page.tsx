@@ -55,7 +55,11 @@ function Risk({ risk }: { risk: RiskCard }) {
   return (
     <Card>
       <div className="flex justify-between gap-2">
-        <CardTitle>{risk.patientName}</CardTitle>
+        <CardTitle>
+          <Link href={`/clinic/patients/${risk.patientId}`} className="text-content underline underline-offset-2">
+            {risk.patientName}
+          </Link>
+        </CardTitle>
         <StatusPill
           tone={due.overdue ? "danger" : "warning"}
           icon={due.overdue ? TriangleAlert : Clock}
@@ -128,12 +132,13 @@ export default async function ClinicHomePage({
       </div>
 
       <section className="mt-12 flex flex-col gap-4">
-        <SectionHeader title="Needs your " accent="attention">
-          <ComingSoon>
-            <Button variant="ghost" disabled>
+        <SectionHeader title="Results waiting for " accent="review">
+          <span className="flex items-center gap-4">
+            <span className="type-small text-content-muted">Reports a doctor has not yet signed off</span>
+            <Link href="/clinic/results" className="type-button-label inline-flex items-center gap-1 text-content no-underline">
               Open review queue <ArrowRight aria-hidden className="size-3.5" />
-            </Button>
-          </ComingSoon>
+            </Link>
+          </span>
         </SectionHeader>
         {home.attention.length ? (
           <Table>
@@ -187,11 +192,9 @@ export default async function ClinicHomePage({
                       {formatDate(row.receivedAt)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <ComingSoon>
-                        <Button variant="outline" size="sm" disabled>
-                          Review
-                        </Button>
-                      </ComingSoon>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/clinic/results/${row.reportId}`}>Review</Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 );
@@ -219,7 +222,9 @@ export default async function ClinicHomePage({
                 <TableRow key={row.id}>
                   <TableCell className="w-18 font-semibold tabular-nums">{formatTime(row.startsAt)}</TableCell>
                   <TableCell>
-                    <span className="font-medium">{row.patientName}</span>
+                    <Link href={`/clinic/patients/${row.patientId}`} className="font-medium text-content underline underline-offset-2">
+                      {row.patientName}
+                    </Link>
                     <span className="type-small block text-content-muted">{row.clinicRef}</span>
                   </TableCell>
                   <TableCell>
@@ -248,11 +253,9 @@ export default async function ClinicHomePage({
                     ) : null}
                   </TableCell>
                   <TableCell className="text-right">
-                    <ComingSoon>
-                      <Button variant="ghost" disabled>
-                        Open record
-                      </Button>
-                    </ComingSoon>
+                    <Button asChild variant="ghost">
+                      <Link href={`/clinic/patients/${row.patientId}`}>Open record</Link>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -264,8 +267,10 @@ export default async function ClinicHomePage({
       </section>
 
       <section className="mt-12 flex flex-col gap-4">
-        <SectionHeader title="Bloods " accent="at risk">
-          <span className="type-small text-content-muted">Appointments in the next 14 days without results</span>
+        <SectionHeader title="Tests " accent="at risk">
+          <span className="type-small text-content-muted">
+            Appointments in the next 14 days where the patient&apos;s ordered tests are not done yet
+          </span>
         </SectionHeader>
         {home.risks.length ? (
           <div className="grid gap-6 shell:grid-cols-3">
@@ -274,7 +279,7 @@ export default async function ClinicHomePage({
             ))}
           </div>
         ) : (
-          <EmptyState>Appointments that are missing results will appear here.</EmptyState>
+          <EmptyState>Appointments where ordered tests are still missing will appear here.</EmptyState>
         )}
       </section>
     </>

@@ -22,10 +22,11 @@ export function CommentsForm({
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="reportId" value={reportId} />
+      <p className="type-small text-content-muted">Optional. You can sign the report off without commenting on any marker.</p>
       {fields.map((field) => (
         <div key={field.id} className="flex flex-col gap-1.5">
           <label htmlFor={`comment_${field.id}`} className="type-eyebrow text-content-muted">
-            Comment on {field.name}
+            Comment on {field.name} (optional)
           </label>
           <Textarea id={`comment_${field.id}`} name={`comment_${field.id}`} defaultValue={field.comment ?? ""} maxLength={1000} className="min-h-20" />
         </div>
