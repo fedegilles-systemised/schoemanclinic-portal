@@ -31,17 +31,28 @@ function TabLink({ tab, activePath }: { tab: { href: string; label: string }; ac
 }
 
 /**
- * For signed-in admins only. It holds no patient or account data, but it describes how the
- * platform protects them, so it is not public. The proxy sends signed-out visitors to sign in
- * and brings them back; this checks again, as the server layouts do.
+ * TEMPORARY (30 November 2026): open to every signed-in person, whatever their role, so the
+ * clinic can review it without knowing which account they are using. To restore the admin-only
+ * rule, redirect when `!user.isAdmin` to `homePathFor(user) ?? "/login?error=no-access"`.
+ * It holds no patient or account data. The proxy sends signed-out visitors to sign in and
+ * brings them back; this checks again, as the server layouts do.
  */
 export async function requireKnowledgeBaseReader(returnPath: string) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${returnPath}`);
-  if (!user.isAdmin || user.isSuspended) redirect(homePathFor(user) ?? "/login?error=no-access");
+  if (user.isSuspended) redirect("/login?error=no-access");
 }
 
-export function KnowledgeBaseShell({
+const ROLE_LABELS: Record<string, string> = {
+  admin: "admin",
+  doctor: "doctor",
+  pa: "PA",
+  nurse: "nurse",
+  health_coach: "health coach",
+  patient: "patient",
+};
+
+export async function KnowledgeBaseShell({
   activePath,
   source,
   titleBefore,
@@ -54,16 +65,27 @@ export function KnowledgeBaseShell({
   titleAccent: string;
   intro: string;
 }) {
+  const user = await getCurrentUser();
+  const home = user ? homePathFor(user) : null;
+  const roles = user?.roles.map((role) => ROLE_LABELS[role] ?? role).join(", ") ?? "";
   const sections = Array.from(source.matchAll(/^## (.+)$/gm), (match) => ({ id: slugify(match[1]), title: match[1] }));
 
   return (
     <div className="min-h-dvh">
       <SessionGuard kind="staff" />
       <main className="mx-auto max-w-[1160px] px-5 pb-12 shell:pb-16">
-        <div className="type-table py-6 text-right">
-          <Link href="/clinic" className="text-secondary underline underline-offset-4 hover:text-content">
-            Back to the clinic
-          </Link>
+        <div className="type-table flex flex-wrap items-center justify-end gap-x-6 gap-y-1 py-6 text-right">
+          {user ? (
+            <span className="text-content-muted">
+              Signed in as {user.email}
+              {roles ? ` · ${roles}` : ""}
+            </span>
+          ) : null}
+          {home ? (
+            <Link href={home} className="text-secondary underline underline-offset-4 hover:text-content">
+              {home === "/clinic" ? "Back to the clinic" : "Back to your portal"}
+            </Link>
+          ) : null}
         </div>
         <header className="mb-10 flex flex-col items-center text-center shell:mb-14">
           <Wordmark />
