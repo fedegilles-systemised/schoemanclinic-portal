@@ -11,6 +11,8 @@ import { getCurrentUser, homePathFor } from "@/lib/auth/session";
 import { FLOW_GUIDES, flowHref } from "@/lib/knowledge-base/flows";
 import { cn } from "@/lib/utils";
 
+const WAITING = { href: "/knowledge-base/waiting", label: "Waiting for you" } as const;
+const MESSAGES = { href: "/knowledge-base/messages", label: "Messages" } as const;
 const HOW_IT_WORKS = { href: "/knowledge-base", label: "How it works" } as const;
 const ROADMAP = { href: "/knowledge-base/roadmap", label: "Roadmap" } as const;
 
@@ -95,8 +97,10 @@ export async function KnowledgeBaseShell({
           </h1>
           <p className="type-body mt-4 max-w-[58ch] text-content-muted">{intro}</p>
           <nav aria-label="Knowledge base" className="type-eyebrow mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3">
+            <TabLink tab={WAITING} activePath={activePath} />
             <TabLink tab={HOW_IT_WORKS} activePath={activePath} />
             <UserFlowsMenu flows={USER_FLOWS} activePath={activePath} />
+            <TabLink tab={MESSAGES} activePath={activePath} />
             <TabLink tab={ROADMAP} activePath={activePath} />
           </nav>
         </header>

@@ -1,0 +1,42 @@
+## How to use this page
+
+This is the one list of what we need from you, in order of priority. Everything else in the knowledge base is information: how Clinic Hub works, the guides and the wording of each message. Work from this page, and answer in the knowledge base or by one reply to the project team. We update the list as items are done.
+
+**Why the order.** The first group stops us finishing the first usable version this month. The second group is needed before we go live in January. The third can wait until after go-live.
+
+## This week
+
+| # | What we need | Why | How |
+| --- | --- | --- | --- |
+| 1 | Read the **[Messages](/knowledge-base/messages)** page and tell us any wording to change. Answer its five questions: WhatsApp for every patient, reminder weeks, who may release results, the three-day reminder details | We are building the reminders and the two-step release from your answers | Write on the page or reply once to the project team |
+| 2 | Send the **TDL email**. The text is base email A on the [Roadmap](/knowledge-base/roadmap#base-emails) | Until TDL answers we cannot send orders to TDL or match its results automatically | Copy, fill the square brackets, send from the clinic's address |
+| 3 | The cancellation **fee for each appointment type**, the **policy wording** and the **card provider's name** | Needed for the three-day reminder and the late-cancellation charge | Reply with the figures and the final wording |
+| 4 | Which appointment types **need bloods before the visit** | The blood reminders follow this list | Reply with the list |
+| 5 | Tell us whether **prescriptions by email** should be a signed PDF attached or a secure link, and which pharmacies receive them | Not every pharmacy uses SignatureRx | Reply |
+
+## Before we go live
+
+| # | What we need | Why | How |
+| --- | --- | --- | --- |
+| 6 | **SignatureRx and CloudRx.** The connection with PCCA and SignatureRx, your decision on Claude RX and its API, and each doctor's integration code | A doctor cannot send a prescription from Clinic Hub until the codes are in | Base email B on the [Roadmap](/knowledge-base/roadmap#base-emails) |
+| 7 | **AssemblyAI's data processing agreement.** The clinic signs it on its own AssemblyAI account | Call recording stays off until it is signed | Base email E on the [Roadmap](/knowledge-base/roadmap#base-emails) |
+| 8 | **GoHighLevel telephone registration** (regulatory bundle) | The phone system, texts after a missed call and Conversations in Clinic Hub need it | Base item D on the [Roadmap](/knowledge-base/roadmap#base-emails). We can do it on a call |
+| 9 | **Oura and WHOOP.** Register a developer application in the clinic's name with each, and send us the keys | We cannot connect wearables without them | Base item F on the [Roadmap](/knowledge-base/roadmap#base-emails) |
+| 10 | **GutMap and Regenerus.** Whether they are ordered and paid in Clinic Hub, or only recorded as awaited | Decides what we build for them. GutMap has a landing page; Regenerus needs a manual order in their platform | Reply |
+| 11 | **Your letter-writing tool.** Two or three examples of the letters you write most, and which parts change each time | So we can build letter writing into Clinic Hub | Send the examples |
+| 12 | **Moving from Semble.** What must come across: historical PDFs, notes, contacts, and who checks them | Nothing moves until we know what Semble can export | Reply |
+| 13 | **Your domain.** Who manages the clinic's domain, and when it can move to the new site and portal | Going live means swapping the portal and website to your domain | Tell us when you are ready |
+
+## After go-live
+
+| # | What | Note |
+| --- | --- | --- |
+| 14 | Packages and clinical pathways | Planned, once notes, orders and follow-ups are in use |
+| 15 | Giving Claude access to the website on GitHub | A short call after go-live |
+| 16 | A call with the clinic team | To go through the portal together |
+
+## What is done on our side
+
+- The dashboard boxes open their list when clicked.
+- This page, the Messages page and the user flow chart.
+- The answers you gave on 2 December, now in the flow chart and the messages.

@@ -67,6 +67,20 @@ const signatureRxSchema = z.object({
   SIGNATURERX_BASE_URL: z.enum(["https://stage-srx.signaturerx.co.uk", "https://app.signaturerx.co.uk"]),
 });
 
+const nordicSchema = z.object({
+  // Nordic Group's web service (kit orders and results). The sandbox until Nordic sends live details.
+  // Only https addresses on nordicvms.com are accepted, so the account password cannot be sent elsewhere.
+  NORDIC_API_URL: z.url().refine((value) => {
+    const url = new URL(value);
+    return url.protocol === "https:" && (url.hostname === "nordicvms.com" || url.hostname.endsWith(".nordicvms.com"));
+  }, "must be an https address on nordicvms.com"),
+  NORDIC_API_USER: z.string().min(1),
+  NORDIC_API_PASSWORD: z.string().min(1),
+  NORDIC_API_ACCOUNT: z.string().min(1),
+  // The shared key Nordic signs every call with. Never in the repository: the password manager, then Vercel.
+  NORDIC_API_HASH_KEY: z.string().min(1),
+});
+
 const transcriptionSchema = z.object({
   // AssemblyAI, EU region: call recordings are transcribed there. Needs a data processing agreement.
   ASSEMBLYAI_API_KEY: z.string().min(1),
@@ -192,6 +206,22 @@ export function getWearableProviderEnv(provider: WearableProviderId): { clientId
   const site = z.url().safeParse(process.env.SITE_URL);
   if (!clientId || !clientSecret || !site.success || !wearableKeySchema.safeParse(process.env.WEARABLE_TOKEN_ENCRYPTION_KEY).success) return null;
   return { clientId, clientSecret, redirectUri: `${site.data.replace(/\/$/, "")}/api/wearables/${provider}/callback` };
+}
+
+/** Server-only Nordic variables, for lib/labs/nordic.ts. */
+export function getNordicEnv(): z.infer<typeof nordicSchema> {
+  assertServer();
+  const parsed = nordicSchema.safeParse({
+    NORDIC_API_URL: process.env.NORDIC_API_URL,
+    NORDIC_API_USER: process.env.NORDIC_API_USER,
+    NORDIC_API_PASSWORD: process.env.NORDIC_API_PASSWORD,
+    NORDIC_API_ACCOUNT: process.env.NORDIC_API_ACCOUNT,
+    NORDIC_API_HASH_KEY: process.env.NORDIC_API_HASH_KEY,
+  });
+  if (!parsed.success) {
+    throw new Error(`Invalid Nordic environment: ${formatIssues(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
 /** Server-only GoHighLevel variables, for lib/ghl/. */

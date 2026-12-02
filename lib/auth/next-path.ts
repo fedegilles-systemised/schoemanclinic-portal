@@ -8,6 +8,8 @@ const RETURN_PATHS: readonly string[] = [
   "/knowledge-base",
   "/knowledge-base/test-results",
   "/knowledge-base/roadmap",
+  "/knowledge-base/waiting",
+  "/knowledge-base/messages",
   ...FLOW_GUIDES.map((flow) => flowHref(flow.slug)),
 ];
 
