@@ -113,6 +113,7 @@ export default async function ClinicHomePage({
 
       <div className="grid grid-cols-1 gap-6 phone:grid-cols-2 min-[1100px]:grid-cols-4">
         <StatCard
+          href="/clinic/diary"
           label="Today's appointments"
           value={home.todayCount}
           context={
@@ -122,12 +123,13 @@ export default async function ClinicHomePage({
           }
         />
         <StatCard
+          href="/clinic/results#awaiting"
           label="Results to review"
           value={home.toReviewCount}
           urgent={home.toReviewOutOfRange > 0}
           context={`${home.toReviewOutOfRange} with out-of-range values`}
         />
-        <StatCard label="Imports waiting" value={home.importsWaiting} context="Uploaded and emailed reports" />
+        <StatCard href="/clinic/results#imports" label="Imports waiting" value={home.importsWaiting} context="Uploaded and emailed reports" />
         <StatCard label="Open tasks" value="—" context="In GoHighLevel" />
       </div>
 
