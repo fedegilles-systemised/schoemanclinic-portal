@@ -67,6 +67,8 @@ async function call(operation: string, extra: NordicParams): Promise<unknown> {
     headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: nordicSoapAction(operation) },
     body: nordicEnvelope(operation, params, env.NORDIC_API_HASH_KEY),
     cache: "no-store",
+    // The body holds the account's password: never follow a redirect to another host.
+    redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`Nordic ${operation} answered ${response.status}.`);
