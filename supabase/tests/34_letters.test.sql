@@ -133,5 +133,19 @@ select throws_ok(
   format($$ select t.run(t.gina(), $q$select public.sign_letter(%L)$q$) $$, (select id from public.letters where title = 'Spare')),
   '22023', null, 'an archived draft cannot be signed');
 
+-- A GMC number is needed --------------------------------------------------------------------
+
+update public.staff_profiles set gmc_number = null where id = t.s_gina();
+select t.run(t.gina(), format($q$insert into public.letters (patient_id, author_id, title, content) values (%L, %L, 'No number', '{"summary":"x"}')$q$, t.p_eleanor(), t.s_gina()));
+select throws_ok(
+  format($$ select t.run(t.gina(), $q$select public.sign_letter(%L)$q$) $$, (select id from public.letters where title = 'No number')),
+  '22023', null, 'a doctor with no GMC number cannot sign');
+select is(
+  t.run('a0000000-0000-4000-8000-000000000006', format($q$update public.staff_profiles set gmc_number = '1234567' where id = %L$q$, t.s_gina())),
+  1, 'an admin adds the number');
+select lives_ok(
+  format($$ select t.run(t.gina(), $q$select public.sign_letter(%L)$q$) $$, (select id from public.letters where title = 'No number')),
+  'and then the doctor signs');
+
 select * from finish();
 rollback;
