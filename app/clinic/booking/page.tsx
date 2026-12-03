@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { AddHoursForm, AddTypeForm, RemoveHoursButton, TypeActiveButton, TypeOnlineButton, WEEKDAYS } from "@/components/booking/settings-forms";
+import { AddHoursForm, AddTypeForm, RemoveHoursButton, TypeActiveButton, TypeBloodsButton, TypeFeeForm, TypeOnlineButton, WEEKDAYS } from "@/components/booking/settings-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getMyStaffId } from "@/lib/data/patient-record";
+import { formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Booking · The Schoeman Clinic" };
 
@@ -19,7 +21,7 @@ export default async function BookingSettingsPage() {
   if (user.isSuspended || !user.isStaff) redirect("/clinic");
   const supabase = await createClient();
   const [types, hours, directory, locations, myStaffId] = await Promise.all([
-    supabase.from("appointment_types").select("id, name, duration_min, location_kind, bookable_by_patients, bookable_online, active").order("name"),
+    supabase.from("appointment_types").select("id, name, duration_min, location_kind, bookable_by_patients, bookable_online, needs_bloods, late_fee_pence, active").order("name"),
     supabase.from("clinician_availability").select("id, staff_id, weekday, start_time, end_time, location_id").eq("active", true).order("weekday").order("start_time"),
     supabase.rpc("get_staff_directory"),
     supabase.from("locations").select("id, name").order("name"),
@@ -36,7 +38,13 @@ export default async function BookingSettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Booking" title="Booking " accent="settings" description="Appointment types, and the weekly hours in which each clinician can be booked (London time)." />
+      <PageHeader eyebrow="Booking" title="Booking " accent="settings" description="Appointment types, and the weekly hours in which each clinician can be booked (London time).">
+        {managesAll ? (
+          <Link href="/clinic/late-fees" className="type-button-label text-content no-underline">
+            Late cancellations
+          </Link>
+        ) : null}
+      </PageHeader>
 
       <section aria-labelledby="types" className="mb-12 flex flex-col gap-4">
         <SectionHeader id="types" title="Appointment " accent="types" />
@@ -50,6 +58,7 @@ export default async function BookingSettingsPage() {
                 <TableHead>Length</TableHead>
                 <TableHead>Where</TableHead>
                 <TableHead>Who can book</TableHead>
+                <TableHead>Cancellation fee (£)</TableHead>
                 {user.isAdmin ? (
                   <TableHead>
                     <span className="sr-only">Action</span>
@@ -69,11 +78,16 @@ export default async function BookingSettingsPage() {
                   <TableCell>
                     {t.bookable_by_patients ? "Patients and staff" : "Staff only"}
                     {t.bookable_online ? <span className="type-small block text-content-muted">New patients online too</span> : null}
+                    {t.needs_bloods ? <span className="type-small block text-content-muted">Bloods needed before the visit</span> : null}
+                  </TableCell>
+                  <TableCell>
+                    {user.isAdmin ? <TypeFeeForm id={t.id} feePence={t.late_fee_pence} name={t.name} /> : <span className="tabular-nums">{t.late_fee_pence ? formatMoney(t.late_fee_pence) : "None"}</span>}
                   </TableCell>
                   {user.isAdmin ? (
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1">
                         <TypeOnlineButton id={t.id} online={t.bookable_online} name={t.name} />
+                        <TypeBloodsButton id={t.id} needs={t.needs_bloods} name={t.name} />
                         <TypeActiveButton id={t.id} active={t.active} name={t.name} />
                       </div>
                     </TableCell>

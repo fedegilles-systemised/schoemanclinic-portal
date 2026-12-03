@@ -5,9 +5,11 @@ import { AppointmentsTable } from "@/components/booking/appointments-table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
+import Link from "next/link";
 import { freeSlots } from "@/lib/booking/slots";
 import { getBookingOptions, getUpcomingAppointments } from "@/lib/data/appointments";
 import { getPortalPatientId } from "@/lib/data/education";
+import { isCardSavingOn } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Appointments · The Schoeman Clinic" };
 
@@ -31,7 +33,13 @@ export default async function PortalAppointmentsPage({ searchParams }: { searchP
         title="Your "
         accent="appointments"
         description="To change or cancel an appointment, please contact the clinic at least 48 hours before."
-      />
+      >
+        {isCardSavingOn() ? (
+          <Link href="/portal/card" className="type-button-label text-content no-underline">
+            Payment card
+          </Link>
+        ) : null}
+      </PageHeader>
       {params.booked ? (
         <div className="mb-6">
           <Alert variant="success">

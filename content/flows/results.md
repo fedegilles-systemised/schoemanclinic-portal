@@ -85,7 +85,7 @@ Try each of these. If one does not behave as written, tell us.
 - **Patient uploads.** A patient cannot upload a PDF yet.
 - **Ordering and paying for bloods.** This test starts at the lab report. Ordering has its own guide.
 - **Guardians.** A guardian does not see the patient's results yet.
-- **Results by message.** Only the portal and the email notice exist. WhatsApp comes later.
+- **Results by message.** The portal and the email notice exist, and WhatsApp goes alongside the email once the clinic's messaging system is connected.
 
 ## What we would like you to tell us
 

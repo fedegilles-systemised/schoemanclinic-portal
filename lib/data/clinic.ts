@@ -67,7 +67,7 @@ function fullName(p: { first_name: string; last_name: string }): string {
 /**
  * Everything on the clinic home, read through the signed-in person's session, so each
  * role sees what row-level security allows: PAs and admins see every patient, doctors,
- * nurses and health coaches the patients on their care team.
+ * nurses and longevity coaches the patients on their care team.
  */
 export async function getClinicHome(locationId: string | null): Promise<ClinicHome> {
   const supabase = await createClient();
@@ -210,4 +210,14 @@ export async function getClinicNavCounts(): Promise<{ review: number; imports: n
     supabase.from("result_imports").select("id", { count: "exact", head: true }).in("status", ["needs_match", "matched"]),
   ]);
   return { review: review.count ?? 0, imports: imports.count ?? 0 };
+}
+
+export type MissingBloods = { appointmentId: string; patientId: string; patientName: string; startsAt: string };
+
+/** Appointments within a week whose bloods are needed and not in, for the patients this person can open. */
+export async function listMissingBloods(): Promise<MissingBloods[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("appointments_missing_bloods");
+  if (error) throw new Error("Could not load the missing blood tests.");
+  return data.map((row) => ({ appointmentId: row.appointment_id, patientId: row.patient_id, patientName: row.patient_name, startsAt: row.starts_at }));
 }

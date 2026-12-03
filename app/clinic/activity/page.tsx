@@ -24,6 +24,7 @@ const ACTIONS: Record<string, string> = {
 const ENTITIES: Record<string, string> = {
   patient_profiles: "Patient record",
   lab_reports: "Lab report",
+  letters: "Letter",
   results: "Result",
   documents: "Document",
   lab_orders: "Lab order",

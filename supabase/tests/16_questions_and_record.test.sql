@@ -53,12 +53,16 @@ select pg_temp.become('a0000000-0000-4000-8000-000000000001');
 select cmp_ok((select count(*)::int from public.consents where patient_id = 'd0000000-0000-4000-8000-000000000001'), '>', 0, 'her doctor reads her consents');
 reset role;
 
--- The fuller record: a PA records an allergy but cannot diagnose.
+-- The fuller record: a PA reads allergies and records none (3 December 2026), and cannot diagnose.
 select pg_temp.become('a0000000-0000-4000-8000-000000000003');
-select lives_ok($$ insert into public.patient_allergies (patient_id, substance, recorded_by) values ('d0000000-0000-4000-8000-000000000001', 'Penicillin', 'b0000000-0000-4000-8000-000000000003') $$, 'a PA records an allergy');
+select throws_ok($$ insert into public.patient_allergies (patient_id, substance, recorded_by) values ('d0000000-0000-4000-8000-000000000001', 'Penicillin', 'b0000000-0000-4000-8000-000000000003') $$, '42501', null, 'a PA records no allergy');
 select throws_ok($$ insert into public.diagnoses (patient_id, label, recorded_by) values ('d0000000-0000-4000-8000-000000000001', 'Test', 'b0000000-0000-4000-8000-000000000003') $$, '42501', null, 'a PA cannot add a diagnosis');
 select is((select count(*)::int from public.safeguarding_alerts), 3, 'a PA reads safeguarding alerts (27 November 2026)');
-select lives_ok($$ update public.patient_allergies set archived_at = now() where substance = 'Penicillin' and recorded_by = 'b0000000-0000-4000-8000-000000000003' $$, 'and can remove an allergy entered by mistake');
+reset role;
+select id as coach_staff from public.staff_profiles where user_id = 'a0000000-0000-4000-8000-000000000005' \gset
+select pg_temp.become('a0000000-0000-4000-8000-000000000005');
+insert into public.patient_allergies (patient_id, substance, recorded_by) values ('d0000000-0000-4000-8000-000000000001', 'Mistaken entry', :'coach_staff');
+select lives_ok($$ update public.patient_allergies set archived_at = now() where substance = 'Mistaken entry' $$, 'a longevity coach records one and removes it if entered by mistake');
 select is((select count(*)::int from public.patient_allergies where patient_id = 'd0000000-0000-4000-8000-000000000001' and archived_at is not null), 1, 'which is archived, not deleted');
 reset role;
 

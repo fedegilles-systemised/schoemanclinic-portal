@@ -20,12 +20,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { RegistrationPanel } from "@/components/registration/registration-panel";
+import { RegistrationPanel, RegistrationSummary } from "@/components/registration/registration-panel";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasAnyOption, OPTION_CHECKS, type TreatmentOptions } from "@/lib/notes/options";
 import { getUpcomingAppointments } from "@/lib/data/appointments";
 import { listPatientOrders } from "@/lib/data/orders";
+import { GUTMAP_ORDER_URL } from "@/lib/orders/constants";
 import { getPatientReports } from "@/lib/data/results";
 import { getPatientAssignments, getReadings, listCourses } from "@/lib/data/education";
 import { getConsents } from "@/lib/data/consents";
@@ -123,7 +124,7 @@ export default async function PatientRecordPage({
   const identityChecker = registration?.identityCheckedBy
     ? ((await supabase.rpc("get_staff_directory")).data ?? []).find((person) => person.profile_id === registration.identityCheckedBy)?.full_name ?? null
     : null;
-  const canSeeIdentity = user.roles.some((role) => role === "pa" || role === "admin");
+  const canCheckIdentity = user.roles.some((role) => role === "pa" || role === "admin");
   const assignable = library.filter((course) => course.published && !assignments.some((a) => a.courseId === course.id));
   const recordings = await getRecordings(record.id);
   const canRecord = canWrite && Boolean(myStaffId) && isTranscriptionConfigured();
@@ -173,12 +174,14 @@ export default async function PatientRecordPage({
 
       <SafeguardingSection patientId={record.id} alerts={safeguarding} today={today} canEdit={isDoctor} />
 
+      <RegistrationSummary registration={registration} />
+
       <ClinicalSummarySection
         patientId={record.id}
         allergies={summary.allergies}
         diagnoses={summary.diagnoses}
         medications={summary.medications}
-        canAddAllergy={canManageDocuments}
+        canAddAllergy={canWrite}
         canDiagnose={isDoctor}
         canPrescribe={isDoctor}
         listNames={medicineList.map((m) => m.name)}
@@ -187,7 +190,7 @@ export default async function PatientRecordPage({
 
       <QuestionsSection questions={questions} />
 
-      <RegistrationPanel patientId={record.id} registration={registration} required={record.registrationRequired} canSeeIdentity={canSeeIdentity} checkedBy={identityChecker} />
+      <RegistrationPanel patientId={record.id} registration={registration} required={record.registrationRequired} canCheckIdentity={canCheckIdentity} checkedBy={identityChecker} />
 
       <section aria-labelledby="forms" className="mb-12 flex flex-col gap-4">
         <SectionHeader id="forms" title="Submitted " accent="forms" />
@@ -215,7 +218,7 @@ export default async function PatientRecordPage({
                   {report.resultCount} {report.resultCount === 1 ? "result" : "results"}
                   {report.outOfRangeCount > 0 ? ` · ${report.outOfRangeCount} out of range` : ""}
                   {" · "}
-                  {report.releasedAt ? `Released ${formatDate(report.releasedAt)}` : "Awaiting review"}
+                  {report.releasedAt ? `Released ${formatDate(report.releasedAt)}` : report.signed ? "Signed off, not released" : "Awaiting review"}
                 </span>
               </li>
             ))}
@@ -226,9 +229,14 @@ export default async function PatientRecordPage({
       {canOrder ? (
         <section aria-labelledby="bloods" className="mb-12 flex flex-col gap-4">
           <SectionHeader id="bloods" title="Blood " accent="tests">
-            <Link href={`/clinic/patients/${record.id}/order`} className="type-button-label text-content no-underline">
-              Order bloods
-            </Link>
+            <span className="flex items-center gap-4">
+              <a href={GUTMAP_ORDER_URL} target="_blank" rel="noopener noreferrer" className="type-button-label text-content no-underline">
+                Order GutMap<span className="sr-only"> (opens their site in a new tab)</span>
+              </a>
+              <Link href={`/clinic/patients/${record.id}/order`} className="type-button-label text-content no-underline">
+                Order bloods
+              </Link>
+            </span>
           </SectionHeader>
           {orders.length === 0 ? <EmptyState>No blood tests ordered.</EmptyState> : <OrdersTable rows={orders} showPatient={false} />}
         </section>
@@ -285,6 +293,14 @@ export default async function PatientRecordPage({
           {readings.length === 0 ? <EmptyState>The patient has not added any readings.</EmptyState> : <ReadingsTable readings={readings} />}
         </section>
       </div>
+
+      <section aria-labelledby="letters" className="mb-12">
+        <SectionHeader id="letters" title="Consultation " accent="letters">
+          <Link href={`/clinic/patients/${record.id}/letters`} className="type-button-label text-content no-underline">
+            Open letters
+          </Link>
+        </SectionHeader>
+      </section>
 
       <DocumentsSection patientId={record.id} documents={documents} canManage={canManageDocuments} />
 

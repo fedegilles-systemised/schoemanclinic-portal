@@ -8,11 +8,11 @@ This is the one list of what we need from you, in order of priority. Everything 
 
 | # | What we need | Why | How |
 | --- | --- | --- | --- |
-| 1 | Read the **[Messages](/knowledge-base/messages)** page and tell us any wording to change. Answer its five questions: WhatsApp for every patient, reminder weeks, who may release results, the three-day reminder details | We are building the reminders and the two-step release from your answers | Write on the page or reply once to the project team |
+| 1 | Read the **[Messages](/knowledge-base/messages)** page and tell us any wording to change. Answer its questions: the WhatsApp box on the registration form, who may release results, the three-day reminder wording | The reminders are built and wait for your agreement before they are switched on | Write on the page or reply once to the project team |
 | 2 | Send the **TDL email**. The text is base email A on the [Roadmap](/knowledge-base/roadmap#base-emails) | Until TDL answers we cannot send orders to TDL or match its results automatically | Copy, fill the square brackets, send from the clinic's address |
-| 3 | The cancellation **fee for each appointment type**, the **policy wording** and the **card provider's name** | Needed for the three-day reminder and the late-cancellation charge | Reply with the figures and the final wording |
+| 3 | Check the **cancellation fees** on Booking settings, tell us the fee for the **60-minute follow-up**, and agree the **card consent wording** on the [Messages](/knowledge-base/messages) page. We use Stripe as the card provider | Saved cards and the late-cancellation fee are built and wait for your agreement before they are switched on | Reply |
 | 4 | Which appointment types **need bloods before the visit** | The blood reminders follow this list | Reply with the list |
-| 5 | Tell us whether **prescriptions by email** should be a signed PDF attached or a secure link, and which pharmacies receive them | Not every pharmacy uses SignatureRx | Reply |
+| 5 | **Prescriptions by email.** Each pharmacy's email address, each doctor's signature image and GMC number, and **written confirmation from the pharmacies that they accept a prescription signed with a signature image**. UK rules ask for an advanced electronic signature on electronic prescriptions, so please ask them. Please also have each pharmacy confirm its address, and that it is content to receive prescriptions by email | It is built and stays switched off until then | Add the addresses under Prescriptions; each doctor adds their signature on their profile; forward the pharmacies' replies |
 
 ## Before we go live
 
@@ -23,7 +23,7 @@ This is the one list of what we need from you, in order of priority. Everything 
 | 8 | **GoHighLevel telephone registration** (regulatory bundle) | The phone system, texts after a missed call and Conversations in Clinic Hub need it | Base item D on the [Roadmap](/knowledge-base/roadmap#base-emails). We can do it on a call |
 | 9 | **Oura and WHOOP.** Register a developer application in the clinic's name with each, and send us the keys | We cannot connect wearables without them | Base item F on the [Roadmap](/knowledge-base/roadmap#base-emails) |
 | 10 | **GutMap and Regenerus.** Whether they are ordered and paid in Clinic Hub, or only recorded as awaited | Decides what we build for them. GutMap has a landing page; Regenerus needs a manual order in their platform | Reply |
-| 11 | **Your letter-writing tool.** Two or three examples of the letters you write most, and which parts change each time | So we can build letter writing into Clinic Hub | Send the examples |
+| 11 | **Supplements for your letters.** The supplements spreadsheet, your discount codes and the Healf storefront link | So each letter can end with a summary of supplements and where to buy them | Send the three items |
 | 12 | **Moving from Semble.** What must come across: historical PDFs, notes, contacts, and who checks them | Nothing moves until we know what Semble can export | Reply |
 | 13 | **Your domain.** Who manages the clinic's domain, and when it can move to the new site and portal | Going live means swapping the portal and website to your domain | Tell us when you are ready |
 
@@ -38,5 +38,8 @@ This is the one list of what we need from you, in order of priority. Everything 
 ## What is done on our side
 
 - The dashboard boxes open their list when clicked.
+- Letters: a doctor writes a consultation letter, edits and signs it; it opens as a PDF with their signature, and a doctor or PA can share it with the patient.
+- Reminders before appointments, sign-off and release as two steps, registration of children by a guardian, saved cards with the late cancellation fee, and prescriptions by email. Reminders, cards and prescriptions by email stay switched off until your answers above.
+- WhatsApp alongside every patient email, ready for when the messaging system is connected.
 - This page, the Messages page and the user flow chart.
 - The answers you gave on 2 December, now in the flow chart and the messages.

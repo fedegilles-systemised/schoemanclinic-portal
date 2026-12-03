@@ -8,6 +8,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { afterChange, deliveryLine } from "@/lib/booking/follow-up";
 import { googleSessionFor, listEvents } from "@/lib/calendar/google";
+import { getSavedCardFor } from "@/lib/data/cards";
+import { isCardSavingOn } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export type BookingFormState = { error?: string; saved?: string };
@@ -58,6 +60,8 @@ export async function bookAppointment(_state: BookingFormState, formData: FormDa
   const delivery = await afterChange(appointmentId, false);
   if (input.back === "portal") {
     revalidatePath("/portal/appointments");
+    // Where cards are asked for, a patient booking without one is taken to save it.
+    if (isCardSavingOn() && !(await getSavedCardFor(input.patientId))) redirect("/portal/card?booked=1");
     redirect("/portal/appointments?booked=1");
   }
   revalidatePath(`/clinic/patients/${input.patientId}`);

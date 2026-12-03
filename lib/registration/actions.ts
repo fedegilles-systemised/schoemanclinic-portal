@@ -27,6 +27,7 @@ function friendly(message: string | undefined): string {
     "Answer every question marked as needed.",
     "You do not need to complete this form.",
     "This form is already complete.",
+    "Only a patient, or a guardian who can act for them, can complete this form.",
   ];
   return known.find((k) => message?.includes(k)) ?? GENERIC_FAILURE;
 }
@@ -68,15 +69,17 @@ const schema = z.object({
 });
 
 /**
- * A new patient completes the registration form for themselves, once. The photo ID goes to its own private
+ * A new patient completes the registration form, once: for themselves, or a guardian who can act for them. The photo ID goes to its own private
  * store first; the database then writes the registration, fills the gaps on their record, and keeps a permanent
  * copy of the form. Nothing is written if the form is not complete.
  */
 export async function submitRegistration(_state: RegistrationFormState, formData: FormData): Promise<RegistrationFormState> {
   const user = await getCurrentUser();
   if (!user || user.isSuspended || !user.hasPatientView) redirect("/portal");
-  const me = await getMyRegistration();
-  if (!me || !me.needed) redirect("/portal");
+  // A guardian names the patient; the database checks again that they may act for them.
+  const named = z.uuid().safeParse(formData.get("patientId"));
+  const me = await getMyRegistration(named.success ? named.data : undefined);
+  if (!me || !me.needed || !me.mayComplete) redirect("/portal");
 
   const parsed = schema.safeParse({
     title: field(formData, "title"),
@@ -118,6 +121,7 @@ export async function submitRegistration(_state: RegistrationFormState, formData
   const d = parsed.data;
   const { error } = await supabase.rpc("submit_registration", {
     _d: {
+      patient_id: named.success ? me.patientId : "",
       title: d.title ?? "",
       address_line1: d.addressLine1 ?? "",
       address_line2: d.addressLine2 ?? "",

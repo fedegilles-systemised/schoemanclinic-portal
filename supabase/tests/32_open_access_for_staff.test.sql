@@ -134,7 +134,8 @@ select is(t.n(t.ruth(), 'select * from public.safeguarding_alerts'), 0, 'a guard
 -- The diary: every clinician's bookings, to every member of the team -------------------------------------
 
 insert into public.appointments (patient_id, clinician_id, location_id, starts_at, duration_min, type, status, source)
-  values ('d0000000-0000-4000-8000-000000000004', t.s_laura(), 'c0000000-0000-4000-8000-000000000001', now() + interval '2 days', 30, 'Follow-up', 'confirmed', 'clinic_hub');
+  values ('d0000000-0000-4000-8000-000000000004', t.s_laura(), 'c0000000-0000-4000-8000-000000000001', now() + interval '2 days', 30, 'Follow-up', 'confirmed', 'clinic_hub'),
+    ('d0000000-0000-4000-8000-000000000001', t.s_gina(), 'c0000000-0000-4000-8000-000000000001', now() + interval '3 days', 30, 'Follow-up', 'confirmed', 'clinic_hub');
 select cmp_ok((select count(distinct clinician_id)::int from public.appointments where status <> 'cancelled' and starts_at between now() and now() + interval '7 days'), '>=', 2, 'two clinicians have bookings this week');
 
 create function t.clinicians_seen(_user uuid) returns int language plpgsql as $$

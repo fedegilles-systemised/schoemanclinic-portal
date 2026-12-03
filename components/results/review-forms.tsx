@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { releaseReport, saveComments, type ResultsFormState } from "@/lib/results/actions";
+import { releaseReport, saveComments, signReport, type ResultsFormState } from "@/lib/results/actions";
 
 const initial: ResultsFormState = {};
 
@@ -42,12 +42,13 @@ export function CommentsForm({
 }
 
 /**
- * Releasing signs the report off for the CQC audit trail: action (described) or no action. Who
- * ordered the tests is shown, so signing off another doctor's order is a deliberate choice.
+ * Signing off records the CQC audit trail: action (described) or no action. Who ordered the tests is
+ * shown, so signing off another doctor's order is a deliberate choice. Releasing is a separate step.
  */
-export function ReleaseForm({ reportId, orderedBy }: { reportId: string; orderedBy: { name: string; isYou: boolean } | null }) {
-  const [state, action, pending] = useActionState(releaseReport, initial);
+export function SignForm({ reportId, orderedBy }: { reportId: string; orderedBy: { name: string; isYou: boolean } | null }) {
+  const [state, action, pending] = useActionState(signReport, initial);
   const [outcome, setOutcome] = useState<"" | "action" | "no_action">("");
+  const [actionNote, setActionNote] = useState("");
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="reportId" value={reportId} />
@@ -83,26 +84,42 @@ export function ReleaseForm({ reportId, orderedBy }: { reportId: string; ordered
       {outcome === "action" ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="release-action">The action (for the team, not shown to the patient)</Label>
-          <Textarea id="release-action" name="actionNote" maxLength={2000} required />
+          <Textarea id="release-action" name="actionNote" maxLength={2000} value={actionNote} onChange={(event) => setActionNote(event.target.value)} required />
         </div>
       ) : null}
+      <p className="type-small text-content-muted">
+        Signing off does not show anything to the patient. The sign-off is recorded for audit and cannot be changed.
+      </p>
+      <FormMessage state={state} />
+      <div>
+        <ConfirmButton loading={pending} confirmTitle="Sign off this report?" confirmText="Your sign-off is recorded for audit and cannot be changed. The patient sees nothing until the report is released.">
+          Sign off
+        </ConfirmButton>
+      </div>
+    </form>
+  );
+}
+
+/** Shows a signed report to the patient and tells them. Normally after they have been seen. */
+export function ReleaseForm({ reportId }: { reportId: string }) {
+  const [state, action, pending] = useActionState(releaseReport, initial);
+  const [comment, setComment] = useState("");
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="reportId" value={reportId} />
+      <p className="type-small text-content-muted">
+        Results are normally released after the patient has been seen. Release earlier only if another appointment needs them.
+      </p>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="release-comment" className="type-eyebrow text-content-muted">
           A note for the patient (optional)
         </label>
-        <Textarea id="release-comment" name="comment" maxLength={2000} />
+        <Textarea id="release-comment" name="comment" maxLength={2000} value={comment} onChange={(event) => setComment(event.target.value)} />
       </div>
-      <p className="type-small text-content-muted">
-        Signing off releases every result in this report to the patient and tells them. The sign-off is recorded for audit and cannot be changed.
-      </p>
       <FormMessage state={state} />
       <div>
-        <ConfirmButton
-          loading={pending}
-          confirmTitle="Sign off and release this report?"
-          confirmText="The patient will see every result and be told. Your sign-off is recorded for audit and cannot be changed."
-        >
-          Sign off and release
+        <ConfirmButton loading={pending} confirmTitle="Release this report to the patient?" confirmText="The patient will see every result in this report and be told.">
+          Release results
         </ConfirmButton>
       </div>
     </form>

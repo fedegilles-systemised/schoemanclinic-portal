@@ -251,6 +251,10 @@ export async function refundRepeat(_state: PrescriptionFormState, formData: Form
   if (r.refunded_at) return { error: "This fee has already been refunded." };
   if (r.status !== "declined" || !r.paid_at || !r.stripe_payment_intent_id) return { error: "Only the fee of a declined request can be refunded." };
 
+  const parts = await supabase.from("part_refunds").select("amount_pence").eq("repeat_request_id", r.id);
+  if (parts.error) return { error: GENERIC_FAILURE };
+  const left = r.fee_pence - parts.data.reduce((sum, part) => sum + part.amount_pence, 0);
+
   let refund;
   try {
     refund = await refundRepeatPayment({ requestId: r.id, paymentIntent: r.stripe_payment_intent_id });
@@ -259,7 +263,7 @@ export async function refundRepeat(_state: PrescriptionFormState, formData: Form
     return { error: "Stripe could not make the refund. Nothing has changed. Please try again, or refund it in Stripe." };
   }
   if (refund.status !== "succeeded" && refund.status !== "pending") return { error: "Stripe did not complete the refund. Nothing has changed. Check it in Stripe." };
-  if (refund.amountPence !== r.fee_pence) return { error: "Stripe refunded a different amount from the fee paid. Check this request in Stripe." };
+  if (refund.amountPence !== left && refund.amountPence !== r.fee_pence) return { error: "Stripe refunded a different amount from the fee paid. Check this request in Stripe." };
 
   const recorded = await createAdminClient().rpc("record_repeat_request_refund", { _request: r.id, _refund: refund.id, _amount: refund.amountPence, _by: user.id });
   if (recorded.error) {

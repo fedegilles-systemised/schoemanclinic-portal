@@ -45,6 +45,8 @@ function ReportsTable({ rows, released }: { rows: ReportRow[]; released?: boolea
             <TableCell>
               {released ? (
                 <StatusPill tone="success" icon={Check} label={`Released ${row.releasedAt ? formatDate(row.releasedAt) : ""}`.trim()} />
+              ) : row.signed ? (
+                <StatusPill tone="warning" icon={Clock} label="Signed off, not released" />
               ) : (
                 <StatusPill tone="info" icon={Clock} label="Awaiting review" />
               )}
@@ -66,7 +68,7 @@ export default async function ResultsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Patients" title="Results " accent="review" description="Enter what a lab sent, then a doctor reviews and releases it.">
+      <PageHeader eyebrow="Patients" title="Results " accent="review" description="Enter what a lab sent. A doctor signs it off and releases it to the patient, usually after seeing them.">
         {canEnter ? (
           <Button asChild>
             <Link href="/clinic/results/new">
@@ -145,6 +147,13 @@ export default async function ResultsPage() {
         <SectionHeader id="awaiting" title="To " accent="review" className="mb-3" />
         {queue.awaiting.length === 0 ? <EmptyState>Nothing is waiting for review.</EmptyState> : <ReportsTable rows={queue.awaiting} />}
       </section>
+
+      {queue.signed.length > 0 ? (
+        <section className="mb-12" aria-labelledby="signed">
+          <SectionHeader id="signed" title="Signed off, waiting for " accent="release" className="mb-3" />
+          <ReportsTable rows={queue.signed} />
+        </section>
+      ) : null}
 
       <section aria-labelledby="released">
         <SectionHeader id="released" title="Recently " accent="released" className="mb-3" />

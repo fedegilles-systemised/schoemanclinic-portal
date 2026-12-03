@@ -6,8 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type LabRetentionResult = { removed: number; cleared: number; failed: number };
 
 /**
- * Keeps lab files for LAB_RETENTION_DAYS. A file left unmatched or turned away that long has its PDF
- * removed from storage and the lab's name, email and date of birth cleared. The database is told only
+ * A file still waiting for a match is kept until a person clears it. One turned away LAB_RETENTION_DAYS
+ * ago has its PDF removed from storage and the lab's name, email and date of birth cleared. The database is told only
  * after the PDF is gone, so a failed removal is simply tried again tomorrow. Where values have been
  * entered, the lab's details are cleared at once. Nothing from a file is written to the log.
  */

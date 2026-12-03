@@ -31,7 +31,7 @@ async function requireWriter() {
  */
 export async function startRecordingUpload(patientId: string, mimeType: string): Promise<StartUpload> {
   const me = await requireWriter();
-  if (!me) return { error: "Only doctors, nurses and health coaches record calls." };
+  if (!me) return { error: "Only doctors, nurses and longevity coaches record calls." };
   if (!isTranscriptionConfigured()) return { error: "Call recording is not set up yet." };
   const patient = z.uuid().safeParse(patientId);
   const baseType = mimeType.split(";")[0] as keyof typeof AUDIO_TYPES;
@@ -52,7 +52,7 @@ export async function startRecordingUpload(patientId: string, mimeType: string):
 /** After the upload: sends a short-lived link to the audio for transcription. */
 export async function sendForTranscription(recordingId: string): Promise<{ error?: string }> {
   const me = await requireWriter();
-  if (!me) return { error: "Only doctors, nurses and health coaches record calls." };
+  if (!me) return { error: "Only doctors, nurses and longevity coaches record calls." };
   const id = z.uuid().safeParse(recordingId);
   if (!id.success) return { error: "That recording was not found." };
   // Read through the person's own session first, so only someone who can open the record sends it.
@@ -76,7 +76,7 @@ export async function sendForTranscription(recordingId: string): Promise<{ error
 /** Checks on a transcript by hand, for when the service's notice has not arrived. */
 export async function checkRecording(_state: { error?: string; saved?: string }, formData: FormData): Promise<{ error?: string; saved?: string }> {
   const me = await requireWriter();
-  if (!me) return { error: "Only doctors, nurses and health coaches record calls." };
+  if (!me) return { error: "Only doctors, nurses and longevity coaches record calls." };
   const id = z.uuid().safeParse(formData.get("recordingId"));
   const patientId = z.uuid().safeParse(formData.get("patientId"));
   if (!id.success || !patientId.success) return { error: "That recording was not found." };

@@ -87,7 +87,7 @@ insert into public.locations (id, name, kind, address, ghl_calendar_id) values
   ('c0000000-0000-4000-8000-000000000003', 'Online', 'video', null, 'ghl_cal_demo_video');
 
 insert into public.staff_profiles (id, user_id, job_title, clinical_role, gmc_number, signature_path, ghl_user_id, semble_user_id) values
-  ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Medical Director', 'doctor', '0000001', 'a0000000-0000-4000-8000-000000000001/signature.png', 'ghl_user_demo_gs', 'semble_user_demo_gs'),
+  ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Medical Director', 'doctor', '0000001', 'a0000000-0000-4000-8000-000000000001/signature', 'ghl_user_demo_gs', 'semble_user_demo_gs'),
   ('b0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'Doctor', 'doctor', '0000002', null, 'ghl_user_demo_lb', 'semble_user_demo_lb'),
   ('b0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'Personal Assistant', 'pa', null, null, 'ghl_user_demo_ps', null),
   ('b0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000004', 'Personal Assistant', 'pa', null, null, 'ghl_user_demo_te', null),

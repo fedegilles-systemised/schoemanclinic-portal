@@ -14,7 +14,7 @@ import { SEVERITY_LABELS } from "@/lib/record/constants";
 
 export const metadata: Metadata = { title: "Safeguarding · The Schoeman Clinic" };
 
-/** Active safeguarding alerts on every patient. Doctors, nurses, health coaches, PAs and admins read them. */
+/** Active safeguarding alerts on every patient. Doctors, nurses, longevity coaches, PAs and admins read them. */
 export default async function SafeguardingPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");

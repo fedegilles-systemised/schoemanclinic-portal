@@ -214,6 +214,7 @@ export function DocumentsSection({ patientId, documents, canManage }: { patientI
                   <span className="type-small text-content-muted">
                     {" "}
                     · {DOCUMENT_KIND_LABELS[d.kind]} · {formatDate(d.createdAt)} · {d.sharedWithPatient ? "shared with the patient" : "not shared"}
+                    {d.openedAt ? ` · opened ${formatDate(d.openedAt)}` : d.sharedWithPatient ? " · not opened yet" : ""}
                   </span>
                 </span>
                 {manageable ? (

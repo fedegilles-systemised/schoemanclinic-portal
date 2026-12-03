@@ -15,7 +15,7 @@ export type RecordFormState = { error?: string; saved?: string; sentAt?: number 
 const GENERIC_FAILURE = "We could not save that. Please try again.";
 const NOT_YOURS = "You cannot change this patient's record.";
 
-type Role = "doctor" | "nurse" | "pa";
+type Role = "doctor" | "nurse" | "health_coach";
 
 /** The roles each part allows; row-level security checks again, and checks the patient is theirs. */
 async function requireRoleAndStaffId(roles: readonly Role[]) {
@@ -39,9 +39,9 @@ function value(formData: FormData, name: string): string | undefined {
   return typeof v === "string" && v !== "" ? v : undefined;
 }
 
-/** Doctors, nurses and PAs record an allergy. */
+/** Doctors, nurses and longevity coaches record an allergy; PAs read them (Dr Schoeman, 3 December 2026). */
 export async function addAllergy(_state: RecordFormState, formData: FormData): Promise<RecordFormState> {
-  const staffId = await requireRoleAndStaffId(["doctor", "nurse", "pa"]);
+  const staffId = await requireRoleAndStaffId(["doctor", "nurse", "health_coach"]);
   const parsed = z
     .object({
       patientId: z.uuid(),
@@ -64,9 +64,9 @@ export async function addAllergy(_state: RecordFormState, formData: FormData): P
   return { saved: "Allergy recorded.", sentAt: Date.now() };
 }
 
-/** Doctors, nurses and PAs remove an allergy entered by mistake. It is archived, not deleted. */
+/** Doctors, nurses and longevity coaches remove an allergy entered by mistake. It is archived, not deleted. */
 export async function removeAllergy(_state: RecordFormState, formData: FormData): Promise<RecordFormState> {
-  await requireRoleAndStaffId(["doctor", "nurse", "pa"]);
+  await requireRoleAndStaffId(["doctor", "nurse", "health_coach"]);
   const parsed = z
     .object({ patientId: z.uuid(), allergyId: z.uuid() })
     .safeParse({ patientId: value(formData, "patientId"), allergyId: value(formData, "allergyId") });

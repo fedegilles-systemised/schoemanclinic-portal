@@ -1,6 +1,6 @@
 ## What it does
 
-A patient's record is where the team keeps everything about one patient. Every doctor, nurse, health coach, PA and admin can open any patient's record; the care team says who looks after the patient. Every opening and every change is written to a log nobody can edit.
+A patient's record is where the team keeps everything about one patient. Every doctor, nurse, longevity coach, PA and admin can open any patient's record; the care team says who looks after the patient. Every opening and every change is written to a log nobody can edit.
 
 On the record:
 
@@ -20,7 +20,7 @@ On the record:
 3. **Letters.** Only doctors sign letters. A doctor's signature is stored privately and read only on the server.
 4. **Sharing.** A document is visible to the patient only once it is shared. The share is recorded.
 5. **Guardians.** A guardian sees the patient's portal. One who can only view sees no action buttons. A patient cannot remove a guardian: a PA or admin does it from the record.
-6. **Safeguarding.** A doctor adds an alert with a type, a severity, a note and a review date. Doctors, nurses, health coaches, PAs and admins can read it. Patients and guardians never see it.
+6. **Safeguarding.** A doctor adds an alert with a type, a severity, a note and a review date. Doctors, nurses, longevity coaches, PAs and admins can read it. Patients and guardians never see it.
 
 ## How to try it
 
@@ -33,7 +33,7 @@ Use a fictional patient.
 5. As a doctor, add a safeguarding alert. Sign in as a PA and check that it is nowhere to be seen.
 6. As an admin, open **Activity** to see each of these steps in the log.
 
-**What you should see:** a health coach and a doctor outside the care team can both open the record, and they read the safeguarding alerts too; only a doctor can add or close one.
+**What you should see:** a longevity coach and a doctor outside the care team can both open the record, and they read the safeguarding alerts too; only a doctor can add or close one.
 
 ## Not built yet
 

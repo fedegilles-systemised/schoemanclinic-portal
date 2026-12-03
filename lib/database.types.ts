@@ -5,30 +5,50 @@ export type Database = {
   
   "public": {
           Tables: {
-            "appointment_types": {
+            "appointment_reminders": {
                   Row: {
-                    "active": boolean,"bookable_by_patients": boolean,"bookable_online": boolean,"created_at": string,"description": string | null,"duration_min": number,"id": string,"location_kind": Database["public"]['Enums']["location_kind"],"name": string,"updated_at": string
+                    "appointment_id": string,"for_start": string,"id": string,"kind": string,"sent_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"bookable_by_patients"?: boolean,"bookable_online"?: boolean,"created_at"?: string,"description"?: string | null,"duration_min": number,"id"?: string,"location_kind": Database["public"]['Enums']["location_kind"],"name": string,"updated_at"?: string
+                    "appointment_id": string,"for_start": string,"id"?: string,"kind": string,"sent_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"bookable_by_patients"?: boolean,"bookable_online"?: boolean,"created_at"?: string,"description"?: string | null,"duration_min"?: number,"id"?: string,"location_kind"?: Database["public"]['Enums']["location_kind"],"name"?: string,"updated_at"?: string
+                    "appointment_id"?: string,"for_start"?: string,"id"?: string,"kind"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_reminders_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appointment_types": {
+                  Row: {
+                    "active": boolean,"bookable_by_patients": boolean,"bookable_online": boolean,"created_at": string,"description": string | null,"duration_min": number,"id": string,"late_fee_pence": number | null,"location_kind": Database["public"]['Enums']["location_kind"],"name": string,"needs_bloods": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"bookable_by_patients"?: boolean,"bookable_online"?: boolean,"created_at"?: string,"description"?: string | null,"duration_min": number,"id"?: string,"late_fee_pence"?: number | null,"location_kind": Database["public"]['Enums']["location_kind"],"name": string,"needs_bloods"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"bookable_by_patients"?: boolean,"bookable_online"?: boolean,"created_at"?: string,"description"?: string | null,"duration_min"?: number,"id"?: string,"late_fee_pence"?: number | null,"location_kind"?: Database["public"]['Enums']["location_kind"],"name"?: string,"needs_bloods"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"appointments": {
                   Row: {
-                    "appointment_type_id": string | null,"booked_by": string | null,"booked_online": boolean,"clinician_id": string | null,"created_at": string,"duration_min": number,"external_id": string | null,"id": string,"location_id": string | null,"patient_id": string,"source": Database["public"]['Enums']["appt_source"],"starts_at": string,"status": Database["public"]['Enums']["appt_status"],"synced_at": string | null,"type": string
+                    "appointment_type_id": string | null,"bloods_needed": boolean | null,"booked_by": string | null,"booked_online": boolean,"clinician_id": string | null,"created_at": string,"duration_min": number,"external_id": string | null,"id": string,"location_id": string | null,"patient_id": string,"source": Database["public"]['Enums']["appt_source"],"starts_at": string,"status": Database["public"]['Enums']["appt_status"],"synced_at": string | null,"type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_type_id"?: string | null,"booked_by"?: string | null,"booked_online"?: boolean,"clinician_id"?: string | null,"created_at"?: string,"duration_min": number,"external_id"?: string | null,"id"?: string,"location_id"?: string | null,"patient_id": string,"source": Database["public"]['Enums']["appt_source"],"starts_at": string,"status"?: Database["public"]['Enums']["appt_status"],"synced_at"?: string | null,"type": string
+                    "appointment_type_id"?: string | null,"bloods_needed"?: boolean | null,"booked_by"?: string | null,"booked_online"?: boolean,"clinician_id"?: string | null,"created_at"?: string,"duration_min": number,"external_id"?: string | null,"id"?: string,"location_id"?: string | null,"patient_id": string,"source": Database["public"]['Enums']["appt_source"],"starts_at": string,"status"?: Database["public"]['Enums']["appt_status"],"synced_at"?: string | null,"type": string
                   }
                   Update: {
-                    "appointment_type_id"?: string | null,"booked_by"?: string | null,"booked_online"?: boolean,"clinician_id"?: string | null,"created_at"?: string,"duration_min"?: number,"external_id"?: string | null,"id"?: string,"location_id"?: string | null,"patient_id"?: string,"source"?: Database["public"]['Enums']["appt_source"],"starts_at"?: string,"status"?: Database["public"]['Enums']["appt_status"],"synced_at"?: string | null,"type"?: string
+                    "appointment_type_id"?: string | null,"bloods_needed"?: boolean | null,"booked_by"?: string | null,"booked_online"?: boolean,"clinician_id"?: string | null,"created_at"?: string,"duration_min"?: number,"external_id"?: string | null,"id"?: string,"location_id"?: string | null,"patient_id"?: string,"source"?: Database["public"]['Enums']["appt_source"],"starts_at"?: string,"status"?: Database["public"]['Enums']["appt_status"],"synced_at"?: string | null,"type"?: string
                   }
                   Relationships: [
                     {
@@ -82,6 +102,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"bank_holidays": {
+                  Row: {
+                    "day": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"name": string
+                  }
+                  Update: {
+                    "day"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"call_recordings": {
                   Row: {
@@ -259,17 +293,23 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"file_removed_at": string | null,"id": string,"kind": Database["public"]['Enums']["doc_kind"],"patient_id": string | null,"shared_at": string | null,"shared_with_patient": boolean,"source": Database["public"]['Enums']["document_source"] | null,"storage_path": string,"title": string,"uploaded_by": string | null
+                    "archived_at": string | null,"created_at": string,"file_removed_at": string | null,"id": string,"kind": Database["public"]['Enums']["doc_kind"],"letter_id": string | null,"patient_id": string | null,"shared_at": string | null,"shared_with_patient": boolean,"source": Database["public"]['Enums']["document_source"] | null,"storage_path": string,"title": string,"uploaded_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"file_removed_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["doc_kind"],"patient_id"?: string | null,"shared_at"?: string | null,"shared_with_patient"?: boolean,"source"?: Database["public"]['Enums']["document_source"] | null,"storage_path": string,"title": string,"uploaded_by"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"file_removed_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["doc_kind"],"letter_id"?: string | null,"patient_id"?: string | null,"shared_at"?: string | null,"shared_with_patient"?: boolean,"source"?: Database["public"]['Enums']["document_source"] | null,"storage_path": string,"title": string,"uploaded_by"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"file_removed_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["doc_kind"],"patient_id"?: string | null,"shared_at"?: string | null,"shared_with_patient"?: boolean,"source"?: Database["public"]['Enums']["document_source"] | null,"storage_path"?: string,"title"?: string,"uploaded_by"?: string | null
+                    "archived_at"?: string | null,"created_at"?: string,"file_removed_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["doc_kind"],"letter_id"?: string | null,"patient_id"?: string | null,"shared_at"?: string | null,"shared_with_patient"?: boolean,"source"?: Database["public"]['Enums']["document_source"] | null,"storage_path"?: string,"title"?: string,"uploaded_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "documents_letter_id_fkey"
+      columns: ["letter_id"]
+isOneToOne: false
+      referencedRelation: "letters"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "documents_patient_id_fkey"
       columns: ["patient_id"]
 isOneToOne: false
@@ -605,14 +645,14 @@ isOneToOne: false
                   ]
                 },"lab_orders": {
                   Row: {
-                    "appointment_id": string | null,"barcode": string | null,"cancelled_at": string | null,"chase_count": number,"clinical_notes": string | null,"created_at": string,"due_by": string | null,"fasting": boolean,"fee_pence": number,"id": string,"lab_partner_id": string,"last_chased_at": string | null,"order_ref": string,"ordered_by": string,"paid_at": string | null,"panel_id": string,"patient_id": string,"price_pence": number,"refund_pence": number | null,"refunded_at": string | null,"refunded_by": string | null,"route": Database["public"]['Enums']["order_route"] | null,"sample_date": string | null,"sample_taken_at": string | null,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_id": string | null,"stripe_payment_intent_id": string | null,"stripe_refund_id": string | null
+                    "appointment_id": string | null,"barcode": string | null,"cancelled_at": string | null,"chase_count": number,"clinical_notes": string | null,"closed_by": string | null,"closed_note": string | null,"created_at": string,"due_by": string | null,"fasting": boolean,"fee_pence": number,"follow_up_note": string | null,"followed_up_at": string | null,"followed_up_by": string | null,"id": string,"lab_partner_id": string,"lapsed_at": string | null,"last_chased_at": string | null,"order_ref": string,"ordered_by": string,"paid_at": string | null,"panel_id": string,"patient_id": string,"price_pence": number,"refund_pence": number | null,"refunded_at": string | null,"refunded_by": string | null,"route": Database["public"]['Enums']["order_route"] | null,"sample_date": string | null,"sample_taken_at": string | null,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_id": string | null,"stripe_payment_intent_id": string | null,"stripe_refund_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id"?: string | null,"barcode"?: string | null,"cancelled_at"?: string | null,"chase_count"?: number,"clinical_notes"?: string | null,"created_at"?: string,"due_by"?: string | null,"fasting"?: boolean,"fee_pence"?: number,"id"?: string,"lab_partner_id": string,"last_chased_at"?: string | null,"order_ref": string,"ordered_by": string,"paid_at"?: string | null,"panel_id": string,"patient_id": string,"price_pence": number,"refund_pence"?: number | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"route"?: Database["public"]['Enums']["order_route"] | null,"sample_date"?: string | null,"sample_taken_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_id"?: string | null,"stripe_payment_intent_id"?: string | null,"stripe_refund_id"?: string | null
+                    "appointment_id"?: string | null,"barcode"?: string | null,"cancelled_at"?: string | null,"chase_count"?: number,"clinical_notes"?: string | null,"closed_by"?: string | null,"closed_note"?: string | null,"created_at"?: string,"due_by"?: string | null,"fasting"?: boolean,"fee_pence"?: number,"follow_up_note"?: string | null,"followed_up_at"?: string | null,"followed_up_by"?: string | null,"id"?: string,"lab_partner_id": string,"lapsed_at"?: string | null,"last_chased_at"?: string | null,"order_ref": string,"ordered_by": string,"paid_at"?: string | null,"panel_id": string,"patient_id": string,"price_pence": number,"refund_pence"?: number | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"route"?: Database["public"]['Enums']["order_route"] | null,"sample_date"?: string | null,"sample_taken_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_id"?: string | null,"stripe_payment_intent_id"?: string | null,"stripe_refund_id"?: string | null
                   }
                   Update: {
-                    "appointment_id"?: string | null,"barcode"?: string | null,"cancelled_at"?: string | null,"chase_count"?: number,"clinical_notes"?: string | null,"created_at"?: string,"due_by"?: string | null,"fasting"?: boolean,"fee_pence"?: number,"id"?: string,"lab_partner_id"?: string,"last_chased_at"?: string | null,"order_ref"?: string,"ordered_by"?: string,"paid_at"?: string | null,"panel_id"?: string,"patient_id"?: string,"price_pence"?: number,"refund_pence"?: number | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"route"?: Database["public"]['Enums']["order_route"] | null,"sample_date"?: string | null,"sample_taken_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_id"?: string | null,"stripe_payment_intent_id"?: string | null,"stripe_refund_id"?: string | null
+                    "appointment_id"?: string | null,"barcode"?: string | null,"cancelled_at"?: string | null,"chase_count"?: number,"clinical_notes"?: string | null,"closed_by"?: string | null,"closed_note"?: string | null,"created_at"?: string,"due_by"?: string | null,"fasting"?: boolean,"fee_pence"?: number,"follow_up_note"?: string | null,"followed_up_at"?: string | null,"followed_up_by"?: string | null,"id"?: string,"lab_partner_id"?: string,"lapsed_at"?: string | null,"last_chased_at"?: string | null,"order_ref"?: string,"ordered_by"?: string,"paid_at"?: string | null,"panel_id"?: string,"patient_id"?: string,"price_pence"?: number,"refund_pence"?: number | null,"refunded_at"?: string | null,"refunded_by"?: string | null,"route"?: Database["public"]['Enums']["order_route"] | null,"sample_date"?: string | null,"sample_taken_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_id"?: string | null,"stripe_payment_intent_id"?: string | null,"stripe_refund_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -620,6 +660,18 @@ isOneToOne: false
       columns: ["appointment_id"]
 isOneToOne: false
       referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lab_orders_closed_by_fkey"
+      columns: ["closed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lab_orders_followed_up_by_fkey"
+      columns: ["followed_up_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "lab_orders_lab_partner_id_fkey"
@@ -753,14 +805,14 @@ isOneToOne: false
                   ]
                 },"lab_reports": {
                   Row: {
-                    "created_at": string,"document_id": string | null,"external_lab_name": string | null,"id": string,"lab_order_id": string | null,"lab_partner_id": string | null,"patient_comment": string | null,"patient_id": string,"received_at": string,"released_at": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"sample_date": string | null,"status": Database["public"]['Enums']["report_status"]
+                    "created_at": string,"document_id": string | null,"external_lab_name": string | null,"id": string,"lab_order_id": string | null,"lab_partner_id": string | null,"patient_comment": string | null,"patient_id": string,"received_at": string,"released_at": string | null,"released_by": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"sample_date": string | null,"status": Database["public"]['Enums']["report_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"document_id"?: string | null,"external_lab_name"?: string | null,"id"?: string,"lab_order_id"?: string | null,"lab_partner_id"?: string | null,"patient_comment"?: string | null,"patient_id": string,"received_at"?: string,"released_at"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sample_date"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                    "created_at"?: string,"document_id"?: string | null,"external_lab_name"?: string | null,"id"?: string,"lab_order_id"?: string | null,"lab_partner_id"?: string | null,"patient_comment"?: string | null,"patient_id": string,"received_at"?: string,"released_at"?: string | null,"released_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sample_date"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
                   }
                   Update: {
-                    "created_at"?: string,"document_id"?: string | null,"external_lab_name"?: string | null,"id"?: string,"lab_order_id"?: string | null,"lab_partner_id"?: string | null,"patient_comment"?: string | null,"patient_id"?: string,"received_at"?: string,"released_at"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sample_date"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                    "created_at"?: string,"document_id"?: string | null,"external_lab_name"?: string | null,"id"?: string,"lab_order_id"?: string | null,"lab_partner_id"?: string | null,"patient_comment"?: string | null,"patient_id"?: string,"received_at"?: string,"released_at"?: string | null,"released_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"sample_date"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
                   }
                   Relationships: [
                     {
@@ -788,6 +840,12 @@ isOneToOne: false
       referencedRelation: "patient_profiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "lab_reports_released_by_fkey"
+      columns: ["released_by"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "lab_reports_reviewed_by_fkey"
       columns: ["reviewed_by"]
 isOneToOne: false
@@ -808,6 +866,88 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"late_changes": {
+                  Row: {
+                    "appointment_id": string,"card_id": string | null,"changed_at": string,"changed_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision": string | null,"decision_note": string | null,"fee_pence": number | null,"id": string,"kind": string,"original_start": string,"patient_id": string,"stripe_payment_intent_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"card_id"?: string | null,"changed_at"?: string,"changed_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision"?: string | null,"decision_note"?: string | null,"fee_pence"?: number | null,"id"?: string,"kind": string,"original_start": string,"patient_id": string,"stripe_payment_intent_id"?: string | null
+                  }
+                  Update: {
+                    "appointment_id"?: string,"card_id"?: string | null,"changed_at"?: string,"changed_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision"?: string | null,"decision_note"?: string | null,"fee_pence"?: number | null,"id"?: string,"kind"?: string,"original_start"?: string,"patient_id"?: string,"stripe_payment_intent_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "late_changes_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "late_changes_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "patient_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "late_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "late_changes_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "late_changes_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"letters": {
+                  Row: {
+                    "archived_at": string | null,"author_id": string,"content": NonNullable<Json>,"created_at": string,"id": string,"letter_date": string,"note_id": string | null,"patient_id": string,"recipient_address": string | null,"recipient_name": string | null,"signed_at": string | null,"signed_by": string | null,"signer_gmc_number": string | null,"signer_job_title": string | null,"signer_name": string | null,"status": Database["public"]['Enums']["letter_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"author_id": string,"content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"letter_date"?: string,"note_id"?: string | null,"patient_id": string,"recipient_address"?: string | null,"recipient_name"?: string | null,"signed_at"?: string | null,"signed_by"?: string | null,"signer_gmc_number"?: string | null,"signer_job_title"?: string | null,"signer_name"?: string | null,"status"?: Database["public"]['Enums']["letter_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"author_id"?: string,"content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"letter_date"?: string,"note_id"?: string | null,"patient_id"?: string,"recipient_address"?: string | null,"recipient_name"?: string | null,"signed_at"?: string | null,"signed_by"?: string | null,"signer_gmc_number"?: string | null,"signer_job_title"?: string | null,"signer_name"?: string | null,"status"?: Database["public"]['Enums']["letter_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "letters_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "letters_note_id_fkey"
+      columns: ["note_id"]
+isOneToOne: false
+      referencedRelation: "clinical_notes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "letters_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "letters_signed_by_fkey"
+      columns: ["signed_by"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"locations": {
                   Row: {
@@ -923,6 +1063,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"part_refunds": {
+                  Row: {
+                    "amount_pence": number,"created_at": string,"id": string,"lab_order_id": string | null,"patient_id": string,"reason": string,"refunded_by": string,"repeat_request_id": string | null,"stripe_refund_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_pence": number,"created_at"?: string,"id"?: string,"lab_order_id"?: string | null,"patient_id": string,"reason": string,"refunded_by": string,"repeat_request_id"?: string | null,"stripe_refund_id": string
+                  }
+                  Update: {
+                    "amount_pence"?: number,"created_at"?: string,"id"?: string,"lab_order_id"?: string | null,"patient_id"?: string,"reason"?: string,"refunded_by"?: string,"repeat_request_id"?: string | null,"stripe_refund_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "part_refunds_lab_order_id_fkey"
+      columns: ["lab_order_id"]
+isOneToOne: false
+      referencedRelation: "lab_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_refunds_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_refunds_refunded_by_fkey"
+      columns: ["refunded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "part_refunds_repeat_request_id_fkey"
+      columns: ["repeat_request_id"]
+isOneToOne: false
+      referencedRelation: "repeat_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"patient_allergies": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"id": string,"patient_id": string,"reaction": string | null,"recorded_by": string | null,"severity": string | null,"substance": string
@@ -946,6 +1124,32 @@ isOneToOne: false
       columns: ["recorded_by"]
 isOneToOne: false
       referencedRelation: "staff_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"patient_cards": {
+                  Row: {
+                    "archived_at": string | null,"brand": string,"consent_version": string,"consented_at": string,"consented_by": string,"exp_month": number,"exp_year": number,"id": string,"last4": string,"patient_id": string,"stripe_customer_id": string,"stripe_payment_method_id": string,"stripe_session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"brand": string,"consent_version": string,"consented_at"?: string,"consented_by": string,"exp_month": number,"exp_year": number,"id"?: string,"last4": string,"patient_id": string,"stripe_customer_id": string,"stripe_payment_method_id": string,"stripe_session_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"brand"?: string,"consent_version"?: string,"consented_at"?: string,"consented_by"?: string,"exp_month"?: number,"exp_year"?: number,"id"?: string,"last4"?: string,"patient_id"?: string,"stripe_customer_id"?: string,"stripe_payment_method_id"?: string,"stripe_session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "patient_cards_consented_by_fkey"
+      columns: ["consented_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "patient_cards_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1019,6 +1223,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"patient_opens": {
+                  Row: {
+                    "entity": string,"entity_id": string,"first_opened_at": string,"id": string,"opened_by": string,"patient_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "entity": string,"entity_id": string,"first_opened_at"?: string,"id"?: string,"opened_by": string,"patient_id": string
+                  }
+                  Update: {
+                    "entity"?: string,"entity_id"?: string,"first_opened_at"?: string,"id"?: string,"opened_by"?: string,"patient_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "patient_opens_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "patient_opens_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"patient_profiles": {
                   Row: {
                     "address_line1": string | null,"address_line2": string | null,"archived_at": string | null,"booked_online_at": string | null,"city": string | null,"clinic_ref": string,"contact_email": string | null,"contact_phone": string | null,"country": string | null,"created_at": string,"date_of_birth": string,"first_name": string,"gender_identity": string | null,"ghl_contact_id": string | null,"id": string,"last_name": string,"online_check_reminded_at": string | null,"postcode": string | null,"primary_clinician_id": string | null,"registration_required": boolean,"semble_patient_id": string | null,"sex": string | null,"stripe_customer_id": string | null,"updated_at": string,"user_id": string | null
@@ -1047,14 +1277,14 @@ isOneToOne: true
                   ]
                 },"patient_registrations": {
                   Row: {
-                    "address_line1": string | null,"address_line2": string | null,"agreed_at": string,"already_tried": string,"concern_duration": string,"country": string | null,"gp_name": string,"gp_practice": string,"health_goals": string,"id": string,"identity_checked_at": string | null,"identity_checked_by": string | null,"identity_path": string,"main_reason": string,"news_opt_out": boolean,"next_of_kin_name": string,"next_of_kin_phone": string,"next_of_kin_relationship": string,"occupation": string,"patient_id": string,"postcode": string | null,"submitted_at": string,"submitted_by": string,"title": string | null,"town": string | null,"version": string,"whatsapp_consent": boolean
+                    "address_line1": string | null,"address_line2": string | null,"agreed_at": string,"already_tried": string,"completed_by": string | null,"concern_duration": string,"country": string | null,"gp_name": string,"gp_practice": string,"health_goals": string,"id": string,"identity_checked_at": string | null,"identity_checked_by": string | null,"identity_path": string,"main_reason": string,"news_opt_out": boolean,"next_of_kin_name": string,"next_of_kin_phone": string,"next_of_kin_relationship": string,"occupation": string,"patient_id": string,"postcode": string | null,"submitted_at": string,"submitted_by": string,"title": string | null,"town": string | null,"version": string,"whatsapp_consent": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line1"?: string | null,"address_line2"?: string | null,"agreed_at"?: string,"already_tried": string,"concern_duration": string,"country"?: string | null,"gp_name": string,"gp_practice": string,"health_goals": string,"id"?: string,"identity_checked_at"?: string | null,"identity_checked_by"?: string | null,"identity_path": string,"main_reason": string,"news_opt_out"?: boolean,"next_of_kin_name": string,"next_of_kin_phone": string,"next_of_kin_relationship": string,"occupation": string,"patient_id": string,"postcode"?: string | null,"submitted_at"?: string,"submitted_by": string,"title"?: string | null,"town"?: string | null,"version": string,"whatsapp_consent"?: boolean
+                    "address_line1"?: string | null,"address_line2"?: string | null,"agreed_at"?: string,"already_tried": string,"completed_by"?: string | null,"concern_duration": string,"country"?: string | null,"gp_name": string,"gp_practice": string,"health_goals": string,"id"?: string,"identity_checked_at"?: string | null,"identity_checked_by"?: string | null,"identity_path": string,"main_reason": string,"news_opt_out"?: boolean,"next_of_kin_name": string,"next_of_kin_phone": string,"next_of_kin_relationship": string,"occupation": string,"patient_id": string,"postcode"?: string | null,"submitted_at"?: string,"submitted_by": string,"title"?: string | null,"town"?: string | null,"version": string,"whatsapp_consent"?: boolean
                   }
                   Update: {
-                    "address_line1"?: string | null,"address_line2"?: string | null,"agreed_at"?: string,"already_tried"?: string,"concern_duration"?: string,"country"?: string | null,"gp_name"?: string,"gp_practice"?: string,"health_goals"?: string,"id"?: string,"identity_checked_at"?: string | null,"identity_checked_by"?: string | null,"identity_path"?: string,"main_reason"?: string,"news_opt_out"?: boolean,"next_of_kin_name"?: string,"next_of_kin_phone"?: string,"next_of_kin_relationship"?: string,"occupation"?: string,"patient_id"?: string,"postcode"?: string | null,"submitted_at"?: string,"submitted_by"?: string,"title"?: string | null,"town"?: string | null,"version"?: string,"whatsapp_consent"?: boolean
+                    "address_line1"?: string | null,"address_line2"?: string | null,"agreed_at"?: string,"already_tried"?: string,"completed_by"?: string | null,"concern_duration"?: string,"country"?: string | null,"gp_name"?: string,"gp_practice"?: string,"health_goals"?: string,"id"?: string,"identity_checked_at"?: string | null,"identity_checked_by"?: string | null,"identity_path"?: string,"main_reason"?: string,"news_opt_out"?: boolean,"next_of_kin_name"?: string,"next_of_kin_phone"?: string,"next_of_kin_relationship"?: string,"occupation"?: string,"patient_id"?: string,"postcode"?: string | null,"submitted_at"?: string,"submitted_by"?: string,"title"?: string | null,"town"?: string | null,"version"?: string,"whatsapp_consent"?: boolean
                   }
                   Relationships: [
                     {
@@ -1074,6 +1304,64 @@ isOneToOne: true
       columns: ["submitted_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pharmacies": {
+                  Row: {
+                    "active": boolean,"created_at": string,"email": string | null,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"pharmacy_prescriptions": {
+                  Row: {
+                    "created_at": string,"document_id": string | null,"failed_at": string | null,"id": string,"items": NonNullable<Json>,"patient_address": string,"patient_dob": string,"patient_id": string,"patient_name": string,"pharmacy_email": string,"pharmacy_id": string,"pharmacy_name": string,"prescriber_gmc": string,"prescriber_name": string,"prescriber_staff_id": string,"repeat_request_id": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"document_id"?: string | null,"failed_at"?: string | null,"id"?: string,"items": NonNullable<Json>,"patient_address": string,"patient_dob": string,"patient_id": string,"patient_name": string,"pharmacy_email": string,"pharmacy_id": string,"pharmacy_name": string,"prescriber_gmc": string,"prescriber_name": string,"prescriber_staff_id": string,"repeat_request_id": string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"document_id"?: string | null,"failed_at"?: string | null,"id"?: string,"items"?: NonNullable<Json>,"patient_address"?: string,"patient_dob"?: string,"patient_id"?: string,"patient_name"?: string,"pharmacy_email"?: string,"pharmacy_id"?: string,"pharmacy_name"?: string,"prescriber_gmc"?: string,"prescriber_name"?: string,"prescriber_staff_id"?: string,"repeat_request_id"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pharmacy_prescriptions_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pharmacy_prescriptions_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pharmacy_prescriptions_pharmacy_id_fkey"
+      columns: ["pharmacy_id"]
+isOneToOne: false
+      referencedRelation: "pharmacies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pharmacy_prescriptions_prescriber_staff_id_fkey"
+      columns: ["prescriber_staff_id"]
+isOneToOne: false
+      referencedRelation: "staff_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pharmacy_prescriptions_repeat_request_id_fkey"
+      columns: ["repeat_request_id"]
+isOneToOne: false
+      referencedRelation: "repeat_requests"
       referencedColumns: ["id"]
     }
                   ]
@@ -1539,8 +1827,19 @@ isOneToOne: false
               "action": string,"actor_name": string,"actor_role": Database["public"]['Enums']["app_role"],"created_at": string,"entity": string,"id": number,"patient_name": string,"patient_ref": string
             }[]
                            },
+"appointments_missing_bloods":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "appointment_id": string,"patient_id": string,"patient_name": string,"starts_at": string
+            }[]
+                           },
+"attach_pharmacy_copy":
+{ Args: { "_document": string,"_id": string }; Returns: undefined
+                           },
 "auth_throttle_hit":
 { Args: { "_keys": (string)[],"_limits": (number)[],"_window_seconds": number }; Returns: boolean
+                           },
+"begin_late_fee":
+{ Args: { "_change": string }; Returns: string
                            },
 "book_appointment":
 { Args: { "_location"?: string,"_patient": string,"_staff": string,"_starts_at": string,"_type": string }; Returns: string
@@ -1587,6 +1886,9 @@ isOneToOne: false
 "close_signaturerx_send":
 { Args: { "_id": string,"_reason": string }; Returns: undefined
                            },
+"close_unpaid_order":
+{ Args: { "_note": string,"_order": string }; Returns: undefined
+                           },
 "confirm_signaturerx_send":
 { Args: { "_id": string,"_srx_id": string }; Returns: undefined
                            },
@@ -1595,6 +1897,9 @@ isOneToOne: false
                            },
 "create_lab_order":
 { Args: { "_appointment": string,"_clinical_notes": string,"_panel": string,"_patient": string,"_route": Database["public"]['Enums']["order_route"],"_sample_date": string }; Returns: string
+                           },
+"create_pharmacy_prescription":
+{ Args: { "_items": Json,"_pharmacy": string,"_request": string }; Returns: string
                            },
 "decide_repeat_request":
 { Args: { "_note": string,"_request": string,"_status": Database["public"]['Enums']["request_status"] }; Returns: undefined
@@ -1605,6 +1910,11 @@ isOneToOne: false
 "drop_unconsented_wearable_connections":
 { Args: Record<PropertyKey, never>; Returns: {
               "access_token_encrypted": string,"patient_id": string,"provider": Database["public"]['Enums']["wearable_provider"],"refresh_token_encrypted": string
+            }[]
+                           },
+"due_appointment_reminders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "appointment_id": string,"kind": string,"patient_id": string,"starts_at": string
             }[]
                            },
 "due_feedback_reminders":
@@ -1623,6 +1933,12 @@ isOneToOne: false
                            },
 "finish_lab_purge":
 { Args: { "_days": number,"_import_ids": (string)[] }; Returns: number
+                           },
+"finish_late_fee":
+{ Args: { "_by": string,"_change": string,"_intent": string }; Returns: undefined
+                           },
+"finish_pharmacy_prescription":
+{ Args: { "_id": string,"_sent": boolean }; Returns: undefined
                            },
 "finish_signaturerx_send":
 { Args: { "_detailed": string,"_id": string,"_srx_id": string,"_status": string }; Returns: undefined
@@ -1700,8 +2016,8 @@ isOneToOne: false
 { Args: { "_appointment": string,"_location"?: string,"_staff": string,"_starts_at": string }; Returns: undefined
                            },
 "my_registration":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "address_line1": string,"address_line2": string,"city": string,"country": string,"date_of_birth": string,"email": string,"first_name": string,"gender": string,"last_name": string,"needed": boolean,"patient_id": string,"phone": string,"postcode": string,"sex": string
+{ Args: { "_patient"?: string }; Returns: {
+              "address_line1": string,"address_line2": string,"city": string,"country": string,"date_of_birth": string,"email": string,"first_name": string,"gender": string,"is_own": boolean,"last_name": string,"may_complete": boolean,"needed": boolean,"patient_id": string,"phone": string,"postcode": string,"sex": string
             }[]
                            },
 "online_booking_clinicians":
@@ -1712,6 +2028,11 @@ isOneToOne: false
 "online_busy":
 { Args: { "_from": string,"_staff": string,"_to": string }; Returns: {
               "ends_at": string,"starts_at": string
+            }[]
+                           },
+"order_follow_ups":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "lapsed_at": string,"next_appointment": string,"order_id": string,"order_ref": string,"patient_id": string,"patient_name": string
             }[]
                            },
 "possible_duplicates":
@@ -1734,6 +2055,18 @@ isOneToOne: false
                            },
 "record_lab_order_refund":
 { Args: { "_amount": number,"_by": string,"_order": string,"_refund": string }; Returns: boolean
+                           },
+"record_my_opens":
+{ Args: { "_entity": string,"_ids": (string)[] }; Returns: undefined
+                           },
+"record_order_follow_up":
+{ Args: { "_note": string,"_order": string }; Returns: undefined
+                           },
+"record_part_refund":
+{ Args: { "_amount": number,"_by": string,"_order": string,"_reason": string,"_refund": string,"_request": string }; Returns: boolean
+                           },
+"record_patient_card":
+{ Args: { "_brand": string,"_by": string,"_consent": string,"_customer": string,"_exp_month": number,"_exp_year": number,"_last4": string,"_method": string,"_patient": string,"_session": string }; Returns: boolean
                            },
 "record_repeat_request_refund":
 { Args: { "_amount": number,"_by": string,"_refund": string,"_request": string }; Returns: boolean
@@ -1771,6 +2104,9 @@ isOneToOne: false
 "remove_google_calendar_connection":
 { Args: { "_user": string }; Returns: undefined
                            },
+"remove_my_card":
+{ Args: { "_patient": string }; Returns: string
+                           },
 "reorder_course":
 { Args: { "_course": string,"_order": Json }; Returns: undefined
                            },
@@ -1792,6 +2128,9 @@ isOneToOne: false
 "save_wearable_connection":
 { Args: { "_access_encrypted": string,"_by": string,"_expires_at": string,"_patient": string,"_provider": Database["public"]['Enums']["wearable_provider"],"_refresh_encrypted": string,"_scope": string }; Returns: string
                            },
+"set_appointment_bloods":
+{ Args: { "_appointment": string,"_needed": boolean }; Returns: undefined
+                           },
 "set_appointment_calendar_event":
 { Args: { "_appointment": string,"_event": string }; Returns: undefined
                            },
@@ -1801,8 +2140,17 @@ isOneToOne: false
 "set_patient_ghl_contact":
 { Args: { "_contact": string,"_patient": string }; Returns: undefined
                            },
+"share_letter":
+{ Args: { "_confirmed"?: boolean,"_letter": string,"_path": string }; Returns: string
+                           },
 "sign_clinical_note":
 { Args: { "_note": string }; Returns: undefined
+                           },
+"sign_letter":
+{ Args: { "_letter": string }; Returns: undefined
+                           },
+"sign_report":
+{ Args: { "_action_note"?: string,"_outcome": string,"_report": string }; Returns: undefined
                            },
 "stale_lab_files":
 { Args: { "_days": number }; Returns: {
@@ -1843,6 +2191,9 @@ isOneToOne: false
 "verify_invitation_identity":
 { Args: { "_date_of_birth"?: string,"_token_hash": string }; Returns: string
                            },
+"waive_late_fee":
+{ Args: { "_change": string,"_note": string }; Returns: undefined
+                           },
 "wearable_connections_due":
 { Args: { "_limit": number }; Returns: {
               "access_token_encrypted": string,"expires_at": string,"id": string,"patient_id": string,"provider": Database["public"]['Enums']["wearable_provider"],"refresh_token_encrypted": string,"synced_through": string
@@ -1850,7 +2201,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "invited"|"active"|"suspended","app_role": "patient"|"doctor"|"pa"|"health_coach"|"admin"|"nurse","appt_source": "ghl"|"semble"|"clinic_hub","appt_status": "booked"|"confirmed"|"cancelled"|"completed"|"no_show","care_relationship": "primary_doctor"|"doctor"|"pa"|"health_coach"|"nurse","consent_type": "care"|"partner_labs"|"research"|"wearables","diagnosis_status": "active"|"monitoring"|"treating"|"under_investigation"|"resolved","doc_kind": "letter"|"lab_report"|"patient_upload"|"referral"|"other","document_source": "patient_upload"|"email"|"tdl"|"semble"|"staff_upload"|"lab_feed","form_kind": "feedback"|"repeat_request"|"question"|"registration","guardian_relationship": "parent"|"carer"|"power_of_attorney","import_confidence": "high"|"medium"|"low","import_decision": "pending"|"confirmed"|"rejected","import_status": "needs_match"|"matched"|"confirmed"|"rejected","invitation_kind": "patient"|"guardian"|"team","location_kind": "clinic"|"video","med_kind": "prescription"|"supplement","med_status": "active"|"paused"|"stopped","note_source": "typed"|"recording","note_status": "draft"|"signed","notification_channel": "email"|"whatsapp"|"sms"|"portal","notification_topic": "results"|"payments"|"appointments"|"messages","order_route": "tdl_site"|"tdl_kit","order_status": "sent_to_patient"|"paid"|"sample_taken"|"results_in"|"reviewed"|"cancelled","question_status": "awaiting_reply"|"answered"|"closed","question_urgency": "routine"|"important","recording_status": "uploading"|"transcribing"|"transcribed"|"failed","report_status": "awaiting_review"|"reviewed"|"released","request_status": "requested"|"approved"|"sent_to_pharmacy"|"declined","result_flag": "normal"|"borderline"|"low"|"high"|"critical","results_channel": "api"|"email"|"upload","safeguarding_severity": "low"|"moderate"|"high","staff_role": "doctor"|"pa"|"health_coach"|"admin"|"nurse","sync_direction": "in"|"out","sync_status": "ok"|"failed"|"retrying","sync_system": "ghl"|"semble"|"stripe"|"tdl"|"fathom","wearable_metric": "sleep_minutes"|"sleep_score"|"readiness_score"|"resting_heart_rate"|"hrv_ms"|"steps"|"active_minutes"|"weight_kg"|"body_fat_percent"|"vo2_max"|"spo2_percent"|"temperature_deviation_c","wearable_provider": "oura"|"whoop","webhook_source": "stripe"|"tdl"|"ghl"|"semble"|"fathom"|"lab_feed","webhook_status": "received"|"processed"|"failed"|"ignored"
+            "account_status": "invited"|"active"|"suspended","app_role": "patient"|"doctor"|"pa"|"health_coach"|"admin"|"nurse","appt_source": "ghl"|"semble"|"clinic_hub","appt_status": "booked"|"confirmed"|"cancelled"|"completed"|"no_show","care_relationship": "primary_doctor"|"doctor"|"pa"|"health_coach"|"nurse","consent_type": "care"|"partner_labs"|"research"|"wearables","diagnosis_status": "active"|"monitoring"|"treating"|"under_investigation"|"resolved","doc_kind": "letter"|"lab_report"|"patient_upload"|"referral"|"other","document_source": "patient_upload"|"email"|"tdl"|"semble"|"staff_upload"|"lab_feed","form_kind": "feedback"|"repeat_request"|"question"|"registration","guardian_relationship": "parent"|"carer"|"power_of_attorney","import_confidence": "high"|"medium"|"low","import_decision": "pending"|"confirmed"|"rejected","import_status": "needs_match"|"matched"|"confirmed"|"rejected","invitation_kind": "patient"|"guardian"|"team","letter_status": "draft"|"signed","location_kind": "clinic"|"video","med_kind": "prescription"|"supplement","med_status": "active"|"paused"|"stopped","note_source": "typed"|"recording","note_status": "draft"|"signed","notification_channel": "email"|"whatsapp"|"sms"|"portal","notification_topic": "results"|"payments"|"appointments"|"messages","order_route": "tdl_site"|"tdl_kit","order_status": "sent_to_patient"|"paid"|"sample_taken"|"results_in"|"reviewed"|"cancelled","question_status": "awaiting_reply"|"answered"|"closed","question_urgency": "routine"|"important","recording_status": "uploading"|"transcribing"|"transcribed"|"failed","report_status": "awaiting_review"|"reviewed"|"released","request_status": "requested"|"approved"|"sent_to_pharmacy"|"declined","result_flag": "normal"|"borderline"|"low"|"high"|"critical","results_channel": "api"|"email"|"upload","safeguarding_severity": "low"|"moderate"|"high","staff_role": "doctor"|"pa"|"health_coach"|"admin"|"nurse","sync_direction": "in"|"out","sync_status": "ok"|"failed"|"retrying","sync_system": "ghl"|"semble"|"stripe"|"tdl"|"fathom","wearable_metric": "sleep_minutes"|"sleep_score"|"readiness_score"|"resting_heart_rate"|"hrv_ms"|"steps"|"active_minutes"|"weight_kg"|"body_fat_percent"|"vo2_max"|"spo2_percent"|"temperature_deviation_c","wearable_provider": "oura"|"whoop","webhook_source": "stripe"|"tdl"|"ghl"|"semble"|"fathom"|"lab_feed","webhook_status": "received"|"processed"|"failed"|"ignored"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1966,7 +2317,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["invited", "active", "suspended"],"app_role": ["patient", "doctor", "pa", "health_coach", "admin", "nurse"],"appt_source": ["ghl", "semble", "clinic_hub"],"appt_status": ["booked", "confirmed", "cancelled", "completed", "no_show"],"care_relationship": ["primary_doctor", "doctor", "pa", "health_coach", "nurse"],"consent_type": ["care", "partner_labs", "research", "wearables"],"diagnosis_status": ["active", "monitoring", "treating", "under_investigation", "resolved"],"doc_kind": ["letter", "lab_report", "patient_upload", "referral", "other"],"document_source": ["patient_upload", "email", "tdl", "semble", "staff_upload", "lab_feed"],"form_kind": ["feedback", "repeat_request", "question", "registration"],"guardian_relationship": ["parent", "carer", "power_of_attorney"],"import_confidence": ["high", "medium", "low"],"import_decision": ["pending", "confirmed", "rejected"],"import_status": ["needs_match", "matched", "confirmed", "rejected"],"invitation_kind": ["patient", "guardian", "team"],"location_kind": ["clinic", "video"],"med_kind": ["prescription", "supplement"],"med_status": ["active", "paused", "stopped"],"note_source": ["typed", "recording"],"note_status": ["draft", "signed"],"notification_channel": ["email", "whatsapp", "sms", "portal"],"notification_topic": ["results", "payments", "appointments", "messages"],"order_route": ["tdl_site", "tdl_kit"],"order_status": ["sent_to_patient", "paid", "sample_taken", "results_in", "reviewed", "cancelled"],"question_status": ["awaiting_reply", "answered", "closed"],"question_urgency": ["routine", "important"],"recording_status": ["uploading", "transcribing", "transcribed", "failed"],"report_status": ["awaiting_review", "reviewed", "released"],"request_status": ["requested", "approved", "sent_to_pharmacy", "declined"],"result_flag": ["normal", "borderline", "low", "high", "critical"],"results_channel": ["api", "email", "upload"],"safeguarding_severity": ["low", "moderate", "high"],"staff_role": ["doctor", "pa", "health_coach", "admin", "nurse"],"sync_direction": ["in", "out"],"sync_status": ["ok", "failed", "retrying"],"sync_system": ["ghl", "semble", "stripe", "tdl", "fathom"],"wearable_metric": ["sleep_minutes", "sleep_score", "readiness_score", "resting_heart_rate", "hrv_ms", "steps", "active_minutes", "weight_kg", "body_fat_percent", "vo2_max", "spo2_percent", "temperature_deviation_c"],"wearable_provider": ["oura", "whoop"],"webhook_source": ["stripe", "tdl", "ghl", "semble", "fathom", "lab_feed"],"webhook_status": ["received", "processed", "failed", "ignored"]
+            "account_status": ["invited", "active", "suspended"],"app_role": ["patient", "doctor", "pa", "health_coach", "admin", "nurse"],"appt_source": ["ghl", "semble", "clinic_hub"],"appt_status": ["booked", "confirmed", "cancelled", "completed", "no_show"],"care_relationship": ["primary_doctor", "doctor", "pa", "health_coach", "nurse"],"consent_type": ["care", "partner_labs", "research", "wearables"],"diagnosis_status": ["active", "monitoring", "treating", "under_investigation", "resolved"],"doc_kind": ["letter", "lab_report", "patient_upload", "referral", "other"],"document_source": ["patient_upload", "email", "tdl", "semble", "staff_upload", "lab_feed"],"form_kind": ["feedback", "repeat_request", "question", "registration"],"guardian_relationship": ["parent", "carer", "power_of_attorney"],"import_confidence": ["high", "medium", "low"],"import_decision": ["pending", "confirmed", "rejected"],"import_status": ["needs_match", "matched", "confirmed", "rejected"],"invitation_kind": ["patient", "guardian", "team"],"letter_status": ["draft", "signed"],"location_kind": ["clinic", "video"],"med_kind": ["prescription", "supplement"],"med_status": ["active", "paused", "stopped"],"note_source": ["typed", "recording"],"note_status": ["draft", "signed"],"notification_channel": ["email", "whatsapp", "sms", "portal"],"notification_topic": ["results", "payments", "appointments", "messages"],"order_route": ["tdl_site", "tdl_kit"],"order_status": ["sent_to_patient", "paid", "sample_taken", "results_in", "reviewed", "cancelled"],"question_status": ["awaiting_reply", "answered", "closed"],"question_urgency": ["routine", "important"],"recording_status": ["uploading", "transcribing", "transcribed", "failed"],"report_status": ["awaiting_review", "reviewed", "released"],"request_status": ["requested", "approved", "sent_to_pharmacy", "declined"],"result_flag": ["normal", "borderline", "low", "high", "critical"],"results_channel": ["api", "email", "upload"],"safeguarding_severity": ["low", "moderate", "high"],"staff_role": ["doctor", "pa", "health_coach", "admin", "nurse"],"sync_direction": ["in", "out"],"sync_status": ["ok", "failed", "retrying"],"sync_system": ["ghl", "semble", "stripe", "tdl", "fathom"],"wearable_metric": ["sleep_minutes", "sleep_score", "readiness_score", "resting_heart_rate", "hrv_ms", "steps", "active_minutes", "weight_kg", "body_fat_percent", "vo2_max", "spo2_percent", "temperature_deviation_c"],"wearable_provider": ["oura", "whoop"],"webhook_source": ["stripe", "tdl", "ghl", "semble", "fathom", "lab_feed"],"webhook_status": ["received", "processed", "failed", "ignored"]
           }
         }
 } as const

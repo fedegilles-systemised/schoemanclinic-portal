@@ -145,7 +145,7 @@ export async function enterReport(_state: ResultsFormState, formData: FormData):
 
 const idSchema = z.uuid();
 
-/** Saves a doctor's comment on each marker. Row-level security allows doctors only. */
+/** Saves a doctor's comment on each marker. The database allows doctors only, and none after release. */
 export async function saveComments(_state: ResultsFormState, formData: FormData): Promise<ResultsFormState> {
   await requireStaff(["doctor"]);
   const reportId = idSchema.safeParse(formData.get("reportId"));
@@ -163,35 +163,50 @@ export async function saveComments(_state: ResultsFormState, formData: FormData)
       .update({ doctor_comment: comment || null })
       .eq("id", id.data)
       .eq("lab_report_id", reportId.data);
-    if (error) return { error: GENERIC_FAILURE };
+    if (error) return { error: error.code === "22023" ? error.message : GENERIC_FAILURE };
   }
   revalidatePath(`/clinic/results/${reportId.data}`);
   return { saved: "Comments saved." };
 }
 
+const signoffSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("no_action") }),
+  z.object({
+    outcome: z.literal("action"),
+    actionNote: z.string().trim().min(1, "Describe the action.").max(2000, "Use 2,000 characters or fewer for the action."),
+  }),
+]);
+
+/** A doctor signs a report off. The patient sees nothing until it is released. */
+export async function signReport(_state: ResultsFormState, formData: FormData): Promise<ResultsFormState> {
+  await requireStaff(["doctor"]);
+  const reportId = idSchema.safeParse(formData.get("reportId"));
+  if (!reportId.success) return { error: GENERIC_FAILURE };
+  const signoff = signoffSchema.safeParse({ outcome: formData.get("outcome") ?? undefined, actionNote: formData.get("actionNote") ?? undefined });
+  if (!signoff.success) return { error: signoff.error.issues[0]?.code === "invalid_union" ? "Sign the report off: action or no action." : (signoff.error.issues[0]?.message ?? GENERIC_FAILURE) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("sign_report", {
+    _report: reportId.data,
+    _outcome: signoff.data.outcome,
+    _action_note: signoff.data.outcome === "action" ? signoff.data.actionNote : undefined,
+  });
+  if (error) return { error: friendly(error) };
+
+  revalidatePath("/clinic", "layout");
+  return { saved: "Signed off. The patient cannot see it until it is released." };
+}
+
+/** A doctor releases a signed report to the patient, usually after seeing them. */
 export async function releaseReport(_state: ResultsFormState, formData: FormData): Promise<ResultsFormState> {
   await requireStaff(["doctor"]);
   const reportId = idSchema.safeParse(formData.get("reportId"));
   if (!reportId.success) return { error: GENERIC_FAILURE };
   const comment = String(formData.get("comment") ?? "").trim();
-  const signoff = z
-    .discriminatedUnion("outcome", [
-      z.object({ outcome: z.literal("no_action") }),
-      z.object({
-        outcome: z.literal("action"),
-        actionNote: z.string().trim().min(1, "Describe the action.").max(2000, "Use 2,000 characters or fewer for the action."),
-      }),
-    ])
-    .safeParse({ outcome: formData.get("outcome") ?? undefined, actionNote: formData.get("actionNote") ?? undefined });
-  if (!signoff.success) return { error: signoff.error.issues[0]?.code === "invalid_union" ? "Sign the report off: action or no action." : (signoff.error.issues[0]?.message ?? GENERIC_FAILURE) };
+  if (comment.length > 2000) return { error: "Use 2,000 characters or fewer for the note." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("release_report", {
-    _report: reportId.data,
-    _comment: comment || undefined,
-    _outcome: signoff.data.outcome,
-    _action_note: signoff.data.outcome === "action" ? signoff.data.actionNote : undefined,
-  });
+  const { error } = await supabase.rpc("release_report", { _report: reportId.data, _comment: comment || undefined });
   if (error) return { error: friendly(error) };
 
   revalidatePath("/clinic", "layout");
@@ -200,13 +215,13 @@ export async function releaseReport(_state: ResultsFormState, formData: FormData
   const problem = await tellPatientByEmail(supabase, reportId.data);
   return {
     saved: problem
-      ? `The report has been signed off and released, and the patient has been told in the portal. ${problem}`
-      : "The report has been signed off and released. The patient has been told.",
+      ? `The report has been released, and the patient has been told in the portal. ${problem}`
+      : "The report has been released. The patient has been told.",
   };
 }
 
 /**
- * Tells the patient a new result is ready: by email, and by WhatsApp if they turned it on. Neither
+ * Tells the patient a new result is ready: by email, with WhatsApp alongside unless it is off. Neither
  * carries a value or verdict, only a link to sign in. A failure never undoes the release: the
  * portal notice is already saved, so the doctor is told and the patient still finds the result.
  */

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PharmacyAddressForm } from "@/components/pharmacy/forms";
 import { RequestsTable } from "@/components/prescriptions/parts";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
+import { listPharmacies } from "@/lib/data/pharmacy";
 import { listRepeatRequests } from "@/lib/data/prescriptions";
-import { isStripeConfigured } from "@/lib/env";
+import { isPharmacyEmailOn, isStripeConfigured } from "@/lib/env";
 import { formatMoney } from "@/lib/format";
 import { REPEAT_FEE_PENCE } from "@/lib/prescriptions/constants";
 
@@ -18,7 +20,7 @@ export default async function ClinicPrescriptionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.isSuspended || !user.roles.some((r) => r === "doctor" || r === "pa" || r === "admin")) redirect("/clinic");
-  const requests = await listRepeatRequests();
+  const [requests, pharmacies] = await Promise.all([listRepeatRequests(), user.isAdmin ? listPharmacies() : Promise.resolve([])]);
   const paysOnline = isStripeConfigured();
 
   // Without online payment, unpaid requests are work for the team too.
@@ -58,10 +60,22 @@ export default async function ClinicPrescriptionsPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="done" className="flex flex-col gap-4">
+      <section aria-labelledby="done" className="mb-12 flex flex-col gap-4">
         <SectionHeader id="done" title="Recently " accent="finished" />
         {done.length === 0 ? <EmptyState>None yet.</EmptyState> : <RequestsTable rows={done} base="/clinic/prescriptions" showPatient />}
       </section>
+
+      {user.isAdmin ? (
+        <section aria-labelledby="pharmacies" className="flex flex-col gap-4">
+          <SectionHeader id="pharmacies" title="Pharmacies by " accent="email">
+            <span className="type-small text-content-muted">{isPharmacyEmailOn() ? "Doctors can email a prescription to those with an address" : "Emailing prescriptions is not switched on yet"}</span>
+          </SectionHeader>
+          {pharmacies.map((p) => (
+            <PharmacyAddressForm key={p.id} id={p.id} name={p.name} email={p.email} />
+          ))}
+          <PharmacyAddressForm key={`new-${pharmacies.length}`} name="" email={null} />
+        </section>
+      ) : null}
     </>
   );
 }

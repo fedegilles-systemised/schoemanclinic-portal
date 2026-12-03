@@ -8,7 +8,11 @@ export const NOTIFICATION_TOPICS: readonly Topic[] = ["results", "payments", "ap
 export const BASE_CHANNELS: readonly Channel[] = ["email", "portal"];
 export const GHL_CHANNELS: readonly Channel[] = ["email", "whatsapp", "portal"];
 
-/** A choice never saved counts as on, except WhatsApp, which starts off until the person turns it on. */
-export function defaultFor(channel: Channel): boolean {
-  return channel !== "whatsapp";
+/**
+ * A choice never saved counts as on. The clinic confirmed on 3 December 2026 that WhatsApp goes
+ * alongside email. The one exception: a patient who was asked on the registration form and did not
+ * consent keeps WhatsApp off until they turn it on themselves.
+ */
+export function defaultFor(channel: Channel, declinedWhatsApp = false): boolean {
+  return channel !== "whatsapp" || !declinedWhatsApp;
 }

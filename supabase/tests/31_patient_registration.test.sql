@@ -87,7 +87,7 @@ select pg_temp.become('a0000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from public.patient_registrations), 1, 'a doctor on the care team reads the details');
 select is((select count(*)::int from storage.objects where bucket_id = 'identity'), 0, 'but not the photo ID');
 select throws_ok($$ select public.check_identity('d0000000-0000-4000-8000-000000000001') $$, '42501', null, 'and cannot mark it checked');
-select throws_ok($$ select public.log_identity_view('d0000000-0000-4000-8000-000000000001') $$, '42501', null, 'nor open it');
+select lives_ok($$ select public.log_identity_view('d0000000-0000-4000-8000-000000000001') $$, 'and opens it through the logged route (3 December 2026)');
 reset role;
 select pg_temp.become('a0000000-0000-4000-8000-000000000005');
 select is((select count(*)::int from storage.objects where bucket_id = 'identity'), 0, 'a health coach cannot read the photo ID');

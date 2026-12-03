@@ -17,6 +17,11 @@ import {
   onlineBookingEmail,
   feedbackRequestEmail,
   runOutReminderEmail,
+  appointmentBloodsReminderEmail,
+  missingBloodsAlertEmail,
+  threeDayReminderEmail,
+  lateFeeReceiptEmail,
+  pharmacyPrescriptionEmail,
 } from "@/lib/email/templates/app";
 
 // The previews are served from .email-preview/ itself (for example `python3 -m http.server 8765`),
@@ -56,6 +61,13 @@ samples["app-feedback-reminder"] = feedbackRequestEmail({ siteUrl: SITE, firstNa
 samples["app-feedback-alert"] = feedbackAlertEmail({ siteUrl: SITE, feedbackUrl: `${SITE}/clinic/feedback/example`, urgent: true });
 samples["app-online-booking"] = onlineBookingEmail({ siteUrl: SITE, firstName: "Eleanor", when: "Tuesday 1 December at 10:00", clinicianName: "Dr Gina Schoeman" });
 samples["app-run-out-reminder"] = runOutReminderEmail({ siteUrl: SITE, firstName: "Eleanor", portalUrl: `${SITE}/portal/prescriptions` });
+
+samples["app-appointment-bloods"] = appointmentBloodsReminderEmail({ siteUrl: SITE, firstName: "Eleanor", weeks: 4, clinicianName: "Dr Gina Schoeman", takeBy: "3 Dec 2026", portalUrl: `${SITE}/portal`, hasOrder: true });
+samples["app-appointment-three-days"] = threeDayReminderEmail({ siteUrl: SITE, firstName: "Eleanor", clinicianName: "Dr Gina Schoeman", day: "Monday 7 December 2026", time: "10:00", where: "online" });
+samples["app-appointment-three-days-with-fee"] = threeDayReminderEmail({ siteUrl: SITE, firstName: "Eleanor", clinicianName: "Dr Gina Schoeman", day: "Monday 7 December 2026", time: "10:00", where: "online", fee: "£250" });
+samples["app-late-fee-receipt"] = lateFeeReceiptEmail({ siteUrl: SITE, firstName: "Eleanor", amount: "£250", appointmentDate: "7 Dec 2026" });
+samples["app-pharmacy-prescription"] = pharmacyPrescriptionEmail({ siteUrl: SITE, reference: "1A2B3C4D" });
+samples["app-missing-bloods-alert"] = missingBloodsAlertEmail({ siteUrl: SITE, dashboardUrl: `${SITE}/clinic`, count: 2 });
 
 for (const [name, sample] of Object.entries(samples)) writeFileSync(path.join(folder, `${name}.html`), sample.html);
 writeFileSync(

@@ -6,7 +6,7 @@ Every email and WhatsApp message Clinic Hub sends, in the order a patient meets 
 
 **Rules for every message.** It never contains a result, a value, a diagnosis or a medicine, only that something is ready and a link to the portal. Emails open with "Dear" and the first name and close with "Regards, The Schoeman Clinic team", then the clinic's phone, email and WhatsApp. WhatsApp messages open with "Hello" and the first name.
 
-**WhatsApp today.** A patient receives WhatsApp only if they turned it on in their portal. Until they choose, nothing goes by WhatsApp. You asked for WhatsApp alongside every patient email, so we need your answer to the first question at the end of this page.
+**WhatsApp.** WhatsApp goes alongside every patient email to patients with a phone number, as you confirmed on 3 December. A patient can turn it off in their portal. A patient who was asked on the registration form and did not consent does not receive it unless they turn it on.
 
 ## Booking
 
@@ -85,7 +85,7 @@ No WhatsApp: the person has no account yet.
 
 ### Reminders to have the blood test taken
 
-**When:** before the appointment. Your reply: women at 6, 4 and 2 weeks, and men at 4 and 2 weeks, or everyone at 4, 2 and 1 weeks (see the questions below). The due date for the sample stays at 14 days before the appointment. **To:** the patient, for every appointment that needs bloods, follow-ups included. **Status:** Proposed.
+**When:** about 4, 2 and 1 weeks before the appointment, while no bloods are in. The due date for the sample stays at 14 days before the appointment. **To:** the patient, for every appointment booked in Clinic Hub that needs bloods: initial appointments do, and the doctor, nurse, PA or admin can say otherwise for any appointment. **Status:** Built, not yet switched on. We switch it on once you agree the wording and Semble has stopped sending its own.
 
 > **Email.** Subject: *A reminder to have your blood test*
 > Dear [first name], your appointment with [doctor] is in [number] weeks. Please have your blood test taken by [date], so your doctor has your results at your appointment. Your order is in your portal: [link].
@@ -94,7 +94,7 @@ No WhatsApp: the person has no account yet.
 
 ### Bloods still missing a week before the appointment
 
-**When:** 7 days before the appointment, if no bloods are in. **To:** the clinic inbox and the admin team on the dashboard, never one person, so nothing is lost when someone is away. **Status:** Planned.
+**When:** 7 days before the appointment, if no bloods are in. **To:** the clinic inbox, and admins and PAs on the dashboard, never one person, so nothing is lost when someone is away. **Status:** Built.
 
 > **Email to the team.** Subject: *Bloods still missing for an appointment*
 > Hello, a patient has no blood results a week before their appointment. Open the dashboard to chase them or move the appointment. No name or result is in this email.
@@ -103,7 +103,7 @@ No WhatsApp: the person has no account yet.
 
 ### Reminder three days before
 
-**When:** 3 days before the appointment. It is for the appointment only, not for blood tests. **To:** the patient. **Status:** Proposed, with your wording. Still needed from you: the fee, the name of the card provider and your agreement to the wording.
+**When:** 3 days before the appointment. It is for the appointment only, not for blood tests. **To:** the patient. **Status:** Built. The cancellation fee and card paragraphs are included once saved cards are switched on, for appointment types that have a fee. Not yet switched on: we need your agreement to the wording.
 
 > **Email.** Subject: *Looking forward to seeing you on [day, date]*
 > Dear [first name], we are looking forward to welcoming you for your appointment with [doctor] on [day, date] at [time] UK time. Your appointment will be [at our Harley Street clinic, 96 Harley Street, London W1G 7HY / at our Wimbledon clinic, 4 St Marks Place, Wimbledon, London SW19 7NP / online, using the secure link below].
@@ -118,7 +118,7 @@ No WhatsApp: the person has no account yet.
 >
 > **How to make changes.** Reply to this email, email info@theschoemanclinic.com, or call +44 (0)20 3006 3224, Monday to Friday, 9am to 5pm UK time.
 >
-> **Your card details.** Your card is held securely by our payment provider, [provider name], and is never stored by the clinic. It is only used for charges described in our booking terms.
+> **Your card details.** Your card is held securely by our payment provider, Stripe, and is never stored by the clinic. It is only used for charges described in our booking terms.
 >
 > **WhatsApp.** Hello [first name], we look forward to seeing you on [day, date] at [time] UK time. To move or cancel, we need at least 48 hours' notice, not counting weekends and UK bank holidays. Reply here or call +44 (0)20 3006 3224.
 
@@ -132,7 +132,7 @@ No WhatsApp: the person has no account yet.
 
 ### A new result is ready
 
-**When:** a doctor releases a report. Today signing off and releasing are one step; you asked for two (see the questions). **To:** the patient. **Status:** Built.
+**When:** a doctor releases a report, which is a separate step after signing it off, normally once you have seen the patient. **To:** the patient. **Status:** Built.
 
 > **Email.** Subject: *A new result is ready in your portal*
 > Dear [first name], a doctor at The Schoeman Clinic has reviewed one of your tests and shared it with you in your portal. For your privacy, we never send results by email. You will be asked to sign in.
@@ -198,6 +198,30 @@ An amber or red answer alerts the team (red also the patient's doctors), without
 >
 > **WhatsApp.** Hello [first name], there is an update on your repeat prescription request. Please sign in to your portal to see it.
 
+### Part of a payment refunded
+
+**When:** an admin refunds part of a blood test or repeat fee payment. **To:** the patient. **Status:** Built.
+
+> **Email.** Subject: *Part of your payment has been refunded*
+> Dear [first name], we have refunded £[amount], part of a payment you made, to the card you paid with. Your bank decides when it shows on your statement, usually within 10 working days. If you have any questions, please reply to this email.
+>
+> **WhatsApp.** Hello [first name], we have refunded £[amount] to the card you paid with. Your bank decides when it shows on your statement, usually within 10 working days.
+
+### Saving a card
+
+**When:** shown in the portal when a patient saves a card. **Status:** Built; not yet switched on. Please agree the wording.
+
+> I agree that my card is saved securely by Stripe, the clinic's card payment provider, and that if I give less than 48 hours' notice to cancel or move an appointment, not counting weekends and UK bank holidays, or do not attend, a fee equal to my consultation fee will be charged to it.
+
+### Cancellation fee receipt
+
+**When:** an admin charges the fee for a late cancellation, a late move or a missed appointment. Nothing is charged automatically. **To:** the patient. **Status:** Built; saved cards are not yet switched on.
+
+> **Email.** Subject: *Your receipt: cancellation fee*
+> Dear [first name], this is your receipt for £[amount], charged to your saved card under our cancellation policy for your appointment on [date]. This is the only charge for a late cancellation or a missed appointment. If something unexpected or serious happened, please talk to us: reply to this email, write to info@theschoemanclinic.com or call +44 (0)20 3006 3224.
+>
+> **WhatsApp.** Hello [first name], £[amount] has been charged to your saved card under our cancellation policy. We have emailed your receipt.
+
 ### Repeat fee refunded
 
 **When:** the fee is refunded. **To:** the patient. **Status:** Built.
@@ -218,12 +242,14 @@ An amber or red answer alerts the team (red also the patient's doctors), without
 
 ### A prescription by email
 
-**When:** a doctor chooses to email a prescription to a pharmacy that does not use SignatureRx. **To:** the pharmacy. **Status:** Planned, once you answer the question below.
+**When:** a doctor on the patient's care team sends an approved repeat to a pharmacy that does not use SignatureRx. **To:** the pharmacy, with the prescription attached as a PDF carrying the doctor's signature. **Status:** Built; not yet switched on. We need each pharmacy's email address, each doctor's signature and your confirmation that the pharmacies accept it.
+
+> **Email.** Subject: *Prescription from The Schoeman Clinic, reference [reference]*
+> Please find attached a private prescription from The Schoeman Clinic, reference [reference]. If anything is unclear, or you cannot dispense it, please call us on +44 (0)20 3006 3224 or reply to info@theschoemanclinic.com.
 
 ## Questions for you
 
-1. **WhatsApp with every email.** Do you want WhatsApp to go to every patient who has a phone number, or only to those who turned it on? Sending to everyone needs each patient's consent. Do you already hold it, for example from the registration form?
-2. **Reminders to have bloods taken.** Women at 6, 4 and 2 weeks and men at 4 and 2 weeks, or everyone at 4, 2 and 1 weeks?
-3. **Releasing results.** We propose two steps: the doctor signs off, then chooses Release results. Can any doctor on the care team release what another signed, or only the doctor who signed?
-4. **The wording.** Please read each message. For any you want changed, write the new words under the message and tell us. We will update the system.
-5. **The three-day reminder.** We still need the consultation fee for each appointment type, the card provider's name and your agreement to the wording above.
+1. **WhatsApp on the registration form.** The form asks new patients to tick a box to receive WhatsApp, and those who leave it empty do not receive it. Is that right, or should the wording change?
+2. **Releasing results.** Signing off and releasing are now two steps. For now any doctor can release what another signed, and both names are kept. Should only the doctor who signed be able to release?
+3. **The wording.** Please read each message. For any you want changed, write the new words under the message and tell us. We will update the system.
+4. **The three-day reminder.** Please agree the wording above, with its cancellation fee and card paragraphs.

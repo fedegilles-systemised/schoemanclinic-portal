@@ -22,7 +22,7 @@ Clinic Hub is a patient portal and a clinic portal built around one journey, the
 3. **Sample.** The sample is taken and sent to a lab partner.
 4. **Results arrive** in one of two ways: the lab sends them electronically (a lab feed), or a PDF arrives by patient upload or email.
 5. **PA check (PDFs only).** An AI tool suggests the values in the PDF. A PA matches the PDF to a patient and confirms each value. Nothing is saved as a result without that confirmation.
-6. **Doctor review, sign-off and release.** A doctor reviews the report, adds a comment if needed, signs it off (action, with the action, or no action) and releases it.
+6. **Doctor review, sign-off and release.** A doctor reviews the report, adds a comment if needed and signs it off (action, with the action, or no action). Releasing it to the patient is a separate step, normally after the patient has been seen.
 7. **Patient view.** Only now can the patient see the results, with a trend against their earlier values.
 
 Since 11 November, Clinic Hub also holds clinical notes, patient booking, call recordings with transcripts, education and wearables. GoHighLevel sends patient email and WhatsApp and keeps tasks, invoices and marketing; Semble is retired in stages; SignatureRx handles prescribing. The section on integrations lists every connection.
@@ -39,8 +39,8 @@ There are six roles, plus the guardian, who is a link to a patient rather than a
 | Guardian | A person verified by the clinic as able to see or act for a patient, for example a parent | Sees the patient's portal, and acts for them (pays, requests, asks) only if the clinic ticked "can act" | Patient portal, viewing that patient |
 | Doctor | A clinician | For every patient: reviews and releases results, comments on values, writes and signs notes, writes letters, sees safeguarding alerts, orders bloods, invites the patient | Clinic portal |
 | PA | A personal assistant or practice administrator | Matches and confirms imported PDFs, manages orders and repeat requests, invites patients and verifies guardians | Clinic portal |
-| Health coach | A coaching team member | Sees everything about every patient, including safeguarding alerts, and writes and signs coaching notes | Clinic portal |
-| Nurse | A nurse at the clinic | Works like a doctor on every patient: reads the record, enters results, records allergies, writes and signs notes, and reads safeguarding alerts. Does not record diagnoses, prescribe, add safeguarding alerts or release results | Clinic portal |
+| Longevity coach | A coaching team member | Sees everything about every patient, including safeguarding alerts, and writes and signs coaching notes | Clinic portal |
+| Nurse | A nurse at the clinic | Works like a doctor on every patient: reads the record, enters results, records allergies, writes and signs notes, reads safeguarding alerts and opens the photo ID. Does not record diagnoses, prescribe, add safeguarding alerts or release results | Clinic portal |
 | Admin | A clinic or system administrator | Manages the team, roles, settings, care teams and the education library, reads the activity logs, and reads every patient's clinical record | Clinic portal |
 
 **Rules that apply to every role**
@@ -56,13 +56,13 @@ There are six roles, plus the guardian, who is a link to a patient rather than a
 **Questions**
 
 - Who should be able to invite team members, the PA, the admin, or both? Should inviting a doctor or an admin need a second approval?
-- Is "health coach" the right name, and does the clinic have other roles to add, such as reception, a nurse or a phlebotomist? What may the nurse see and do?
+- The clinic calls this role longevity coach (3 December 2026). Other roles it listed that day, such as nutritionist, neurophysiologist, founder and office manager, are not built yet.
 
 ## Access by role
 
 This table is what the database enforces since the clinic's decisions of 11 November. "Read" means can see; "add" and "change" mean can create or edit. A dash means no access at all. Guardian columns assume a verified link; where a guardian needs "can act", the cell says so.
 
-| Information | Patient | Guardian | Doctor | Nurse | PA | Health coach | Admin |
+| Information | Patient | Guardian | Doctor | Nurse | PA | Longevity coach | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Own account and contact details | Read, change | Read, change | Read, change | Read, change | Read, change | Read, change | Read, change |
 | Profile photo | Own: add, replace, remove. Sees staff photos | Same as patient | Own: change. Sees everyone's | Own: change. Sees staff photos | Own: change. Sees everyone's | Own: change. Sees staff photos | Own: change. Sees everyone's |
@@ -72,21 +72,25 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 | Team directory (names and job titles) | Read | Read | Read | Read | Read | Read | Read |
 | Team staff profiles (work details) | - | - | Read | Own only | Read | Own only | Read, add, change |
 | Patient details (name, date of birth, contact) | Own, read | Read | Read | Read | Read, add, change | Read | Read |
-| Allergies | Read | Read | Read, add, change | Read, add, change | Read, add, change | Read | Read |
+| Allergies | Read | Read | Read, add, change | Read, add, change | Read | Read, add, change | Read |
 | Diagnoses | Read | Read | Read, add, change | Read | Read | Read | Read |
 | Medications | Read | Read | Read, add, change | Read | Read | Read | Read |
 | Consents | Read, add | Read, add if can act | Read | Read | Read | Read | Read |
-| Registration form answers (address, next of kin, GP, reason for the visit) | Read their own; add once | - | Read | Read | Read | Read | Read |
-| Photo ID | Add once; cannot read it back | - | - | - | Read, mark as checked | - | Read, mark as checked |
+| Registration form answers (address, next of kin, GP, reason for the visit) | Read their own; add once | Read; add once if can act | Read | Read | Read | Read | Read |
+| Photo ID | Add once; cannot read it back | - | Read | Read | Read, mark as checked | Read | Read, mark as checked |
 | Care team (who looks after whom) | - | - | Read, add, change | Read | Read, add, change | Read | Read, add, change |
 | Clinical notes | - | - | Read; write and sign their own; record calls | Read; write and sign their own; record calls | Read | Read; write and sign their own; record calls | Read |
 | Safeguarding alerts | - | - | Read, add, change | Read | Read | Read | Read |
 | Invitations | - | - | Patient invitations they sent | - | Patient and guardian invitations | - | All invitations |
 | Appointments | Read, book with their care team | Read, book if can act | Read, book, cancel | Read, book, cancel | Read, book, cancel | Read, book, cancel | Read, book, cancel |
+| Saved card (type, last four figures, expiry) | Own: read, save, replace | Read; save if can act | - | - | Read | - | Read |
+| Late cancellations and missed appointment fees | - | - | - | - | Read | - | Read, charge, waive |
 | Lab orders | Read | Read | Read, add, change | Read | Read, add, change | Read | Read |
 | Lab reports and results | Released only | Released only | Read all, comment, release | Read all, enter | Read all, enter | Read all | Read all |
 | Imported PDFs and extracted values | - | - | Read, decide (matched to their patients) | Read, decide (matched to their patients) | Read, decide, including unmatched | - | Read, decide, including unmatched |
 | Letters and documents | What the clinic shared, upload own | Same, upload if can act | Read, add, change | Read, add, change | Read, add, change | Read | Read |
+| Prescriptions emailed to a pharmacy | - | - | Read; write and send for patients on their care team | - | Read | - | Read |
+| Pharmacy email addresses | - | - | Read | - | Read | - | Read, add, change |
 | Questions to the clinic | Read, ask | Read, ask if can act | Read, change status | Read | Read, change status | Read | Read, change status |
 | Repeat prescription requests | Read, request, withdraw before paying | Read, request and withdraw if can act | Read, change status | Read | Read, request for a patient, change status | Read | Read |
 | Submitted forms (repeat requests, questions and feedback, as asked and answered) | Read their own; never changed | Read those of the patient | Read | Read, except feedback | Read | Read, except feedback | Read |
@@ -99,7 +103,7 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 
 **Points the table does not show**
 
-- Every doctor, nurse, health coach, PA and admin sees every patient, and can read and write in any record within what their role allows (decided 27 November 2026). The care team no longer limits who opens a record: it says who looks after a patient, and where their results and alerts are sent first. PAs, admins and doctors keep it on the Patient list. Nobody opens their own record, or that of someone they look after, as staff.
+- Every doctor, nurse, longevity coach, PA and admin sees every patient, and can read and write in any record within what their role allows (decided 27 November 2026). The care team no longer limits who opens a record: it says who looks after a patient, and where their results and alerts are sent first. PAs, admins and doctors keep it on the Patient list. Nobody opens their own record, or that of someone they look after, as staff.
 - Appointments and payments are never entered by hand: they arrive from the booking system and from Stripe.
 - Patients and guardians never reach unreleased results, safeguarding alerts, imports or the care team, however they ask. This is tested.
 - Every change to a clinical record is written to a permanent log: who, what and when. The log never stores the clinical values themselves.
@@ -109,8 +113,8 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 
 1. Should staff see every patient, or only those on their care team? If only the care team, who maintains it?
 2. May admins read clinical records, or stay limited to team, settings and logs?
-3. May the health coach see more than released results, for example diagnoses and medications, or less?
-4. May a PA add allergies, and may a PA read diagnoses and medications, as in the table?
+3. May the longevity coach see more than released results, for example diagnoses and medications, or less?
+4. May a PA read diagnoses and medications, as in the table? (Allergies, 3 December 2026: a PA reads them and does not add them.)
 5. May a doctor who is also a patient see their own unreleased results and safeguarding alerts?
 
 ## Pages by role
@@ -125,12 +129,12 @@ Eleven screens are built and the rest are planned. Every built screen reads real
 | Forgot password | Everyone | Asks for an email address and always replies "if that address has an account, we have sent a link", so it never reveals who has an account |
 | Choose a new password | Anyone with a valid link or a signed-in session | Sets a new password: at least 12 characters, with a lower-case letter, a capital and a number |
 | Patient home | Patient, guardian | A greeting. A banner when bloods are due, with the date. Next appointment. Bloods due, with the panel name and progress (ordered, paid, sample taken, results in). New results, once a doctor has released them. Up to four of the patient's markers at a glance, out-of-range first. The latest letter and shared documents. A guardian sees the same, headed with the patient's name |
-| Clinic home | Doctor, PA, health coach, admin | Four figures: today's appointments, results to review, imports waiting, open tasks (shown as a dash until GoHighLevel is connected). A list of results needing attention. Today's diary at the chosen location. Appointments in the next 14 days that are missing bloods |
+| Clinic home | Doctor, PA, longevity coach, admin | Four figures: today's appointments, results to review, imports waiting, open tasks (shown as a dash until GoHighLevel is connected). A list of results needing attention. Today's diary at the chosen location. Appointments in the next 14 days that are missing bloods |
 | Profile | Everyone signed in | One page for patients and guardians and one for staff, in tabs. Details: photo, name and phone. Security: change password, change sign-in email, sign out other devices. Notifications: email and portal choices by topic. Patients also see the clinic's record of them (read only), guardians see the patients they look after, staff see their work details, and doctors keep their signature for letters |
 | Team invitations | PAs and admins | A list of invitations with their status (pending, accepted, expired, cancelled), who sent them and when, and a button to invite someone. PAs see patient and guardian invitations. Admins see all of them. Each pending or expired invitation can be sent again, and a pending one can be cancelled |
 | Your invitation | Anyone with an invitation link | A page, with no sign-in needed, where the invited person creates their account, or signs in to add the new access to the account they already have |
 | My results | Patient, guardian | Every released marker with its latest value, the range, a status and a small trend. A marker opens a chart of every value over time with the range as a band, a table of the values and the doctor's comments | None |
-| Results review | Doctor, PA, health coach | Files waiting for entry, reports to review, and recently released ones. A report shows each value, the value as the lab reported it, the range and a status. A doctor comments on markers and releases. A health coach sees released reports only | None |
+| Results review | Doctor, PA, longevity coach | Files waiting for entry, reports to review, and recently released ones. A report shows each value, the value as the lab reported it, the range and a status. A doctor comments on markers and releases. A longevity coach sees released reports only | None |
 | Add results | PA, doctor | Pick the patient, the sample date and optionally the lab's file, then enter each value with its unit. Values in another unit are converted to UK units, and the original is kept | None |
 | Results sign-offs | Every results sign-off, newest first, with the date, the patient, whether it was action or no action, who signed it, who ordered the tests and whether another doctor signed. Filter by dates. Built | Admin | None |
 | Activity | Who opened or changed a patient's record, and when: date, person and role, what was done, and the patient's name. No clinical values. Newest first, fifty at a time. Built | Admin | None |
@@ -152,11 +156,11 @@ Eleven screens are built and the rest are planned. Every built screen reads real
 
 | Page | What it will do | Proposed roles | Uses another system |
 | --- | --- | --- | --- |
-| Patient list | Find a patient and open their record | Doctor, PA, health coach | None |
+| Patient list | Find a patient and open their record | Doctor, PA, longevity coach | None |
 | Registration form | Shown in place of the whole portal to a new patient until they complete it: personal details, next of kin and GP, about you, main concerns and health goals, photo ID and consent | Patient (new patients only) | None |
-| Registration (on a patient's record) | The answers, who completed them and when. A PA or admin also opens the photo ID and marks it as checked | Everyone who can open the record; PAs and admins for the photo ID | None |
+| Registration (on a patient's record) | The answers, who completed them and when. The team can open the photo ID; a PA or admin marks it as checked | Everyone who can open the record; PAs and admins to mark the ID checked | None |
 | Lab orders | Create and follow orders | Doctor, PA | Stripe, lab partner |
-| Safeguarding alerts | Add and review alerts | Doctor adds and closes; doctors, nurses, health coaches, PAs and admins read | None |
+| Safeguarding alerts | Add and review alerts | Doctor adds and closes; doctors, nurses, longevity coaches, PAs and admins read | None |
 | Team and settings | The list of the team, their roles, and the clinic's tests, prices, partners and locations. Invitations are already built | Admin | None |
 
 Today every staff member sees the same clinic menu, and the database decides what each can open. The planned design hides the items a role cannot use.
@@ -200,7 +204,7 @@ Every person has a profile page. It is where they look after their own account, 
 
 1. May a patient change their own phone and contact email?
 2. Who may see a patient's photo, and should patients see staff photos?
-3. Who besides doctors signs letters?
+3. Answered: only doctors sign letters.
 
 ## Sign-in, sessions and passwords
 
@@ -258,7 +262,7 @@ Each flow names who acts, the steps, whether it needs data from another system (
 
 **Who:** a PA or an admin invites; the new person accepts. **Status:** built.
 
-1. On Team and settings, the PA or admin chooses what kind of invitation to send. PAs can invite patients and guardians. Admins can invite anyone: patients, guardians and team members (doctor, PA, health coach, nurse or admin).
+1. On Team and settings, the PA or admin chooses what kind of invitation to send. PAs can invite patients and guardians. Admins can invite anyone: patients, guardians and team members (doctor, PA, longevity coach, nurse or admin).
 2. For a patient or guardian, they choose a patient already in the clinic's records, or add a new patient with a name and date of birth. A guardian invitation also says how the guardian is related and whether they can act for the patient. A team invitation says the role and job title.
 3. For a patient invitation, the address should be the one in the patient's record. If it is different, the sender sees a warning and has to switch on "Send to this address anyway" before the invitation goes. A new patient takes the address from the invitation.
 4. The system emails a one-time link, valid for 3 days. The email never says who the patient is or anything clinical. When a doctor or an admin is invited, the other admins get a notice in the portal bell. When a guardian who can act for a patient is invited, the other PAs get one.
@@ -266,7 +270,7 @@ Each flow names who acts, the steps, whether it needs data from another system (
 6. The system checks that the link is unused and has not expired, that the person who sent it can still invite, that the address matches, that the date of birth matches (patient and guardian), and that the patient record has no account yet. It then adds the role or link, activates the account and tells the person who invited.
 7. A patient added after 19 November 2026 lands on the registration form, the same one the clinic sends from Semble, and cannot use the portal until they have completed it (see below). Everyone else lands on their home page.
 
-**The registration form (built, 19 November 2026).** A new patient completes it once, for themselves. It asks for their title, address, gender and phone; their next of kin (name, relationship, telephone) and GP (name, practice and address); their sex at birth and occupation; four questions on why they are coming and their health goals; and a photo ID (passport or driving licence, PDF, JPEG or PNG up to 10 MB). It ends with the consent: that their details are accurate and they agree to the Privacy Notice and the Terms of Treatment and Fees, a choice not to receive news and insights from the doctors, and a consent to WhatsApp messages about their care, which turns WhatsApp on for them. Their name, date of birth and email come from the invitation and are shown, not typed again. What they answer is kept as a permanent copy of the form in Submitted forms, as a Registration section on their record, and fills any gap on their record (address, phone, sex at birth, gender) without overwriting what is there. The photo ID is kept for good in a private store that only PAs and admins can open; opening it is written to the activity log, and a PA or admin marks it as checked once they have compared it with the patient. Patients who already existed, including those who come over from Semble, do not complete it. A patient with no account of their own, such as a child managed by a guardian, is not asked yet: that is an open question (35).
+**The registration form (built, 19 November 2026).** A new patient completes it once, for themselves; for a child, or a patient with no account of their own, a guardian who can act completes it; an adult with an account completes their own (3 December 2026). It asks for their title, address, gender and phone; their next of kin (name, relationship, telephone) and GP (name, practice and address); their sex at birth and occupation; four questions on why they are coming and their health goals; and a photo ID (passport or driving licence, PDF, JPEG or PNG up to 10 MB). It ends with the consent: that their details are accurate and they agree to the Privacy Notice and the Terms of Treatment and Fees, a choice not to receive news and insights from the doctors, and a consent to WhatsApp messages about their care, which turns WhatsApp on for them. Their name, date of birth and email come from the invitation and are shown, not typed again. What they answer is kept as a permanent copy of the form in Submitted forms, as a Registration section on their record, and fills any gap on their record (address, phone, sex at birth, gender) without overwriting what is there. The photo ID is kept for good in a private store that only PAs and admins can open; opening it is written to the activity log, and a PA or admin marks it as checked once they have compared it with the patient. Patients who already existed, including those who come over from Semble, do not complete it. A patient with no account of their own, such as a child managed by a guardian, is not asked yet: that is an open question (35).
 
 A PA or admin can send an invitation again, which cancels the old link, or cancel it. Nobody else can invite. There is no second approval for doctors or admins, but every invitation and every access it grants is in the permanent log under the inviter's name.
 
@@ -276,7 +280,7 @@ A PA or admin can send an invitation again, which cancels the old link, or cance
 | --- | --- | --- | --- | --- |
 | Patient | PA or admin | Email address (it should match the patient's record). Either a patient already in the records, or a new patient: first name, last name and date of birth | Their own date of birth, their name and a password (or their password, if they have an account) | None |
 | Guardian | PA or admin | Email address. The patient. How the guardian is related (parent, carer or power of attorney). Whether they can act for the patient. The guardian's name is optional | The patient's date of birth, their own name and a password (or their password, if they have an account) | If the guardian can act, the other PAs |
-| Doctor, PA, health coach or admin | Admin only | Email address. The role. Job title and name are optional | Their name and a password (or their password, if they have an account). No date of birth | If a doctor or an admin, the other admins |
+| Doctor, PA, longevity coach or admin | Admin only | Email address. The role. Job title and name are optional | Their name and a password (or their password, if they have an account). No date of birth | If a doctor or an admin, the other admins |
 
 For a new patient the clinic reference (SC- and six digits) is made automatically. Every invitation is logged under the sender's name.
 
@@ -340,11 +344,11 @@ For a new patient the clinic reference (SC- and six digits) is made automaticall
 4. The PA and the clinic inbox are told that a report has arrived, by a link only and never a name. A PA matches a waiting file by choosing the patient, then enters the values (flow 5, step 4).
 5. Nothing is released and no value is read from the PDF. A report sent twice is kept once.
 6. A PA or admin can turn a waiting file away, with a short reason (for example, the person is not a patient). It is archived with that reason and nothing is deleted. If a file was matched to the wrong patient and no values have been entered from it yet, "Wrong patient" sends it back to the queue.
-7. Lab files are kept for 30 days. A file left unmatched, or turned away, for 30 days has its PDF removed and the lab's name, email and date of birth cleared. The record that it arrived stays. Once a PA has entered the values from a lab file, the lab's name, email and date of birth are cleared too, and the PDF stays as part of the patient's record. A lab that sends the same report again is told it is a duplicate. This runs once a day.
+7. A lab file nobody has matched is kept until someone on the team clears it (3 December 2026). A file a PA or admin turned away has its PDF removed 30 days later and the lab's name, email and date of birth cleared. The record that it arrived stays. Once a PA has entered the values from a lab file, the lab's name, email and date of birth are cleared too, and the PDF stays as part of the patient's record. A lab that sends the same report again is told it is a duplicate. This runs once a day.
 
 **Data in/out:** inbound from the lab; the PDF holds health information, so each lab needs a data-processing agreement. A file over about 4.5 MB cannot be posted to Vercel, so a lab with larger files must send a link instead (not built). **Email:** an alert to the clinic inbox, with no patient details.
 
-**Questions:** is 30 days the right time to keep a lab file nobody matched? Which lab sends first, and in what format? Does the lab sign what it sends, and does it retry? Who signs the data-processing agreement with each lab?
+**Questions:** which lab sends first, and in what format? Does the lab sign what it sends, and does it retry? Who signs the data-processing agreement with each lab?
 
 ### 5. Results by PDF import
 
@@ -366,11 +370,11 @@ For a new patient the clinic reference (SC- and six digits) is made automaticall
 
 1. The report appears under "To review" on the Results review page.
 2. The doctor checks each value against the lab's range and earlier results, and may add a comment to a value or a note to the whole report.
-3. The doctor signs the report off and releases it: "action needed", with the action described, or "no action needed". The system records who signed off and when, and who ordered the tests. Another doctor may sign off when the ordering doctor is away; the record then shows it was a different doctor. Reports from outside labs with no order (GutMap, Nordic, Regenerus and others) are signed off the same way. The sign-off is for the team only, and nobody can change it afterwards (CQC, 12 November 2026).
-4. The patient is told a result is ready, through the bell in the portal and by email ("A new result is ready in your portal"). The email holds no value or verdict, only a sign-in link, and it is not sent if the patient has switched results emails off in their profile. A message by WhatsApp is planned.
+3. The doctor signs the report off: "action needed", with the action described, or "no action needed". The patient sees nothing yet. Releasing is a second step, by a doctor only and normally after the patient has been seen; any doctor may release what another signed, and both names are kept. The system records who signed off and when, and who ordered the tests. Another doctor may sign off when the ordering doctor is away; the record then shows it was a different doctor. Reports from outside labs with no order (GutMap, Nordic, Regenerus and others) are signed off the same way. The sign-off is for the team only, and nobody can change it afterwards (CQC, 12 November 2026).
+4. The patient is told a result is ready, through the bell in the portal and by email ("A new result is ready in your portal"). The email holds no value or verdict, only a sign-in link, and it is not sent if the patient has switched results emails off in their profile. WhatsApp goes alongside the email once the clinic's messaging system is connected.
 5. The order is marked reviewed.
 
-**Data in/out:** the email is sent by Clinic Hub through Resend, as one of the portal's own messages. GoHighLevel keeps the clinic's reminders and WhatsApp, so nothing here goes through it. **Email:** "A new result is ready in your portal". It never contains a value or a verdict, only a prompt to sign in.
+**Data in/out:** the email is sent by Clinic Hub through Resend, as one of the portal's own messages. Once GoHighLevel is connected, patient notices go through it instead, with WhatsApp alongside. **Email:** "A new result is ready in your portal". It never contains a value or a verdict, only a prompt to sign in.
 
 **Questions:** may a PA release normal results, or only doctors? Is a second doctor needed for critical values? How soon must a doctor review a report, and who is alerted if one waits too long? Should the doctor see a draft of the patient's view before release?
 
@@ -410,7 +414,7 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 1. The patient writes a subject and message, and marks it routine or important. The page says it is not for emergencies and points to 999, A&E and NHS 111.
 2. The clinic inbox is emailed that a question is waiting, with no details. The team sees it under Questions in Clinic Hub, and on the patient's record.
-3. A team member who can open the patient replies. The patient is told by email, WhatsApp where turned on, and the portal bell, without the words of the reply.
+3. A team member who can open the patient replies. The patient is told by email, WhatsApp unless they have it off, and the portal bell, without the words of the reply.
 4. The patient can write back; the team can close the conversation when nothing more is needed.
 
 **Data in/out:** none outside Clinic Hub, apart from the notices. **Email:** an alert to the clinic inbox, and a reply notice to the patient.
@@ -450,7 +454,7 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 **Who:** a doctor. **Status:** planned.
 
 1. A doctor adds an alert to a patient's file with a type, severity (low, moderate, high), a note and a review date.
-2. Doctors, nurses, health coaches, PAs and admins can read alerts, so whoever speaks to a vulnerable patient knows. Only doctors add or close them. Patients and guardians never see them.
+2. Doctors, nurses, longevity coaches, PAs and admins can read alerts, so whoever speaks to a vulnerable patient knows. Only doctors add or close them. Patients and guardians never see them.
 3. The alert is reviewed on its date and then closed.
 
 **Data in/out:** none. **Email:** none.
@@ -481,13 +485,13 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 **Data in/out:** none from other systems. **Email:** the password changed notice, the email change confirmation, and the email changed notice, all sent by the sign-in service.
 
-**Questions:** may patients change their own phone and contact email, or only the clinic? Who signs letters besides doctors?
+**Questions:** may patients change their own phone and contact email, or only the clinic?
 
 ### 15. Patient feedback after an appointment
 
 **Who:** the patient, or a guardian who can act; admins, PAs and the patient's doctors follow up. **Status:** built (Dr Schoeman's CQC email of 8 November 2026, point 1).
 
-1. One to three days after an appointment, a daily job asks the patient for feedback. It counts a visit marked completed, or one still booked or confirmed once it has ended, because the diary sync does not mark visits completed yet. Cancelled visits and no-shows are left out. The survey goes by email, and by WhatsApp if they chose it. A patient is asked at most once every 90 days, and only if they or a guardian can sign in. One reminder goes three days later. A survey closes after 30 days.
+1. One to three days after an appointment, a daily job asks the patient for feedback. It counts a visit marked completed, or one still booked or confirmed once it has ended, because the diary sync does not mark visits completed yet. Cancelled visits and no-shows are left out. The survey goes by email, and by WhatsApp unless they have it off. A patient is asked at most once every 90 days, and only if they or a guardian can sign in. One reminder goes three days later. A survey closes after 30 days.
 2. In the portal they answer: how likely they are to recommend the clinic (0 to 10), what went well, what could be better, whether they would like to be contacted, and whether their comments may be used without their name as evidence.
 3. The answer is rated. 9 or 10 is green (positive). 7 or 8 is amber (mixed). 0 to 6, or asking to be contacted, is red (needs attention).
 4. Patients who give positive feedback (9 or 10) are offered the clinic's Google review link. Others are thanked and told someone from the clinic will be in touch, as every amber and red answer is followed up. This is the clinic's decision (12 November 2026), taken knowing that Google's review policy and the CMA's guidance on reviews discourage asking only satisfied patients, and that the clinic carries that risk.
@@ -495,7 +499,7 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 6. On the Feedback screen the team sees what is waiting, contacts the patient and records what was done and the outcome. A follow-up cannot be changed once recorded.
 7. For the CQC, the Feedback screen downloads positive feedback the patient agreed may be used, without names, and a full log with follow-ups. Before a comment goes into the evidence download, an admin, PA or doctor checks it names nobody and says nothing about the patient's health, and marks it checked. Every download is written to the activity log.
 
-Every form a patient sends (feedback, repeat requests and questions to the clinic) is also kept on their record as asked and answered, in **Forms** in the portal and **Submitted forms** on the clinic record. Nobody can change or remove one. Nurses and health coaches see the record's other forms but not feedback, which may be about them.
+Every form a patient sends (feedback, repeat requests and questions to the clinic) is also kept on their record as asked and answered, in **Forms** in the portal and **Submitted forms** on the clinic record. Nobody can change or remove one. Nurses and longevity coaches see the record's other forms but not feedback, which may be about them.
 
 **Data in/out:** messages go through GoHighLevel, or Resend without it, naming nothing about the visit. **Email:** the survey, the reminder, and the follow-up alert to the clinic inbox.
 
@@ -574,7 +578,7 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 
 **Who sends what.** Clinic Hub sends the emails that belong to the portal (sign-in, invitations, a result being ready) through Resend. GoHighLevel sends the clinic's own reminders, follow-ups and WhatsApp messages, and the clinic's team manage those there.
 
-**In the portal.** The bell in the top bar shows notifications on four topics: results, payments, appointments and messages. Each person chooses, per topic, whether they also want email, and the portal. WhatsApp and SMS join when the clinic's messaging system is connected. A choice that has never been saved counts as on. GoHighLevel reads those choices before it sends anything. Emails about sign-in security are always sent.
+**In the portal.** The bell in the top bar shows notifications on four topics: results, payments, appointments and messages. Each person chooses, per topic, whether they also want email, and the portal. WhatsApp goes alongside email once the clinic's messaging system is connected. A choice that has never been saved counts as on, except WhatsApp for a patient who did not consent to it on the registration form. GoHighLevel reads those choices before it sends anything. Emails about sign-in security are always sent.
 
 **Rules for every message**
 
@@ -587,7 +591,7 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 **Questions**
 
 1. Which domain and sender name should emails use, and who owns that domain's settings?
-2. Do patients want WhatsApp and SMS as well as email? Does the clinic already have a provider and consent for them?
+2. Do patients want SMS as well as email and WhatsApp? WhatsApp alongside email was confirmed on 3 December 2026.
 3. Who approves the wording of each message? The closing line with phone, email and WhatsApp is agreed.
 4. Should some messages ignore a patient's choices, for example a critical result?
 5. Is there a reply-to address, and who monitors it?
@@ -656,7 +660,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 **35. Registration form.** The clinic's Semble form is recreated and built. What is still open:
 
-- Who completes it, and consents, for a patient under 18, or one a guardian looks after. Today only an adult patient with their own account is asked.
+- For a patient under 18 or looked after: whether a child needs their own photo ID (today the form asks for the patient's), and whether the guardian's ID is wanted too.
 - How patients who already exist, and those who come over from Semble, are handled. Today none of them completes it; how their details and photo ID are brought across is part of the Semble migration (question 31).
 - Whether the answers should also become a clinical note. Today they are a permanent form and a Registration section on the record, not a signed note.
 - Whether the choice not to receive news and insights from the doctors must reach GoHighLevel, which sends the marketing. Today it is kept in Clinic Hub only.
@@ -694,7 +698,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Staff sessions end after 12 hours, or 30 minutes idle. Patient sessions end after 7 days, or 2 hours idle.
 - Records are archived, never deleted. Accounts are suspended, never removed.
 - From the clinic's patient flow: rescheduling and cancelling are done by the team. There is no cancel or reschedule button anywhere. Messages ask the patient to contact the team and refer to the 48-hour policy.
-- Every email closes with the clinic's phone, email and WhatsApp. WhatsApp only goes to patients who agreed to it.
+- Every email closes with the clinic's phone, email and WhatsApp. WhatsApp goes alongside email, and never to a patient who turned it off or did not consent on the registration form (updated 3 December 2026).
 - Clinic Hub sends the portal's own emails through Resend. Anything GoHighLevel sends, the clinic's team manage there.
 - Sex at birth and gender identity are both kept. Sex at birth decides blood panels and cycle guidance. If it is missing, those steps stop and a PA is told. It is never guessed.
 - A nurse role exists. Since 11 November a nurse works like a doctor on the patients of their care team (question 7, below).
@@ -706,7 +710,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 - Everyone can change their own photo, name, phone, notification choices, password and sign-in email. The clinic keeps roles, account status, the clinical record and a patient's contact details.
 - Changing a password needs the current one and signs out other devices. Changing the sign-in email needs the password and a confirmation link, and the old address is told.
-- For now, notification choices cover email and the portal only. WhatsApp and SMS wait for the messaging connection.
+- For now, notification choices cover email and the portal only. WhatsApp and SMS wait for the messaging connection. (Changed 3 December 2026: WhatsApp goes alongside email once the connection is in.)
 - A doctor's signature is private to that doctor. Letters read it on the server.
 - Invitations: PAs invite patients and guardians, admins invite anyone, and doctors invite their own patients (since 11 November). A link works for 3 days. Doctors and admins can be invited without a second approval, and everything is logged.
 - Patient and guardian invitations ask for the patient's date of birth when accepted. Five wrong dates cancel the link and tell the sender.
@@ -717,22 +721,22 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 **Decided by the clinic on 11 November.** Answers to the open questions, shown with their old numbers. "Built" means it is in Clinic Hub now; "not built yet" means it is agreed and still to do.
 
-- The whole team sees every patient: doctors, nurses, health coaches, PAs and admins (27 November 2026, replacing the care-team rule of 11 November). PAs, admins and doctors keep the care team up to date on the Patient list, which now says who looks after a patient. Built. (Question 1)
+- The whole team sees every patient: doctors, nurses, longevity coaches, PAs and admins (27 November 2026, replacing the care-team rule of 11 November). PAs, admins and doctors keep the care team up to date on the Patient list, which now says who looks after a patient. Built. (Question 1)
 - Admins can read every patient's clinical record, including locked notes. Built. (Questions 2 and 27)
-- A health coach sees everything about every patient, including safeguarding alerts since 27 November 2026. Built. (Question 3)
+- A longevity coach sees everything about every patient, including safeguarding alerts since 27 November 2026. Built. (Question 3)
 - A doctor who is also a patient sees, as a patient, only what any patient sees. Built. (Question 4)
 - A PA can create a link that lets a guardian act, with no second approver. A patient cannot remove a guardian; a PA or an admin does, from the patient's record. Built. Age and consent rules for under-18s are still to be set. (Question 5)
 - Doctors invite their own patients. A new patient a doctor invites joins that doctor's care team as primary doctor. Whenever a doctor or an admin is invited, drgina@theschoemanclinic.com is emailed, as well as the notice in the portal bell. No second approval. Built. (Question 6)
-- The roles are doctor, nurse, health coach, PA and admin, plus patients and guardians. A nurse works like a doctor on the patients of their care team: reads the record, enters results, records allergies and writes notes. Diagnoses, prescribing, safeguarding alerts and releasing results stay with doctors. Built. (Question 7)
+- The roles are doctor, nurse, longevity coach, PA and admin, plus patients and guardians. A nurse works like a doctor on the patients of their care team: reads the record, enters results, records allergies and writes notes. Diagnoses, prescribing, safeguarding alerts and releasing results stay with doctors. Built. (Question 7)
 - Repeat prescriptions are requested three weeks before they run out. When the patient has paid, the admins, the PAs and the doctor are told that payment is made and the prescription is to be offered. Built, with Stripe for the fee; prescribing through SignatureRx is connected and off until the clinic turns it on. (Question 13)
 - Replies to questions show in the portal with a status. The page says it is not for emergencies. Response times are agreed later. Built. (Question 14)
 - Everything moves into Clinic Hub. Clinical notes are written here, and a signed note is final: nobody edits or corrects it (decided 12 November). Staff connect their own Google Calendar. Patients book with the clinicians on their care team, and staff book for any patient they can open, inside each clinician's weekly hours; a booking goes into the clinician's Google Calendar with the clinic reference only, and the patient gets a confirmation. Patients cannot cancel or move a booking; the team does. Built. (Questions 15 and 32)
-- The clinic diary shows every clinician's bookings by day, week or month, as in Semble, with a column or colour per clinician and filters by clinician and location. The whole team sees every clinician's diary (27 November 2026, replacing the rule of 12 November under which a doctor, nurse or health coach saw only their own). Admins, PAs and staff who can open the record move or cancel a booking from the diary, and the patient is told. Built (12 November 2026).
+- The clinic diary shows every clinician's bookings by day, week or month, as in Semble, with a column or colour per clinician and filters by clinician and location. The whole team sees every clinician's diary (27 November 2026, replacing the rule of 12 November under which a doctor, nurse or longevity coach saw only their own). Admins, PAs and staff who can open the record move or cancel a booking from the diary, and the patient is told. Built (12 November 2026).
 - New patients book online on the clinic's own booking page instead of GoHighLevel calendars: they choose an appointment type offered online, a clinician or the first available, and a free time at least a day ahead, and give their name, date of birth, email and mobile. Someone already on the clinic's books (matched by email and date of birth) is booked on their own record, which nothing they type changes; anyone else gets a new record, and if that record looks like someone already on the books (the same name and date of birth with a different email, the same name and email with a different date of birth, or the same date of birth and phone), the team is told and shown the likely record so a person decides: nothing is merged for them. Clinic Hub makes the booking, puts it in the clinician's Google Calendar, emails a confirmation, and tells admins and PAs to check the details and invite them. Every online booking is confirmed by email straight away; an existing patient's email goes to an address the clinic holds for them (their sign-in email, or the record's contact email if they have no account), not the one typed, so they hear about a booking they did not make: this email is sent even if they have turned appointment emails off, it asks them to contact the clinic if they did not book, and admins and PAs are told if it could not be delivered. The clinic chose this over a confirm link that holds the slot until clicked (12 November 2026). Adults only; two open online bookings per person. Bookings already in GoHighLevel calendars stay there and are not copied in. Built (12 November 2026).
-- Fathom is replaced. From a patient's record, a doctor, nurse or health coach records the call (their microphone and the call's sound, or the microphone only), and the transcript arrives as a draft note in their name to check and sign. Transcription is by AssemblyAI in the EU. The clinic already has patients' consent to record. Built; needs the AssemblyAI key. Every account is in the clinic's name. (Question 16)
+- Fathom is replaced. From a patient's record, a doctor, nurse or longevity coach records the call (their microphone and the call's sound, or the microphone only), and the transcript arrives as a draft note in their name to check and sign. Transcription is by AssemblyAI in the EU. The clinic already has patients' consent to record. Built; needs the AssemblyAI key. Every account is in the clinic's name. (Question 16)
 - Messages go by email and WhatsApp through GoHighLevel, which the clinic connects with a private integration key; until it is connected, email goes through the portal's own email service. Built; needs the GoHighLevel key. (Question 17)
 - Session lengths stay as built. Staff have no second sign-in step yet. Staff reset their own password. Built. (Question 18)
-- Nothing is deleted. Records are archived and accounts suspended. The one exception is a lab file that nobody matched within 30 days: its PDF is removed and the lab's personal details cleared, and a record that it arrived stays. Built. (Question 19)
+- Nothing is deleted. Records are archived and accounts suspended. The one exception is a lab file that was turned away: 30 days later its PDF is removed and the lab's personal details cleared, and a record that it arrived stays. Built. (Question 19)
 - Privacy follows the clinic's policy at https://theschoemanclinic.com/privacy/, and questions go to info@theschoemanclinic.com. (Question 20)
 - Everything heard on the call matters. The Christmas prescription email is separate and is sent from GoHighLevel. Education content and wearables are part of the build. (Question 21)
 - Education: admins build courses of sections and modules, with text and video links, and staff add them to a patient's portal. Built, starting empty for the clinic's content. (Questions 21 and 30)
@@ -740,8 +744,8 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Wearables: patients type in readings by hand, or link an Oura or WHOOP account so the figures arrive daily, after agreeing to the wearables consent. Both are built. Garmin and Withings come later. (Question 21)
 - The clinic keeps a patient's contact details. A patient who wants one changed messages the clinic. Built, including Ask the clinic. (Question 22)
 - Staff see the team's photos and the photos of patients they can open. Patients see only their own photo. Built. (Question 23)
-- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
-- WhatsApp goes through GoHighLevel: a plug-in diverts GoHighLevel's text messages to WhatsApp, so a message sent as a text arrives as a WhatsApp. WhatsApp appears in a patient's notification choices once GoHighLevel is connected, off until they turn it on. Built; needs the GoHighLevel key. (Question 25)
+- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built, and so is a first version of letter writing (3 December 2026): a doctor writes a consultation letter on the patient's record, edits it and signs it, after which it cannot be changed. Signing needs the doctor's GMC number, which an admin adds under Team and settings. Sending it to the patient comes next. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
+- WhatsApp goes through GoHighLevel: a plug-in diverts GoHighLevel's text messages to WhatsApp, so a message sent as a text arrives as a WhatsApp. WhatsApp appears in a patient's notification choices once GoHighLevel is connected, on unless they turn it off or did not consent on the registration form (changed 3 December 2026). Built; needs the GoHighLevel key. (Question 25)
 - The email confirmation is enough for a staff member to change their sign-in email, and the old address is told. Built. (Question 26)
 - When a doctor, an admin or a guardian who can act is invited, other admins or PAs get a notice in the portal bell, and for doctors and admins an email to Dr Gina Schoeman. The date of birth is the check at the invitation, and a new patient also completes the registration form. Built. (Question 28)
 - Lab files and imports not yet matched to a patient are for PAs and admins only (decided 12 November). Built.
@@ -754,7 +758,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 **Decided on 18 November 2026** (by the team building Clinic Hub, to be changed if the clinic says otherwise):
 
-- Refunds. Only an admin refunds. It is always the whole payment: a paid blood test order, while it is paid or the sample is taken, and the fee of a declined repeat prescription request. The patient is told. A refund made in Stripe's own dashboard is recorded in Clinic Hub. A part refund, or a refund of a blood test once results are in, is decided in Stripe, and admins are told. Built.
+- Refunds. Only an admin refunds. Since 3 December 2026 an admin can also refund part of any paid blood test order or repeat fee from Clinic Hub, with a reason. A full refund covers what is still paid: a paid blood test order, while it is paid or the sample is taken, and the fee of a declined repeat prescription request. The patient is told. A refund made in Stripe's own dashboard is recorded in Clinic Hub. A part refund made in Stripe, or a full refund of a blood test once results are in, is decided in Stripe, and admins are told. Built.
 - An unpaid blood test order gets a reminder after 3 days and after 7 days, and closes by itself after 30 days. It is cancelled and kept on the record, and the patient is told. Built.
 - The notes a doctor or PA adds to a blood test order are for the team only. The patient cannot read them. Built.
 - The clinic's choice is that online booking offers new patients the initial consultation only, and takes no deposit. An admin sets which appointment types are offered under Booking settings; nothing is charged when booking. A new patient booked online who has not been checked or invited two working days later is reminded to admins and PAs, once. Built.
@@ -764,7 +768,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Questions to the clinic are answered by any team member who can open the patient, and the portal promises a reply within two working days.
 - Feedback: 9 to 10 is green, 7 to 8 amber and 0 to 6 red. Admins and PAs own the follow-ups.
 - Appointments: a visit that has ended counts as completed on its own. A PA, doctor or admin marks a no-show with "Did not attend" on the booking page. Built.
-- Lab files nobody matched are kept 30 days.
+- Lab files nobody matched are kept until the team clears them (changed 3 December 2026; before, 30 days).
 - CQC: the four treatment-option confirmations are not required before a note is signed. Admins have a list of every results sign-off to show an inspector. Built.
 - The education videos can be on YouTube, Vimeo or Loom. Clinic Hub does not host video.
 - Clinic Hub has a light theme only.
@@ -773,18 +777,26 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 **Decided on 19 November 2026** (George, for the clinic, with the team building Clinic Hub):
 
 - The registration form the clinic sends from Semble is recreated in Clinic Hub. Every patient added after today completes it once, for themselves, and cannot use the portal until they have. Built.
-- The photo ID is kept for good, not only until it is checked. Only PAs and admins can open it, opening it is logged, and a PA or admin marks it as checked once. Built.
+- The photo ID is kept for good, not only until it is checked. Anyone on the team who can open the record can open it (3 December 2026), opening it is logged, and a PA or admin marks it as checked once. Built.
 - Patients who already exist do not complete the form. How they are brought across from Semble is part of that migration (question 31, question 35).
 - What a patient answers is kept as a permanent form on their record and as a Registration section, not as a signed clinical note. This is for now and will be revisited (question 35). Built.
 - The choice not to receive news and insights from the doctors stays in Clinic Hub for now. GoHighLevel is not told.
-- Who completes the form for a child, or a patient a guardian manages, is not decided yet (question 35).
+- A child, or a patient with no account of their own, is registered by a guardian who can act for them, who is asked when that record is open in the portal. The record keeps who completed it. A patient with no account and no email of their own has their messages sent to that guardian. Built. (3 December 2026)
 - The Privacy Notice and Terms of Treatment and Fees links on the form are used as they are, and are to be confirmed by the clinic as final.
 
 **Decided on 27 November 2026** (Dr Gina Schoeman, Medical Director, for the clinic):
 
-- Doctors, nurses, health coaches and admin staff see all patients and their records, and read and write in any record, including adding notes to a patient who is under another care team. What each role may do is unchanged: only doctors prescribe, record diagnoses and release results, and a nurse or a health coach does not. Built.
+- Doctors, nurses, longevity coaches and admin staff see all patients and their records, and read and write in any record, including adding notes to a patient who is under another care team. What each role may do is unchanged: only doctors prescribe, record diagnoses and release results, and a nurse or a longevity coach does not. Built.
 - Blood results are sent first to the patient's own care team, and every doctor can see and release them, so the Medical Director and the rest of the team can cover leave and watch incoming results. Built.
 - The whole team sees each other's diaries, to coordinate appointments and find time to discuss a patient. Built.
-- Safeguarding alerts are read by doctors, nurses, health coaches, PAs and admins, because the admin team may be the first contact for a vulnerable patient. Only doctors add or close them. Built.
+- Safeguarding alerts are read by doctors, nurses, longevity coaches, PAs and admins, because the admin team may be the first contact for a vulnerable patient. Only doctors add or close them. Built.
 - The care team stays on the Patient list. It says who looks after a patient and where results and alerts go first; it no longer limits who can open a record.
-- Not changed: SignatureRx prescribing stays with the doctors on the patient's care team, and the photo ID stays with PAs and admins.
+- Not changed: SignatureRx prescribing stays with the doctors on the patient's care team, and the photo ID stays with PAs and admins (changed on 3 December 2026: the whole team opens it).
+- Signing off and releasing results are two steps: only a doctor releases, normally after the patient has been seen. Built. (3 December 2026)
+- Before an appointment booked in Clinic Hub: blood test reminders at about 4, 2 and 1 weeks while bloods are needed and not in, a notice to the clinic inbox, admins and PAs a week before, and an appointment reminder 3 days before. Patient messages wait for the wording to be agreed before they are switched on. Built. (3 December 2026)
+- Unpaid blood test orders: an admin can close one by hand, saying why, and an order that closes unpaid is flagged to the team until someone records what happened. Built. (3 December 2026)
+- The first time a patient or guardian opens a shared document or their released results is kept and shown to the team. Built. (3 December 2026)
+- Signed letters as PDFs. The team can open any signed letter as a PDF with the author's signature. A doctor or PA shares it with the patient, who finds it under Letters and documents. A letter that writes about results cannot be shared while a report of that patient is unreleased, and any other letter then needs a doctor to confirm it says nothing about them. The signature image appears on the PDF only for doctors and on the copy shared with the patient. Built. (3 December 2026)
+- Prescriptions by email. For pharmacies that do not use SignatureRx, a doctor on the care team writes the prescription from an approved repeat and sends it as a PDF with their signature; a copy stays on the record. Built, and switched off until the pharmacies confirm they accept it. (3 December 2026)
+- Saved cards and the cancellation fee. A patient, or a guardian who can act, saves a card on Stripe's own page; Clinic Hub keeps only its type, last four figures and expiry. A cancellation or move with less than 48 hours' notice, not counting weekends and bank holidays, or a missed appointment, is listed for the admins, who charge the fee for that kind of appointment or waive it with a reason. Nothing is charged automatically, and a fee is taken only if a card was saved when the appointment was changed. A card can be removed once no booking with a fee is ahead and no fee waits to be decided. This covers appointments booked in Clinic Hub; new patients booking on the public page are not yet asked for a card. Built, not yet switched on. (3 December 2026)
+- GutMap is ordered by the team on the provider's page for the clinic, linked from lab orders and the patient record. Built. (3 December 2026)

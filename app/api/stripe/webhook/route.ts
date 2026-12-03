@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { handleCardSaved } from "@/lib/cards/webhook";
 import { isStripeConfigured } from "@/lib/env";
 import { announceOrderPaid } from "@/lib/orders/notify";
 import { announceRequest } from "@/lib/prescriptions/notify";
@@ -30,7 +31,7 @@ async function markFailed(admin: ReturnType<typeof createAdminClient>, id: strin
 }
 
 /**
- * Stripe tells us a repeat prescription fee or a blood test order was paid, or that one was refunded in its dashboard. The signature proves the call is from Stripe;
+ * Stripe tells us a repeat prescription fee or a blood test order was paid, that one was refunded in its dashboard, or that a card was saved. The signature proves the call is from Stripe;
  * each event is stored once by its id, so a retried event is not handled twice; only the amount and
  * our request id are kept, never the customer's details.
  */
@@ -56,6 +57,10 @@ export async function POST(request: NextRequest) {
   }
   // Other events are acknowledged and left alone.
   if (!PAID_EVENTS.has(event.data.type)) return new NextResponse(null, { status: 200 });
+
+  // A card saved for the cancellation fee: no money moves.
+  const saved = await handleCardSaved(event.data.data.object);
+  if (saved) return new NextResponse(null, { status: saved === "retry" ? 500 : 200 });
 
   // Only our own payments are handled: a repeat request or a blood test order. Anything else on the
   // clinic's Stripe account (GoHighLevel invoices, for example) is acknowledged and left alone, so

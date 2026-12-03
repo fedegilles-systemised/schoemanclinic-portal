@@ -94,15 +94,23 @@ export function createOrderCheckout({
   return createCheckout({ productName: "Blood test", metadataKey: "lab_order_id", id: orderId, amountPence, successUrl, cancelUrl });
 }
 
-export type Refund = { id: string; status: string; amountPence: number };
+export type Refund = {
+  id: string;
+  /** When Stripe made it, in seconds. */
+  created: number;
+  status: string;
+  amountPence: number;
+  /** A part refund made from Clinic Hub. */
+  part: boolean;
+};
 
-type RawRefund = { id?: unknown; status?: unknown; amount?: unknown };
+type RawRefund = { id?: unknown; created?: unknown; status?: unknown; amount?: unknown; metadata?: { part?: unknown } | null };
 
 function toRefund(data: RawRefund): Refund {
   if (typeof data.id !== "string" || !data.id.startsWith("re_") || typeof data.status !== "string" || typeof data.amount !== "number" || !Number.isInteger(data.amount)) {
     throw new Error("Stripe sent back an unexpected refund.");
   }
-  return { id: data.id, status: data.status, amountPence: data.amount };
+  return { id: data.id, created: typeof data.created === "number" ? data.created : 0, status: data.status, amountPence: data.amount, part: data.metadata?.part === "1" };
 }
 
 /** The refunds Stripe holds for one payment that have not failed or been cancelled, newest first. */
@@ -152,8 +160,10 @@ async function refundPayment({
   const failure = (await response.json().catch(() => null)) as { error?: { code?: unknown } } | null;
   if (response.status === 400 && failure?.error?.code === "charge_already_refunded") {
     const held = await listPaymentRefunds(paymentIntent);
-    const first = held[0];
-    if (first) return { id: first.id, status: first.status, amountPence: held.reduce((sum, r) => sum + r.amountPence, 0) };
+    // Refunds made as parts are recorded on their own, so only what returned the rest counts here.
+    const whole = held.filter((r) => !r.part);
+    const first = whole[0];
+    if (first) return { ...first, amountPence: whole.reduce((sum, r) => sum + r.amountPence, 0) };
   }
   throw new Error(`Stripe refused the refund (${response.status}).`);
 }
@@ -166,6 +176,28 @@ export function refundOrderPayment({ orderId, paymentIntent }: { orderId: string
 /** Refunds the whole fee of one repeat prescription request. */
 export function refundRepeatPayment({ requestId, paymentIntent }: { requestId: string; paymentIntent: string }): Promise<Refund> {
   return refundPayment({ key: `repeat-request-refund-${requestId}`, paymentIntent, metadataKey: "repeat_request_id", id: requestId });
+}
+
+/**
+ * Refunds part of one payment. The key names the thing, what had been part refunded before and this
+ * amount, so pressing twice or retrying returns the same refund, and a later one of the same amount is new.
+ */
+export async function refundPartPayment({ target, id, paymentIntent, amountPence, beforePence }: { target: "order" | "request"; id: string; paymentIntent: string; amountPence: number; beforePence: number }): Promise<Refund> {
+  const { STRIPE_SECRET_KEY } = getStripeEnv();
+  const metadataKey = target === "order" ? "lab_order_id" : "repeat_request_id";
+  const response = await fetch(`${API}/refunds`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${STRIPE_SECRET_KEY}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Stripe-Version": "2024-06-20",
+      "Idempotency-Key": `part-refund-${id}-${beforePence}-${amountPence}`,
+    },
+    body: new URLSearchParams({ payment_intent: paymentIntent, amount: String(amountPence), [`metadata[${metadataKey}]`]: id, "metadata[part]": "1" }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Stripe refused the refund (${response.status}).`);
+  return toRefund((await response.json()) as RawRefund);
 }
 
 /**

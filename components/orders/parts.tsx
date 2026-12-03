@@ -68,7 +68,10 @@ export function OrdersTable({
             ) : null}
             <TableCell>{r.route ? ROUTE_LABELS[r.route] : "Not recorded"}</TableCell>
             <TableCell>{r.dueBy ? formatDate(r.dueBy) : "No date"}</TableCell>
-            <TableCell>{formatMoney(r.pricePence)}</TableCell>
+            <TableCell>
+              {formatMoney(r.pricePence)}
+              {r.partRefundedPence > 0 ? <span className="type-small block text-content-muted">{formatMoney(r.partRefundedPence)} refunded</span> : null}
+            </TableCell>
             <TableCell>
               <OrderStatusPill status={r.status} refunded={Boolean(r.refundedAt)} />
             </TableCell>

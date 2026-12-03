@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
+import { PharmacySection } from "@/components/pharmacy/section";
 import { DecisionForm, RefundRepeatButton, WithdrawRequestButton } from "@/components/prescriptions/forms";
 import { RequestAnswers, RequestStagePill } from "@/components/prescriptions/parts";
 import { SignatureRxSection } from "@/components/prescriptions/signaturerx-panel";
@@ -11,6 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
+import { PartRefundForm } from "@/components/payments/part-refund-form";
+import { listPartRefunds } from "@/lib/data/refunds";
 import { getRepeatRequest } from "@/lib/data/prescriptions";
 import { getSignatureRxPanel } from "@/lib/data/signaturerx";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -28,6 +31,8 @@ export default async function ClinicRepeatRequestPage({ params, searchParams }: 
   const request = await getRepeatRequest(id);
   if (!request) notFound();
 
+  const parts = await listPartRefunds({ requestId: request.id });
+  const left = request.feePence - parts.reduce((sum, part) => sum + part.amountPence, 0);
   const supabase = await createClient();
   const directory = await supabase.rpc("get_staff_directory");
   const names = new Map((directory.data ?? []).map((p) => [p.profile_id, p.full_name]));
@@ -79,6 +84,19 @@ export default async function ClinicRepeatRequestPage({ params, searchParams }: 
         </div>
       ) : null}
 
+      {parts.length > 0 || (user.isAdmin && request.paidAt && !request.refundedAt) ? (
+        <Card className="mb-6">
+          <CardContent className="flex flex-col gap-3">
+            {parts.map((part) => (
+              <p key={part.createdAt} className="type-body">
+                {formatMoney(part.amountPence)} refunded on {formatDate(part.createdAt)}: {part.reason}
+              </p>
+            ))}
+            {user.isAdmin && request.paidAt && !request.refundedAt ? <PartRefundForm target="request" id={request.id} left={formatMoney(left)} label="of this fee" /> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {request.refundedAt ? (
         <div className="mb-6">
           <Alert variant="info">
@@ -88,8 +106,8 @@ export default async function ClinicRepeatRequestPage({ params, searchParams }: 
       ) : request.status === "declined" && request.paidAt && user.isAdmin ? (
         <Card className="mb-6">
           <CardContent className="flex flex-col gap-3">
-            <p className="type-body">This request was declined and its fee of {formatMoney(request.feePence)} was paid. An admin can refund it in full.</p>
-            <RefundRepeatButton requestId={request.id} amount={formatMoney(request.feePence)} />
+            <p className="type-body">This request was declined and its fee of {formatMoney(request.feePence)} was paid. An admin can refund it.</p>
+            <RefundRepeatButton requestId={request.id} amount={formatMoney(left)} />
           </CardContent>
         </Card>
       ) : null}
@@ -111,6 +129,7 @@ export default async function ClinicRepeatRequestPage({ params, searchParams }: 
         approved={request.status === "approved" && request.cancelledAt === null}
         names={Object.fromEntries(names)}
       />
+      <PharmacySection requestId={request.id} itemNames={request.items.map((item) => item.name)} userId={user.id} isDoctor={user.roles.includes("doctor")} approved={request.status === "approved" && request.cancelledAt === null} />
       {request.stage === "unpaid" && canDecide ? <WithdrawRequestButton requestId={request.id} byClinic /> : null}
     </>
   );

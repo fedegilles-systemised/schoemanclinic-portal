@@ -18,12 +18,19 @@ export type MyRegistration = {
   addressLine2: string | null;
   city: string | null;
   postcode: string | null;
+  /** The signed-in person is this patient, or a guardian who can act for them. */
+  mayComplete: boolean;
+  /** This is the signed-in person's own record. */
+  isOwn: boolean;
 };
 
-/** The signed-in patient's own record as the form needs it. Null for anyone who is not a patient. */
-export async function getMyRegistration(): Promise<MyRegistration | null> {
+/**
+ * A record as the form needs it: the signed-in patient's own, or that of someone they look after.
+ * Null when there is none they may see.
+ */
+export async function getMyRegistration(patientId?: string): Promise<MyRegistration | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("my_registration");
+  const { data, error } = await supabase.rpc("my_registration", { _patient: patientId });
   if (error) throw new Error("Could not load the registration.");
   const row = data[0];
   if (!row) return null;
@@ -42,6 +49,8 @@ export async function getMyRegistration(): Promise<MyRegistration | null> {
     addressLine2: row.address_line2,
     city: row.city,
     postcode: row.postcode,
+    mayComplete: row.may_complete,
+    isOwn: row.is_own,
   };
 }
 
@@ -62,6 +71,8 @@ export type RegistrationDetail = {
   whatsappConsent: boolean;
   identityCheckedAt: string | null;
   identityCheckedBy: string | null;
+  /** The guardian who completed it, as name and relationship; null when the patient did. */
+  completedBy: string | null;
 };
 
 /** A patient's registration, for the team that can open their record. Row-level security decides. */
@@ -70,7 +81,7 @@ export async function getRegistration(patientId: string): Promise<RegistrationDe
   const { data, error } = await supabase
     .from("patient_registrations")
     .select(
-      "id, submitted_at, version, title, address_line1, address_line2, town, postcode, country, next_of_kin_name, next_of_kin_relationship, next_of_kin_phone, gp_name, gp_practice, occupation, main_reason, concern_duration, already_tried, health_goals, news_opt_out, whatsapp_consent, identity_checked_at, identity_checked_by",
+      "id, submitted_at, version, title, address_line1, address_line2, town, postcode, country, next_of_kin_name, next_of_kin_relationship, next_of_kin_phone, gp_name, gp_practice, occupation, main_reason, concern_duration, already_tried, health_goals, news_opt_out, whatsapp_consent, identity_checked_at, identity_checked_by, completed_by",
     )
     .eq("patient_id", patientId)
     .maybeSingle();
@@ -94,5 +105,6 @@ export async function getRegistration(patientId: string): Promise<RegistrationDe
     whatsappConsent: data.whatsapp_consent,
     identityCheckedAt: data.identity_checked_at,
     identityCheckedBy: data.identity_checked_by,
+    completedBy: data.completed_by,
   };
 }

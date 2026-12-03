@@ -5,6 +5,7 @@ import { ArrowLeft, CalendarDays, Clock, MapPin, UserRound } from "lucide-react"
 import { z } from "zod";
 
 import { CancelAppointmentButton, NoShowButton, UndoNoShowButton } from "@/components/booking/book-slot";
+import { AppointmentBloodsButton } from "@/components/booking/settings-forms";
 import { MoveAppointmentForm } from "@/components/diary/forms";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export default async function DiaryEntryPage({ params, searchParams }: { params:
   const supabase = await createClient();
   // Read through row-level security: present for staff who can open the record, so a booking that
   // has just been moved or cancelled is still found.
-  const own = await supabase.from("appointments").select("starts_at, status").eq("id", id).maybeSingle();
+  const own = await supabase.from("appointments").select("starts_at, status, bloods_needed, type:appointment_types(needs_bloods)").eq("id", id).maybeSingle();
   let day = own.data ? londonParts(own.data.starts_at).day : isDay(date) ? date : null;
   if (!day) notFound();
   if (own.data?.status === "cancelled") {
@@ -60,6 +61,9 @@ export default async function DiaryEntryPage({ params, searchParams }: { params:
   const mayMark = isPaOrAdmin || (user.roles.includes("doctor") && myStaffId !== null && entry.clinicianId === myStaffId);
   const canMarkNoShow = entry.canOpen && (entry.status === "booked" || entry.status === "confirmed") && hasPassed(entry.endsAt) && mayMark;
   const canUndoNoShow = entry.canOpen && entry.status === "no_show" && isPaOrAdmin;
+  const open = entry.status === "booked" || entry.status === "confirmed";
+  const bloodsNeeded = own.data?.bloods_needed ?? own.data?.type?.needs_bloods ?? false;
+  const canSetBloods = entry.canOpen && entry.source === "clinic_hub" && future && open && user.roles.some((r) => r === "doctor" || r === "nurse" || r === "pa" || r === "admin");
   // For a new online record, an admin or a PA is shown any record that may be the same person.
   const duplicates = entry.newPatient && user.roles.some((r) => r === "admin" || r === "pa") ? await getPossibleDuplicates(entry.patientId) : [];
 
@@ -163,7 +167,21 @@ export default async function DiaryEntryPage({ params, searchParams }: { params:
           </Card>
         ) : null}
 
-        {entry.canOpen && entry.source === "clinic_hub" && future && (entry.status === "booked" || entry.status === "confirmed") ? (
+        {canSetBloods ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Bloods before this visit</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <p className="type-body">
+                {bloodsNeeded ? "Needed. The patient is reminded until they are in, and the team is told a week before." : "Not needed. No blood test reminders go for this appointment."}
+              </p>
+              <AppointmentBloodsButton id={entry.id} needed={bloodsNeeded} />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {entry.canOpen && entry.source === "clinic_hub" && future && open ? (
           <Card>
             <CardHeader>
               <CardTitle>Change this booking</CardTitle>

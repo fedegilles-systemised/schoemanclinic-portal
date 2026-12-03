@@ -6,7 +6,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   patient: "Patient",
   doctor: "Doctor",
   pa: "PA",
-  health_coach: "Health coach",
+  health_coach: "Longevity coach",
   nurse: "Nurse",
   admin: "Admin",
 };

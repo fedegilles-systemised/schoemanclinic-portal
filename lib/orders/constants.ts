@@ -28,3 +28,6 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 export const OPEN_STATUSES: readonly OrderStatus[] = ["sent_to_patient", "paid", "sample_taken"];
 
 export const SEX_LABELS = { F: "Female patients only", M: "Male patients only" } as const;
+
+/** Where the team orders GutMap tests, on the provider's own page for the clinic (Dr Schoeman, 3 December 2026). */
+export const GUTMAP_ORDER_URL = "https://healthlabdx.com/theschoemanclinic";

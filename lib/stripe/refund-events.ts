@@ -10,7 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * Refunds that happen in Stripe itself, not from Clinic Hub: someone presses Refund in Stripe's dashboard.
  * Stripe tells the webhook; a refund of the whole payment is recorded against the order or the repeat
- * request, the patient is told, and nothing else changes. A part refund is not recorded, and a refund that
+ * request, the patient is told, and nothing else changes. A part refund made there is not recorded (those made from Clinic Hub are, by the action that makes them), and a refund that
  * Stripe later marks as failed is not undone: in both cases the admins are told, with a link, so a person
  * decides. Each event is stored once by its id, so a retried event is not handled twice.
  */
@@ -119,6 +119,24 @@ export async function handleRefundEvent(event: { id: string; type: string; objec
   }
   const total = held.reduce((sum, refund) => sum + refund.amountPence, 0);
   const refundId = held[0]?.id ?? null;
+  // Part refunds made from Clinic Hub are recorded by the action that made them: each is looked for.
+  if (refundId && c.amount === target.pricePence && total < target.pricePence && held.every((r) => r.part)) {
+    const known = await admin.from("part_refunds").select("stripe_refund_id").in("stripe_refund_id", held.map((r) => r.id));
+    if (known.error) return "retry";
+    const ids = new Set(known.data.map((r) => r.stripe_refund_id));
+    const missing = held.filter((r) => !ids.has(r.id));
+    if (missing.length > 0) {
+      // The action may still be writing it down, so Stripe is asked to send this again for a while.
+      if (missing.some((r) => Date.now() / 1000 - r.created < 600)) return "retry";
+      await tellAdmins(admin, "A part refund is not recorded", `Stripe holds a part refund of ${what} that Clinic Hub has no record of. Send the same amount again from Clinic Hub: it will record it without refunding twice.`, link);
+      await finish(admin, rowId, "failed", "A part refund held by Stripe is not recorded in Clinic Hub.");
+      return "done";
+    }
+    await finish(admin, rowId, "processed");
+    return "done";
+  }
+  // Where parts are already recorded, what is recorded as the whole refund is only the rest.
+  const rest = held.filter((r) => !r.part).reduce((sum, r) => sum + r.amountPence, 0) || total;
   if (!refundId || c.amount !== target.pricePence || total !== target.pricePence) {
     if (!refundId && c.amount_refunded === 0) {
       await finish(admin, rowId, "processed");
@@ -132,8 +150,8 @@ export async function handleRefundEvent(event: { id: string; type: string; objec
   // The person is empty: Stripe made the refund, so no one in Clinic Hub asked for it.
   const recorded =
     target.kind === "order"
-      ? await admin.rpc("record_lab_order_refund", { _order: target.id, _refund: refundId, _amount: total, _by: null as unknown as string })
-      : await admin.rpc("record_repeat_request_refund", { _request: target.id, _refund: refundId, _amount: total, _by: null as unknown as string });
+      ? await admin.rpc("record_lab_order_refund", { _order: target.id, _refund: refundId, _amount: rest, _by: null as unknown as string })
+      : await admin.rpc("record_repeat_request_refund", { _request: target.id, _refund: refundId, _amount: rest, _by: null as unknown as string });
   if (recorded.error) {
     // A wrong amount or a state that cannot take a refund will not mend by retrying.
     if (recorded.error.code !== "22023") return "retry";
