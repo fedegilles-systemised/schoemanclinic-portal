@@ -8,6 +8,7 @@ import { newPasswordSchema, PASSWORD_RULES_MESSAGE } from "@/lib/auth/password-r
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { isGhlConfigured } from "@/lib/env";
+import { hasDeclinedWhatsApp } from "@/lib/data/profile";
 import { BASE_CHANNELS, defaultFor, GHL_CHANNELS, NOTIFICATION_TOPICS } from "@/lib/profile/notification-options";
 import { bytesMatchType, IMAGE_TYPES } from "@/lib/profile/image-check";
 import { createClient } from "@/lib/supabase/server";
@@ -227,6 +228,8 @@ export async function saveNotificationPreferences(
   if (readError) return { error: GENERIC_FAILURE };
   const current = new Map(existing.map((row) => [`${row.topic}.${row.channel}`, row.enabled]));
 
+  const declined = await hasDeclinedWhatsApp(user.id);
+
   // An unticked box sends nothing, so a missing key means off. Each row is written only
   // if it differs, and only `enabled` can change on an existing row.
   const channels = isGhlConfigured() ? GHL_CHANNELS : BASE_CHANNELS;
@@ -236,7 +239,7 @@ export async function saveNotificationPreferences(
       const wanted = formData.has(key);
       const had = current.get(key);
       if (had === wanted) continue;
-      if (had === undefined && wanted === defaultFor(channel)) {
+      if (had === undefined && wanted === defaultFor(channel, declined)) {
         // A missing row already counts as the default, so only a change from it needs saving.
         continue;
       }

@@ -72,7 +72,7 @@ Updated 19 November 2026. This page says where Clinic Hub stands, what we assume
 
 ### Messages and safety
 
-- Patient messages go by email and, where the patient agrees, WhatsApp, through GoHighLevel.
+- Patient messages go by email, with WhatsApp alongside unless the patient has turned it off or did not consent to it, through GoHighLevel.
 - Access rules are enforced in the database itself, not only on screen, and every change is security-reviewed.
 
 ## What we assumed, and need you to confirm

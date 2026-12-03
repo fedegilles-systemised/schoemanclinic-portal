@@ -200,7 +200,7 @@ Every person has a profile page. It is where they look after their own account, 
 
 1. May a patient change their own phone and contact email?
 2. Who may see a patient's photo, and should patients see staff photos?
-3. Who besides doctors signs letters?
+3. Answered: only doctors sign letters.
 
 ## Sign-in, sessions and passwords
 
@@ -367,10 +367,10 @@ For a new patient the clinic reference (SC- and six digits) is made automaticall
 1. The report appears under "To review" on the Results review page.
 2. The doctor checks each value against the lab's range and earlier results, and may add a comment to a value or a note to the whole report.
 3. The doctor signs the report off and releases it: "action needed", with the action described, or "no action needed". The system records who signed off and when, and who ordered the tests. Another doctor may sign off when the ordering doctor is away; the record then shows it was a different doctor. Reports from outside labs with no order (GutMap, Nordic, Regenerus and others) are signed off the same way. The sign-off is for the team only, and nobody can change it afterwards (CQC, 12 November 2026).
-4. The patient is told a result is ready, through the bell in the portal and by email ("A new result is ready in your portal"). The email holds no value or verdict, only a sign-in link, and it is not sent if the patient has switched results emails off in their profile. A message by WhatsApp is planned.
+4. The patient is told a result is ready, through the bell in the portal and by email ("A new result is ready in your portal"). The email holds no value or verdict, only a sign-in link, and it is not sent if the patient has switched results emails off in their profile. WhatsApp goes alongside the email once the clinic's messaging system is connected.
 5. The order is marked reviewed.
 
-**Data in/out:** the email is sent by Clinic Hub through Resend, as one of the portal's own messages. GoHighLevel keeps the clinic's reminders and WhatsApp, so nothing here goes through it. **Email:** "A new result is ready in your portal". It never contains a value or a verdict, only a prompt to sign in.
+**Data in/out:** the email is sent by Clinic Hub through Resend, as one of the portal's own messages. Once GoHighLevel is connected, patient notices go through it instead, with WhatsApp alongside. **Email:** "A new result is ready in your portal". It never contains a value or a verdict, only a prompt to sign in.
 
 **Questions:** may a PA release normal results, or only doctors? Is a second doctor needed for critical values? How soon must a doctor review a report, and who is alerted if one waits too long? Should the doctor see a draft of the patient's view before release?
 
@@ -410,7 +410,7 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 1. The patient writes a subject and message, and marks it routine or important. The page says it is not for emergencies and points to 999, A&E and NHS 111.
 2. The clinic inbox is emailed that a question is waiting, with no details. The team sees it under Questions in Clinic Hub, and on the patient's record.
-3. A team member who can open the patient replies. The patient is told by email, WhatsApp where turned on, and the portal bell, without the words of the reply.
+3. A team member who can open the patient replies. The patient is told by email, WhatsApp unless they have it off, and the portal bell, without the words of the reply.
 4. The patient can write back; the team can close the conversation when nothing more is needed.
 
 **Data in/out:** none outside Clinic Hub, apart from the notices. **Email:** an alert to the clinic inbox, and a reply notice to the patient.
@@ -481,13 +481,13 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 **Data in/out:** none from other systems. **Email:** the password changed notice, the email change confirmation, and the email changed notice, all sent by the sign-in service.
 
-**Questions:** may patients change their own phone and contact email, or only the clinic? Who signs letters besides doctors?
+**Questions:** may patients change their own phone and contact email, or only the clinic?
 
 ### 15. Patient feedback after an appointment
 
 **Who:** the patient, or a guardian who can act; admins, PAs and the patient's doctors follow up. **Status:** built (Dr Schoeman's CQC email of 8 November 2026, point 1).
 
-1. One to three days after an appointment, a daily job asks the patient for feedback. It counts a visit marked completed, or one still booked or confirmed once it has ended, because the diary sync does not mark visits completed yet. Cancelled visits and no-shows are left out. The survey goes by email, and by WhatsApp if they chose it. A patient is asked at most once every 90 days, and only if they or a guardian can sign in. One reminder goes three days later. A survey closes after 30 days.
+1. One to three days after an appointment, a daily job asks the patient for feedback. It counts a visit marked completed, or one still booked or confirmed once it has ended, because the diary sync does not mark visits completed yet. Cancelled visits and no-shows are left out. The survey goes by email, and by WhatsApp unless they have it off. A patient is asked at most once every 90 days, and only if they or a guardian can sign in. One reminder goes three days later. A survey closes after 30 days.
 2. In the portal they answer: how likely they are to recommend the clinic (0 to 10), what went well, what could be better, whether they would like to be contacted, and whether their comments may be used without their name as evidence.
 3. The answer is rated. 9 or 10 is green (positive). 7 or 8 is amber (mixed). 0 to 6, or asking to be contacted, is red (needs attention).
 4. Patients who give positive feedback (9 or 10) are offered the clinic's Google review link. Others are thanked and told someone from the clinic will be in touch, as every amber and red answer is followed up. This is the clinic's decision (12 November 2026), taken knowing that Google's review policy and the CMA's guidance on reviews discourage asking only satisfied patients, and that the clinic carries that risk.
@@ -574,7 +574,7 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 
 **Who sends what.** Clinic Hub sends the emails that belong to the portal (sign-in, invitations, a result being ready) through Resend. GoHighLevel sends the clinic's own reminders, follow-ups and WhatsApp messages, and the clinic's team manage those there.
 
-**In the portal.** The bell in the top bar shows notifications on four topics: results, payments, appointments and messages. Each person chooses, per topic, whether they also want email, and the portal. WhatsApp and SMS join when the clinic's messaging system is connected. A choice that has never been saved counts as on. GoHighLevel reads those choices before it sends anything. Emails about sign-in security are always sent.
+**In the portal.** The bell in the top bar shows notifications on four topics: results, payments, appointments and messages. Each person chooses, per topic, whether they also want email, and the portal. WhatsApp goes alongside email once the clinic's messaging system is connected. A choice that has never been saved counts as on, except WhatsApp for a patient who did not consent to it on the registration form. GoHighLevel reads those choices before it sends anything. Emails about sign-in security are always sent.
 
 **Rules for every message**
 
@@ -587,7 +587,7 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 **Questions**
 
 1. Which domain and sender name should emails use, and who owns that domain's settings?
-2. Do patients want WhatsApp and SMS as well as email? Does the clinic already have a provider and consent for them?
+2. Do patients want SMS as well as email and WhatsApp? WhatsApp alongside email was confirmed on 3 December 2026.
 3. Who approves the wording of each message? The closing line with phone, email and WhatsApp is agreed.
 4. Should some messages ignore a patient's choices, for example a critical result?
 5. Is there a reply-to address, and who monitors it?
@@ -694,7 +694,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Staff sessions end after 12 hours, or 30 minutes idle. Patient sessions end after 7 days, or 2 hours idle.
 - Records are archived, never deleted. Accounts are suspended, never removed.
 - From the clinic's patient flow: rescheduling and cancelling are done by the team. There is no cancel or reschedule button anywhere. Messages ask the patient to contact the team and refer to the 48-hour policy.
-- Every email closes with the clinic's phone, email and WhatsApp. WhatsApp only goes to patients who agreed to it.
+- Every email closes with the clinic's phone, email and WhatsApp. WhatsApp goes alongside email, and never to a patient who turned it off or did not consent on the registration form (updated 3 December 2026).
 - Clinic Hub sends the portal's own emails through Resend. Anything GoHighLevel sends, the clinic's team manage there.
 - Sex at birth and gender identity are both kept. Sex at birth decides blood panels and cycle guidance. If it is missing, those steps stop and a PA is told. It is never guessed.
 - A nurse role exists. Since 11 November a nurse works like a doctor on the patients of their care team (question 7, below).
@@ -706,7 +706,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 - Everyone can change their own photo, name, phone, notification choices, password and sign-in email. The clinic keeps roles, account status, the clinical record and a patient's contact details.
 - Changing a password needs the current one and signs out other devices. Changing the sign-in email needs the password and a confirmation link, and the old address is told.
-- For now, notification choices cover email and the portal only. WhatsApp and SMS wait for the messaging connection.
+- For now, notification choices cover email and the portal only. WhatsApp and SMS wait for the messaging connection. (Changed 3 December 2026: WhatsApp goes alongside email once the connection is in.)
 - A doctor's signature is private to that doctor. Letters read it on the server.
 - Invitations: PAs invite patients and guardians, admins invite anyone, and doctors invite their own patients (since 11 November). A link works for 3 days. Doctors and admins can be invited without a second approval, and everything is logged.
 - Patient and guardian invitations ask for the patient's date of birth when accepted. Five wrong dates cancel the link and tell the sender.
@@ -740,8 +740,8 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Wearables: patients type in readings by hand, or link an Oura or WHOOP account so the figures arrive daily, after agreeing to the wearables consent. Both are built. Garmin and Withings come later. (Question 21)
 - The clinic keeps a patient's contact details. A patient who wants one changed messages the clinic. Built, including Ask the clinic. (Question 22)
 - Staff see the team's photos and the photos of patients they can open. Patients see only their own photo. Built. (Question 23)
-- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
-- WhatsApp goes through GoHighLevel: a plug-in diverts GoHighLevel's text messages to WhatsApp, so a message sent as a text arrives as a WhatsApp. WhatsApp appears in a patient's notification choices once GoHighLevel is connected, off until they turn it on. Built; needs the GoHighLevel key. (Question 25)
+- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built, and so is a first version of letter writing (3 December 2026): a doctor writes a consultation letter on the patient's record, edits it and signs it, after which it cannot be changed. Sending it to the patient comes next. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
+- WhatsApp goes through GoHighLevel: a plug-in diverts GoHighLevel's text messages to WhatsApp, so a message sent as a text arrives as a WhatsApp. WhatsApp appears in a patient's notification choices once GoHighLevel is connected, on unless they turn it off or did not consent on the registration form (changed 3 December 2026). Built; needs the GoHighLevel key. (Question 25)
 - The email confirmation is enough for a staff member to change their sign-in email, and the old address is told. Built. (Question 26)
 - When a doctor, an admin or a guardian who can act is invited, other admins or PAs get a notice in the portal bell, and for doctors and admins an email to Dr Gina Schoeman. The date of birth is the check at the invitation, and a new patient also completes the registration form. Built. (Question 28)
 - Lab files and imports not yet matched to a patient are for PAs and admins only (decided 12 November). Built.

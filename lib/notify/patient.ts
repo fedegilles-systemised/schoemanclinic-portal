@@ -5,6 +5,7 @@ import { sendEmail as sendResendEmail } from "@/lib/email/send";
 import type { EmailContent } from "@/lib/email/layout";
 import { isGhlConfigured } from "@/lib/env";
 import { sendEmail as sendGhlEmail, sendWhatsApp, upsertContact } from "@/lib/ghl/client";
+import { defaultFor } from "@/lib/profile/notification-options";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Topic = Database["public"]["Enums"]["notification_topic"];
@@ -34,11 +35,11 @@ export type Delivery = {
 };
 
 /**
- * Tells a patient something by email, and by WhatsApp if they turned it on. With GoHighLevel
- * connected both go through it, so the clinic's team see them in the contact's conversation;
- * without it, email goes through Resend and WhatsApp is not sent. A missing email choice counts as
- * on; a missing WhatsApp choice counts as off. Never throws: a failed message never undoes the
- * thing it reports, and each attempt is written to integration_sync_log.
+ * Tells a patient something by email, and by WhatsApp alongside it. With GoHighLevel connected both go
+ * through it, so the clinic's team see them in the contact's conversation; without it, email goes
+ * through Resend and WhatsApp is not sent. A missing choice counts as on, except WhatsApp for a
+ * patient who did not consent to it on the registration form. Never throws: a failed message never
+ * undoes the thing it reports, and each attempt is written to integration_sync_log.
  */
 export async function notifyPatient(patientId: string, message: PatientMessage): Promise<Delivery> {
   const delivery: Delivery = { email: "failed", whatsapp: "failed" };
@@ -65,7 +66,15 @@ export async function notifyPatient(patientId: string, message: PatientMessage):
     if (choices.error) return delivery;
     const choice = (channel: string) => choices.data?.find((row) => row.channel === channel)?.enabled;
     const wantsEmail = message.alwaysEmail || (choice("email") ?? true);
-    const wantsWhatsApp = choice("whatsapp") ?? false;
+    const savedWhatsApp = choice("whatsapp");
+    // With no saved choice, the answer on the registration form decides. If it cannot be read,
+    // WhatsApp is not sent.
+    let declinedWhatsApp = false;
+    if (savedWhatsApp === undefined) {
+      const registration = await admin.from("patient_registrations").select("whatsapp_consent").eq("patient_id", p.id).maybeSingle();
+      declinedWhatsApp = registration.error !== null || registration.data?.whatsapp_consent === false;
+    }
+    const wantsWhatsApp = savedWhatsApp ?? defaultFor("whatsapp", declinedWhatsApp);
 
     // The portal notice, unless the person turned portal notices off for this topic.
     if (message.notice && p.user_id && (choice("portal") ?? true)) {

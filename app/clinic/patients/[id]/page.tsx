@@ -286,6 +286,14 @@ export default async function PatientRecordPage({
         </section>
       </div>
 
+      <section aria-labelledby="letters" className="mb-12">
+        <SectionHeader id="letters" title="Consultation " accent="letters">
+          <Link href={`/clinic/patients/${record.id}/letters`} className="type-button-label text-content no-underline">
+            Open letters
+          </Link>
+        </SectionHeader>
+      </section>
+
       <DocumentsSection patientId={record.id} documents={documents} canManage={canManageDocuments} />
 
       {managesGuardians ? (

@@ -11,7 +11,7 @@ After an appointment the patient is asked how it went. The answer is rated green
 ## How it works
 
 1. One to three days after an appointment, a daily job asks for feedback. It counts a visit marked completed, or one still booked or confirmed once it has ended. Cancelled visits and no-shows are left out. A patient is asked at most once every 90 days.
-2. The survey goes by email, and by WhatsApp if the patient chose it. One reminder goes three days later. A survey closes after 30 days.
+2. The survey goes by email, and by WhatsApp unless the patient has it off. One reminder goes three days later. A survey closes after 30 days.
 3. In the portal the patient answers: how likely they are to recommend the clinic (0 to 10), what went well, what could be better, whether they want to be contacted, and whether their comments may be used without their name.
 4. A green answer shows the Google review link. Others are thanked and told someone will be in touch.
 5. On the **Feedback** screen the team sees what is waiting, contacts the patient and records what was done and the outcome. A recorded follow-up cannot be changed.

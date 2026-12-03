@@ -206,7 +206,7 @@ export async function releaseReport(_state: ResultsFormState, formData: FormData
 }
 
 /**
- * Tells the patient a new result is ready: by email, and by WhatsApp if they turned it on. Neither
+ * Tells the patient a new result is ready: by email, with WhatsApp alongside unless it is off. Neither
  * carries a value or verdict, only a link to sign in. A failure never undoes the release: the
  * portal notice is already saved, so the doctor is told and the patient still finds the result.
  */

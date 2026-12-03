@@ -45,6 +45,18 @@ export const getAccount = cache(async (user: CurrentUser): Promise<AccountView> 
   };
 });
 
+/** Whether the signed-in patient was asked about WhatsApp on the registration form and did not consent. */
+export async function hasDeclinedWhatsApp(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patient_registrations")
+    .select("whatsapp_consent, patient:patient_profiles!inner(user_id)")
+    .eq("patient.user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error("Could not load your notification choices.");
+  return data?.whatsapp_consent === false;
+}
+
 /** Every topic and offered channel on or off. A missing row counts as the channel's default. */
 export async function getNotificationPreferences(userId: string): Promise<Record<string, boolean>> {
   const supabase = await createClient();
@@ -54,10 +66,11 @@ export async function getNotificationPreferences(userId: string): Promise<Record
     .eq("user_id", userId);
   if (error) throw new Error("Could not load your notification choices.");
   const saved = new Map<string, boolean>(data.map((row) => [`${row.topic}.${row.channel}`, row.enabled]));
+  const declined = await hasDeclinedWhatsApp(userId);
   const result: Record<string, boolean> = {};
   const channels = isGhlConfigured() ? GHL_CHANNELS : BASE_CHANNELS;
   for (const topic of NOTIFICATION_TOPICS) {
-    for (const channel of channels) result[`${topic}.${channel}`] = saved.get(`${topic}.${channel}`) ?? defaultFor(channel);
+    for (const channel of channels) result[`${topic}.${channel}`] = saved.get(`${topic}.${channel}`) ?? defaultFor(channel, declined);
   }
   return result;
 }

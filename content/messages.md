@@ -6,7 +6,7 @@ Every email and WhatsApp message Clinic Hub sends, in the order a patient meets 
 
 **Rules for every message.** It never contains a result, a value, a diagnosis or a medicine, only that something is ready and a link to the portal. Emails open with "Dear" and the first name and close with "Regards, The Schoeman Clinic team", then the clinic's phone, email and WhatsApp. WhatsApp messages open with "Hello" and the first name.
 
-**WhatsApp today.** A patient receives WhatsApp only if they turned it on in their portal. Until they choose, nothing goes by WhatsApp. You asked for WhatsApp alongside every patient email, so we need your answer to the first question at the end of this page.
+**WhatsApp.** WhatsApp goes alongside every patient email to patients with a phone number, as you confirmed on 3 December. A patient can turn it off in their portal. A patient who was asked on the registration form and did not consent does not receive it unless they turn it on.
 
 ## Booking
 
@@ -222,7 +222,7 @@ An amber or red answer alerts the team (red also the patient's doctors), without
 
 ## Questions for you
 
-1. **WhatsApp with every email.** Do you want WhatsApp to go to every patient who has a phone number, or only to those who turned it on? Sending to everyone needs each patient's consent. Do you already hold it, for example from the registration form?
+1. **WhatsApp on the registration form.** The form asks new patients to tick a box to receive WhatsApp, and those who leave it empty do not receive it. Is that right, or should the wording change?
 2. **Reminders to have bloods taken.** Women at 6, 4 and 2 weeks and men at 4 and 2 weeks, or everyone at 4, 2 and 1 weeks?
 3. **Releasing results.** We propose two steps: the doctor signs off, then chooses Release results. Can any doctor on the care team release what another signed, or only the doctor who signed?
 4. **The wording.** Please read each message. For any you want changed, write the new words under the message and tell us. We will update the system.
