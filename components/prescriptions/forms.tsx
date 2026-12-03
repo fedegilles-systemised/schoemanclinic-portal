@@ -61,7 +61,7 @@ export function RefundRepeatButton({ requestId, amount }: { requestId: string; a
           loading={pending}
           confirmVariant="destructive"
           confirmTitle={`Refund ${amount}?`}
-          confirmText="The whole fee goes back to the patient's card. This cannot be undone. The patient is told."
+          confirmText={`${amount}, what is still paid, goes back to the patient's card. This cannot be undone. The patient is told.`}
         >
           Refund the fee
         </ConfirmButton>

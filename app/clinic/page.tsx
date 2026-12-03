@@ -11,7 +11,8 @@ import { StatCard } from "@/components/ui/stat-card";
 import { ResultStatusPill, StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getClinicHome, type RiskCard } from "@/lib/data/clinic";
+import { getClinicHome, listMissingBloods, type RiskCard } from "@/lib/data/clinic";
+import { countOpenLateChanges } from "@/lib/data/cards";
 import { getLocations } from "@/lib/data/shell";
 import {
   formatDate,
@@ -101,7 +102,11 @@ export default async function ClinicHomePage({
   const { location } = await searchParams;
   const [user, locations] = await Promise.all([getCurrentUser(), getLocations()]);
   const selected = locations.find((item) => item.id === location) ?? null;
-  const home = await getClinicHome(selected?.id ?? null);
+  const [home, missingBloods, lateChanges] = await Promise.all([
+    getClinicHome(selected?.id ?? null),
+    listMissingBloods(),
+    user?.isAdmin ? countOpenLateChanges() : Promise.resolve(0),
+  ]);
 
   return (
     <>
@@ -207,6 +212,45 @@ export default async function ClinicHomePage({
           <EmptyState>Reports waiting for a doctor&apos;s review will appear here.</EmptyState>
         )}
       </section>
+
+      {lateChanges ? (
+        <section className="mt-12 flex flex-col gap-4">
+          <SectionHeader title="Late cancellations to " accent="decide">
+            <Link href="/clinic/late-fees" className="type-button-label inline-flex items-center gap-1 text-content no-underline">
+              Open the list
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </SectionHeader>
+          <p className="type-body">{lateChanges === 1 ? "One appointment was" : `${lateChanges} appointments were`} cancelled or moved late, or missed. Nothing is charged until you decide.</p>
+        </section>
+      ) : null}
+
+      {missingBloods.length ? (
+        <section className="mt-12 flex flex-col gap-4">
+          <SectionHeader title="Bloods still " accent="missing">
+            <span className="type-small text-content-muted">Appointments within a week with no blood results in, at all locations</span>
+          </SectionHeader>
+          <Table>
+            <TableBody>
+              {missingBloods.map((row) => (
+                <TableRow key={row.appointmentId}>
+                  <TableCell>
+                    <Link href={`/clinic/patients/${row.patientId}`} className="font-medium text-content underline underline-offset-2">
+                      {row.patientName}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{appointmentLabel(row.startsAt)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="ghost">
+                      <Link href={`/clinic/diary/${row.appointmentId}`}>Open booking</Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      ) : null}
 
       <section id="diary" className="mt-12 flex flex-col gap-4">
         <SectionHeader title="Today's " accent="diary">

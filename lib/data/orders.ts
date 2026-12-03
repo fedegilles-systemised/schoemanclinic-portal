@@ -64,6 +64,9 @@ export type OrderSummary = {
   route: OrderRoute | null;
   pricePence: number;
   dueBy: string | null;
+  paidAt?: string | null;
+  /** Part refunds so far. Only staff can read them. */
+  partRefundedPence: number;
   refundedAt: string | null;
   createdAt: string;
   panelName: string;
@@ -74,7 +77,7 @@ export type OrderSummary = {
 
 // A patient cannot read the patient table directly, so the patient's own screens never embed it. Only
 // staff lists add the name.
-const SUMMARY_SELECT = "id, order_ref, status, route, price_pence, due_by, refunded_at, created_at, patient_id, panel:lab_panels!inner(name)";
+const SUMMARY_SELECT = "id, order_ref, status, route, price_pence, due_by, paid_at, refunded_at, created_at, patient_id, panel:lab_panels!inner(name), parts:part_refunds(amount_pence)";
 const STAFF_SELECT = `${SUMMARY_SELECT}, patient:patient_profiles!inner(first_name, last_name, clinic_ref)`;
 
 type SummaryRow = {
@@ -84,6 +87,8 @@ type SummaryRow = {
   route: OrderRoute | null;
   price_pence: number;
   due_by: string | null;
+  paid_at?: string | null;
+  parts?: { amount_pence: number }[];
   refunded_at: string | null;
   created_at: string;
   patient_id: string;
@@ -99,6 +104,8 @@ function toSummary(r: SummaryRow): OrderSummary {
     route: r.route,
     pricePence: r.price_pence,
     dueBy: r.due_by,
+    paidAt: r.paid_at ?? null,
+    partRefundedPence: (r.parts ?? []).reduce((sum, part) => sum + part.amount_pence, 0),
     refundedAt: r.refunded_at,
     createdAt: r.created_at,
     panelName: r.panel.name,
@@ -141,7 +148,7 @@ export async function getOrder(id: string): Promise<OrderDetail | null> {
   const { data, error } = await supabase
     .from("lab_orders")
     .select(
-      "id, order_ref, status, route, price_pence, fee_pence, fasting, sample_date, barcode, paid_at, sample_taken_at, due_by, refunded_at, created_at, patient_id, panel:lab_panels!inner(name, code, preparation, tubes)",
+      "id, order_ref, status, route, price_pence, fee_pence, fasting, sample_date, barcode, paid_at, sample_taken_at, due_by, refunded_at, created_at, patient_id, panel:lab_panels!inner(name, code, preparation, tubes), parts:part_refunds(amount_pence)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -174,4 +181,14 @@ export async function listUpcomingAppointments(patientId: string): Promise<{ id:
     .limit(10);
   if (error) throw new Error("Could not load the appointments.");
   return data.map((a) => ({ id: a.id, startsAt: a.starts_at, type: a.type }));
+}
+
+export type OrderFollowUp = { orderId: string; orderRef: string; patientId: string; patientName: string; lapsedAt: string; nextAppointment: string | null };
+
+/** Orders that closed unpaid and nobody has followed up yet, for the patients this person can open. */
+export async function listOrderFollowUps(): Promise<OrderFollowUp[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("order_follow_ups");
+  if (error) throw new Error("Could not load the orders to follow up.");
+  return data.map((r) => ({ orderId: r.order_id, orderRef: r.order_ref, patientId: r.patient_id, patientName: r.patient_name, lapsedAt: r.lapsed_at, nextAppointment: r.next_appointment }));
 }

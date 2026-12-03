@@ -11,6 +11,7 @@ import { isGhlConfigured } from "@/lib/env";
 import { hasDeclinedWhatsApp } from "@/lib/data/profile";
 import { BASE_CHANNELS, defaultFor, GHL_CHANNELS, NOTIFICATION_TOPICS } from "@/lib/profile/notification-options";
 import { bytesMatchType, IMAGE_TYPES } from "@/lib/profile/image-check";
+import { readPicture } from "@/lib/pdf/writer";
 import { createClient } from "@/lib/supabase/server";
 
 /** What a profile form hands back. `saved` is the confirmation to show. */
@@ -124,6 +125,9 @@ export async function uploadSignature(_state: ProfileFormState, formData: FormDa
     tooLarge: "Use an image of 1 MB or less.",
   });
   if (!image.ok) return { error: image.error };
+  // The signature goes into letters and prescriptions as PDFs, which take PNG or JPEG.
+  if (image.type === "image/webp") return { error: "Use a PNG or JPEG image for your signature." };
+  if (!readPicture(image.bytes)) return { error: "That image cannot be used. Use a PNG or JPEG no larger than 2,000 pixels each way." };
 
   const path = `${user.id}/signature`;
   const supabase = await createClient();

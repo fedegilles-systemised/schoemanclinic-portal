@@ -28,3 +28,8 @@ export function readContent(value: unknown): LetterContent {
   const source = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   return Object.fromEntries(CONTENT_KEYS.map((key) => [key, typeof source[key] === "string" ? source[key] : ""])) as LetterContent;
 }
+
+/** Whether the letter tells the patient anything about test results. The database applies the same rule. */
+export function writesAboutResults(content: LetterContent): boolean {
+  return `${content.blood_results}${content.explanations}${content.test_results}`.trim() !== "";
+}

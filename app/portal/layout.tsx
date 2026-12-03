@@ -22,6 +22,10 @@ export default async function PortalLayout({ children }: { children: React.React
     getMyRegistration(),
   ]);
 
+  // A child, or someone looked after, is registered by a guardian who can act: asked when their record is the one open.
+  const other = !registration?.needed && current && !current.is_self ? await getMyRegistration(current.id) : null;
+  const gate = registration?.needed ? registration : other?.needed && other.mayComplete ? other : null;
+
   return (
     <AppShell
       kind="patient"
@@ -34,7 +38,7 @@ export default async function PortalLayout({ children }: { children: React.React
       roles={user.roles}
       switchTo={user.isStaff ? { href: "/clinic", label: "Clinic view" } : undefined}
     >
-      {registration?.needed ? <RegistrationGate me={registration} /> : children}
+      {gate ? <RegistrationGate me={gate} /> : children}
     </AppShell>
   );
 }

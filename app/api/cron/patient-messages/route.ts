@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
+import { sendAppointmentReminders } from "@/lib/booking/reminders";
 import { remindUncheckedOnlineBookings } from "@/lib/booking/unchecked";
 import { sendFeedbackSurveys } from "@/lib/feedback/send";
 import { purgeLabFiles } from "@/lib/labs/retention";
@@ -24,7 +25,8 @@ function sameValue(a: string, b: string): boolean {
  * appointments. The same job also keeps lab files to their retention period (lib/labs/retention.ts) and reads
  * each patient's linked wearables (lib/wearables/sync.ts), reminds patients about blood test orders they have not paid
  * for and closes those left for 30 days (lib/orders/chase.ts), and reminds the team of online bookings nobody has checked
- * (lib/booking/unchecked.ts).
+ * (lib/booking/unchecked.ts). It also sends the reminders before appointments and tells the team when bloods are
+ * still missing (lib/booking/reminders.ts).
  * One job does all of it, to stay within the plan's number of cron jobs; a failure in one does not stop
  * the others. Without CRON_SECRET it does nothing.
  */
@@ -33,13 +35,14 @@ export async function GET(request: NextRequest) {
   if (!secret || secret.length < 32) return new NextResponse(null, { status: 404 });
   if (!sameValue(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return new NextResponse(null, { status: 401 });
 
-  const [reminders, feedback, labs, wearables, orders, online] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings()]);
+  const [reminders, feedback, labs, wearables, orders, online, appointments] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders()]);
   if (reminders.status === "rejected") console.error("Prescription reminder run failed.");
   if (feedback.status === "rejected") console.error("Feedback survey run failed.");
   if (labs.status === "rejected") console.error("Lab file retention run failed.");
   if (wearables.status === "rejected") console.error("Wearable sync run failed.");
   if (orders.status === "rejected") console.error("Unpaid order run failed.");
   if (online.status === "rejected") console.error("Online booking reminder run failed.");
+  if (appointments.status === "rejected") console.error("Appointment reminder run failed.");
   const body = {
     reminders: reminders.status === "fulfilled" ? reminders.value : null,
     feedback: feedback.status === "fulfilled" ? feedback.value : null,
@@ -47,7 +50,8 @@ export async function GET(request: NextRequest) {
     wearables: wearables.status === "fulfilled" ? wearables.value : null,
     orders: orders.status === "fulfilled" ? orders.value : null,
     online: online.status === "fulfilled" ? online.value : null,
+    appointments: appointments.status === "fulfilled" ? appointments.value : null,
   };
-  const failed = reminders.status === "rejected" || feedback.status === "rejected" || labs.status === "rejected" || (labs.status === "fulfilled" && labs.value.failed > 0) || wearables.status === "rejected" || orders.status === "rejected" || online.status === "rejected";
+  const failed = reminders.status === "rejected" || feedback.status === "rejected" || labs.status === "rejected" || (labs.status === "fulfilled" && labs.value.failed > 0) || wearables.status === "rejected" || orders.status === "rejected" || online.status === "rejected" || appointments.status === "rejected" || (appointments.status === "fulfilled" && appointments.value.failed > 0);
   return NextResponse.json(body, { status: failed ? 500 : 200 });
 }

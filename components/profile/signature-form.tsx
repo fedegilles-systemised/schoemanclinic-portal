@@ -26,7 +26,7 @@ export function SignatureForm({ signatureUrl }: { signatureUrl: string | null })
       </div>
       <ImageInput name="signature" label="Choose a signature image" maxBytes={1024 * 1024} maxSide={1200} onBusyChange={setPreparing} />
       <p className="type-small text-content-muted">
-        A dark signature on a plain light background, as JPEG, PNG or WebP. A large image is made smaller for you. Only you can see this file here.
+        A dark signature on a plain light background, as PNG or JPEG. A large image is made smaller for you. It appears on letters you sign and prescriptions you send.
       </p>
       <FormMessage state={state} />
       <div>

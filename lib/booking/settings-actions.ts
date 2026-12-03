@@ -72,6 +72,49 @@ export async function setTypeOnline(_state: SettingsFormState, formData: FormDat
   return { saved: "Saved." };
 }
 
+/** Admins only: whether bloods are needed before this kind of appointment, which drives the reminders. */
+export async function setTypeNeedsBloods(_state: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  await requireStaff();
+  const parsed = z.object({ id: z.uuid(), needs: z.enum(["true", "false"]) }).safeParse({ id: formData.get("id"), needs: formData.get("needs") });
+  if (!parsed.success) return { error: GENERIC_FAILURE };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("appointment_types").update({ needs_bloods: parsed.data.needs === "true" }).eq("id", parsed.data.id).select("id");
+  if (error || !data?.length) return { error: GENERIC_FAILURE };
+  revalidatePath("/clinic/booking");
+  return { saved: "Saved." };
+}
+
+/** Whether bloods are needed before this one appointment. The database checks who may say. */
+export async function setAppointmentBloods(_state: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  await requireStaff();
+  const parsed = z.object({ id: z.uuid(), needed: z.enum(["true", "false"]) }).safeParse({ id: formData.get("id"), needed: formData.get("needed") });
+  if (!parsed.success) return { error: GENERIC_FAILURE };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_appointment_bloods", { _appointment: parsed.data.id, _needed: parsed.data.needed === "true" });
+  if (error) return { error: error.code === "42501" ? "You cannot change this appointment." : GENERIC_FAILURE };
+  revalidatePath(`/clinic/diary/${parsed.data.id}`);
+  revalidatePath("/clinic");
+  return { saved: "Saved." };
+}
+
+/** Admins only: the consultation fee charged for a late cancellation of this kind of appointment. Empty: none. */
+export async function setTypeFee(_state: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  await requireStaff();
+  const parsed = z
+    .object({ id: z.uuid(), fee: z.string().trim().regex(/^(\d{1,4}(\.\d{1,2})?)?$/, "Enter pounds, for example 250, or leave it empty.") })
+    .safeParse({ id: formData.get("id"), fee: formData.get("fee") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointment_types")
+    .update({ late_fee_pence: parsed.data.fee === "" ? null : Math.round(Number(parsed.data.fee) * 100) })
+    .eq("id", parsed.data.id)
+    .select("id");
+  if (error || !data?.length) return { error: GENERIC_FAILURE };
+  revalidatePath("/clinic/booking");
+  return { saved: "Saved." };
+}
+
 /** Admins and PAs set anyone's hours; a clinician sets their own. The database checks which. */
 export async function addHours(_state: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
   await requireStaff();

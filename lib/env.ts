@@ -293,6 +293,22 @@ export function isStripeConfigured(): boolean {
   return stripeSchema.safeParse(stripeInput()).success;
 }
 
+/**
+ * True when patients are asked to save a card and an admin can charge the late cancellation fee: Stripe
+ * connected and the clinic has agreed its booking terms (CARD_ON_BOOKING_ENABLED=true).
+ */
+export function isCardSavingOn(): boolean {
+  return process.env.CARD_ON_BOOKING_ENABLED === "true" && isStripeConfigured();
+}
+
+/**
+ * True when doctors may email a prescription to a pharmacy (PHARMACY_EMAIL_ENABLED=true): only once
+ * the clinic has confirmed its pharmacies accept a prescription signed this way.
+ */
+export function isPharmacyEmailOn(): boolean {
+  return process.env.PHARMACY_EMAIL_ENABLED === "true";
+}
+
 function signatureRxInput() {
   return {
     SIGNATURERX_CLIENT_ID: process.env.SIGNATURERX_CLIENT_ID,

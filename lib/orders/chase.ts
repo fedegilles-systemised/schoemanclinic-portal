@@ -65,5 +65,16 @@ export async function chaseUnpaidOrders(): Promise<{ reminded: number; lapsed: n
       console.error("Could not tell a patient their unpaid blood test order had closed.");
     }
   }
+  if (lapsed > 0) await flagForTeam(admin, lapsed);
   return { reminded, lapsed, failed };
+}
+
+/** Admins and PAs are told that orders closed unpaid are waiting to be followed up. No names in the notice. */
+async function flagForTeam(admin: ReturnType<typeof createAdminClient>, count: number) {
+  const { data: roles, error } = await admin.from("user_roles").select("user_id, profile:profiles!user_roles_user_id_fkey(status)").in("role", ["admin", "pa"]);
+  const recipients = new Set((roles ?? []).filter((r) => r.profile?.status === "active").map((r) => r.user_id));
+  if (error || recipients.size === 0) return console.error("No one to tell about orders closed unpaid.");
+  const body = `${count === 1 ? "A blood test order" : `${count} blood test orders`} closed unpaid. Check whether the patient is still interested and has booked.`;
+  const inserted = await admin.from("notifications").insert([...recipients].map((userId) => ({ user_id: userId, topic: "payments" as const, title: "Closed unpaid: follow up", body, link: "/clinic/orders" })));
+  if (inserted.error) console.error("The team was not told about orders closed unpaid.");
 }

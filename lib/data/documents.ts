@@ -1,5 +1,6 @@
 import "server-only";
 
+import { firstOpens, recordMyOpens } from "@/lib/data/opens";
 import type { DocumentKind } from "@/lib/documents/constants";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,6 +11,8 @@ export type DocumentRow = {
   createdAt: string;
   sharedWithPatient: boolean;
   sharedAt: string | null;
+  /** When the patient or a guardian first opened it. Only filled for the team. */
+  openedAt: string | null;
 };
 
 /**
@@ -29,6 +32,7 @@ export async function listDocuments(patientId: string, { sharedOnly }: { sharedO
   if (sharedOnly) query = query.eq("shared_with_patient", true);
   const { data, error } = await query;
   if (error) throw new Error("Could not load the documents.");
+  const opened = sharedOnly ? new Map<string, string>() : await firstOpens(patientId, "documents");
   return data.map((d) => ({
     id: d.id,
     title: d.title,
@@ -36,6 +40,7 @@ export async function listDocuments(patientId: string, { sharedOnly }: { sharedO
     createdAt: d.created_at,
     sharedWithPatient: d.shared_with_patient,
     sharedAt: d.shared_at,
+    openedAt: opened.get(d.id) ?? null,
   }));
 }
 
@@ -59,5 +64,7 @@ export async function signedDocumentUrl(
     if (logged.error) return null;
   }
   const signed = await supabase.storage.from("documents").createSignedUrl(data.storage_path, 60);
-  return signed.error ? null : signed.data.signedUrl;
+  if (signed.error) return null;
+  if (opener.logAs === "patient") await recordMyOpens("documents", [documentId]);
+  return signed.data.signedUrl;
 }

@@ -45,7 +45,7 @@ export default async function PatientLettersPage({ params }: { params: Promise<{
         <ArrowLeft className="size-4" aria-hidden />
         Back to the record
       </Link>
-      <PageHeader eyebrow={record.clinicRef} title={`${record.name} `} accent="letters" description="Letters written and signed by doctors. A signed letter is final. Nothing here is sent to the patient yet." />
+      <PageHeader eyebrow={record.clinicRef} title={`${record.name} `} accent="letters" description="Letters written and signed by doctors. A signed letter is final. A signed letter reaches the patient only when a doctor or PA shares it." />
 
       {canWrite ? (
         <Card className="mb-8">

@@ -600,3 +600,152 @@ export function bloodsPaidEmail({
     text: `${hello}\n\n${line}\n\nOpen your order: ${portalUrl}\n\n${textFooter(reason)}`,
   };
 }
+
+/** Bloods for a coming appointment are not in. Never which tests. */
+export function appointmentBloodsReminderEmail({
+  siteUrl,
+  firstName,
+  weeks,
+  clinicianName,
+  takeBy,
+  portalUrl,
+  hasOrder,
+}: Base & { firstName?: string; weeks: number; clinicianName: string; takeBy: string | null; portalUrl: string; hasOrder: boolean }): EmailContent {
+  const hello = firstName ? `Dear ${firstName},` : "Hello,";
+  const when = takeBy ? `by ${takeBy}` : "as soon as possible";
+  const line = `Your appointment with ${clinicianName} is in about ${weeks === 1 ? "a week" : `${weeks} weeks`}. Please have your blood test taken ${when}, so your doctor has your results at your appointment.`;
+  const next = hasOrder ? "Your order is in your portal." : "If you have not received your blood test order, please contact the clinic.";
+  const reason = "You are receiving this email because you have an appointment at The Schoeman Clinic.";
+  return {
+    subject: "A reminder to have your blood test",
+    html: renderEmail({
+      siteUrl,
+      preheader: "Please have your blood test taken before your appointment.",
+      eyebrow: "Blood tests",
+      title: { before: "A reminder about your ", accent: "blood test" },
+      body: paragraph(escapeHtml(hello)) + paragraph(escapeHtml(line)) + paragraph(escapeHtml(next)) + button("Open your portal", portalUrl) + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${hello}\n\n${line}\n\n${next}\n\nOpen your portal: ${portalUrl}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** Three days before an appointment, in Dr Schoeman's words of 2 December 2026. Never the type. */
+export function threeDayReminderEmail({
+  siteUrl,
+  firstName,
+  clinicianName,
+  day,
+  time,
+  where,
+  fee,
+}: Base & { firstName?: string; clinicianName: string; day: string; time: string; where: string; /** Set once cards are saved at booking. */ fee?: string | null }): EmailContent {
+  const hello = firstName ? `Dear ${firstName},` : "Hello,";
+  const lines = [
+    `We are looking forward to welcoming you for your appointment with ${clinicianName} on ${day} at ${time} UK time. Your appointment will be ${where}.`,
+    "If you are joining us from outside the UK, please check the time where you are. London is on Greenwich Mean Time (GMT) from late October to late March, and British Summer Time (BST, GMT+1) for the rest of the year.",
+    "Before your appointment: if we asked you to complete blood tests or questionnaires before your visit, please make sure these are done so your doctor can review everything with you in full. For appointments in clinic, please arrive a few minutes early. For online appointments, join from somewhere quiet and private, with a good internet connection.",
+    "If your plans change: we understand that life does not always go to plan, and we would always rather hear from you than not. Each consultation is time set aside especially for you. We keep a waiting list of patients hoping for an earlier appointment, so when we have enough notice we can offer your time to someone else.",
+    "We ask for at least 48 hours' notice to cancel or reschedule, not counting weekends and UK bank holidays. Our team is available Monday to Friday, 9am to 5pm UK time. A message that reaches us outside these hours is treated as received when the clinic next opens.",
+    ...(fee
+      ? [
+          `If we receive less than 48 hours' notice, or you are unable to attend, a late cancellation fee equal to your consultation fee (${fee}) will be taken from the card you registered when booking. This is the only charge for a late cancellation or a missed appointment, and we will send a receipt. If something unexpected or serious happens, please talk to us.`,
+          "Your card is held securely by our payment provider, Stripe, and is never stored by the clinic. It is only used for charges described in our booking terms.",
+        ]
+      : []),
+    "To make changes, reply to this email, email info@theschoemanclinic.com, or call +44 (0)20 3006 3224.",
+  ];
+  const reason = "You are receiving this email because you have an appointment at The Schoeman Clinic.";
+  return {
+    subject: `Looking forward to seeing you on ${day}`,
+    html: renderEmail({
+      siteUrl,
+      preheader: `Your appointment is on ${day} at ${time} UK time.`,
+      eyebrow: "Appointments",
+      title: { before: "We look forward to ", accent: "seeing you" },
+      body: paragraph(escapeHtml(hello)) + lines.map((line) => paragraph(escapeHtml(line))).join("") + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${hello}\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** The clinic inbox is told that bloods are missing a week before appointments. No name or result. */
+export function missingBloodsAlertEmail({ siteUrl, dashboardUrl, count }: Base & { dashboardUrl: string; count: number }): EmailContent {
+  const reason = "You are receiving this email because this address receives the clinic's missing blood test alerts.";
+  const line = `${count === 1 ? "A patient has" : `${count} patients have`} no blood results a week before an appointment. Open the dashboard to follow up or move the appointment.`;
+  return {
+    subject: "Bloods still missing for an appointment",
+    html: renderEmail({
+      siteUrl,
+      preheader: line,
+      eyebrow: "Blood tests",
+      title: { before: "Bloods still ", accent: "missing" },
+      body: paragraph("Hello,") + paragraph(escapeHtml(line)) + button("Open the dashboard", dashboardUrl) + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `Hello,\n\n${line}\n\nOpen the dashboard: ${dashboardUrl}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** Part of a payment returned. Never what it paid for. */
+export function partRefundedEmail({ siteUrl, firstName, amount }: Base & { firstName?: string; amount: string }): EmailContent {
+  const hello = firstName ? `Dear ${firstName},` : "Hello,";
+  const line = `We have refunded ${amount}, part of a payment you made, to the card you paid with. Your bank decides when it shows on your statement, usually within 10 working days. If you have any questions, please reply to this email.`;
+  const reason = "You are receiving this email because a payment to The Schoeman Clinic was refunded.";
+  return {
+    subject: "Part of your payment has been refunded",
+    html: renderEmail({
+      siteUrl,
+      preheader: "The refund is on its way to your card.",
+      eyebrow: "Payments",
+      title: { before: "A refund is ", accent: "on its way" },
+      body: paragraph(escapeHtml(hello)) + paragraph(escapeHtml(line)) + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${hello}\n\n${line}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** The receipt for a late cancellation or missed appointment fee. */
+export function lateFeeReceiptEmail({ siteUrl, firstName, amount, appointmentDate }: Base & { firstName?: string; amount: string; appointmentDate: string }): EmailContent {
+  const hello = firstName ? `Dear ${firstName},` : "Hello,";
+  const lines = [
+    `This is your receipt for ${amount}, charged to your saved card under our cancellation policy for your appointment on ${appointmentDate}.`,
+    "This is the only charge for a late cancellation or a missed appointment. If something unexpected or serious happened, please talk to us: reply to this email, write to info@theschoemanclinic.com or call +44 (0)20 3006 3224.",
+  ];
+  const reason = "You are receiving this email because a payment to The Schoeman Clinic was taken.";
+  return {
+    subject: "Your receipt: cancellation fee",
+    html: renderEmail({
+      siteUrl,
+      preheader: "Your receipt from The Schoeman Clinic.",
+      eyebrow: "Payments",
+      title: { before: "Your ", accent: "receipt" },
+      body: paragraph(escapeHtml(hello)) + lines.map((line) => paragraph(escapeHtml(line))).join("") + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${hello}\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** To a pharmacy, with a prescription attached. The message itself names no patient or medicine. */
+export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { reference: string }): EmailContent {
+  const lines = [
+    `Please find attached a private prescription from The Schoeman Clinic, reference ${reference}.`,
+    "If anything is unclear, or you cannot dispense it, please call us on +44 (0)20 3006 3224 or reply to info@theschoemanclinic.com.",
+  ];
+  const reason = "You are receiving this email because The Schoeman Clinic sends prescriptions to your pharmacy.";
+  return {
+    subject: `Prescription from The Schoeman Clinic, reference ${reference}`,
+    html: renderEmail({
+      siteUrl,
+      preheader: "A private prescription is attached.",
+      eyebrow: "Prescriptions",
+      title: { before: "A ", accent: "prescription" },
+      body: paragraph("Hello,") + lines.map((line) => paragraph(escapeHtml(line))).join("") + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `Hello,\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
+  };
+}

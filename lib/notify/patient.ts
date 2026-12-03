@@ -57,16 +57,22 @@ export async function notifyPatient(patientId: string, message: PatientMessage):
       ? await admin.from("profiles").select("email, phone, status").eq("id", p.user_id).maybeSingle()
       : null;
     if (account?.data?.status === "suspended") return { email: "suspended", whatsapp: "suspended" };
-    const email = account?.data?.email ?? p.contact_email;
+    // A child, or someone looked after, with no account and no address of their own: the guardian who
+    // can act for them hears instead, looked up at each send so that removing them takes effect.
+    const guardian = !p.user_id && !p.contact_email ? await actingGuardian(admin, p.id) : null;
+    const email = account?.data?.email ?? p.contact_email ?? guardian?.email ?? null;
+    // Whose portal notices and choices apply.
+    const reader = p.user_id ?? guardian?.userId ?? null;
     const phone = p.contact_phone ?? account?.data?.phone ?? null;
 
-    const choices = p.user_id
-      ? await admin.from("notification_preferences").select("channel, enabled").eq("user_id", p.user_id).eq("topic", message.topic)
+    const choices = reader
+      ? await admin.from("notification_preferences").select("channel, enabled").eq("user_id", reader).eq("topic", message.topic)
       : { data: [] as { channel: string; enabled: boolean }[], error: null };
     if (choices.error) return delivery;
     const choice = (channel: string) => choices.data?.find((row) => row.channel === channel)?.enabled;
     const wantsEmail = message.alwaysEmail || (choice("email") ?? true);
-    const savedWhatsApp = choice("whatsapp");
+    // WhatsApp goes to the patient's own number, so only their own saved choice or form answer counts.
+    const savedWhatsApp = guardian ? undefined : choice("whatsapp");
     // With no saved choice, the answer on the registration form decides. If it cannot be read,
     // WhatsApp is not sent.
     let declinedWhatsApp = false;
@@ -77,11 +83,12 @@ export async function notifyPatient(patientId: string, message: PatientMessage):
     const wantsWhatsApp = savedWhatsApp ?? defaultFor("whatsapp", declinedWhatsApp);
 
     // The portal notice, unless the person turned portal notices off for this topic.
-    if (message.notice && p.user_id && (choice("portal") ?? true)) {
-      await admin.from("notifications").insert({ user_id: p.user_id, topic: message.topic, ...message.notice });
+    if (message.notice && reader && (choice("portal") ?? true)) {
+      await admin.from("notifications").insert({ user_id: reader, topic: message.topic, ...message.notice });
     }
 
-    let ghl = isGhlConfigured() && !message.resendOnly;
+    // A guardian's address is never put on the patient's GoHighLevel contact.
+    let ghl = isGhlConfigured() && !message.resendOnly && !guardian;
     // The GoHighLevel contact is looked up afresh on every send with today's details, so a changed
     // email or phone is used at once. Only the details the chosen channels need are sent. If that
     // contact already belongs to another patient (a family sharing an email or phone), GoHighLevel is
@@ -150,6 +157,19 @@ export async function notifyPatient(patientId: string, message: PatientMessage):
     console.error("Patient message not sent: something went wrong before it could be sent.");
     return delivery;
   }
+}
+
+/** The first verified guardian who can act for the patient and whose account is not suspended. */
+async function actingGuardian(admin: ReturnType<typeof createAdminClient>, patientId: string): Promise<{ userId: string; email: string } | null> {
+  const { data } = await admin
+    .from("patient_guardians")
+    .select("guardian_user_id, guardian:profiles!patient_guardians_guardian_user_id_fkey(email, status)")
+    .eq("patient_id", patientId)
+    .eq("can_act", true)
+    .not("verified_by", "is", null)
+    .order("created_at");
+  const found = data?.find((g) => g.guardian && g.guardian.status !== "suspended" && g.guardian.email);
+  return found?.guardian?.email ? { userId: found.guardian_user_id, email: found.guardian.email } : null;
 }
 
 /** GoHighLevel matched this patient to a contact that belongs to another patient. */

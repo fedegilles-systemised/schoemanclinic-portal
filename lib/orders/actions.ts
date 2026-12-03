@@ -34,6 +34,9 @@ function friendly(message: string | undefined, fallback = GENERIC_FAILURE): stri
     "The sample can be recorded once the order is paid.",
     "You cannot change this order.",
     "Only a paid order whose results have not arrived can be refunded.",
+    "Only an admin can close an order by hand.",
+    "Only an unpaid order can be closed by hand.",
+    "This order is not waiting to be followed up.",
   ];
   return known.find((k) => message?.includes(k)) ?? fallback;
 }
@@ -146,6 +149,10 @@ export async function refundOrder(_state: OrderFormState, formData: FormData): P
     return { error: "Only a paid order whose results have not arrived can be refunded." };
   }
 
+  const parts = await supabase.from("part_refunds").select("amount_pence").eq("lab_order_id", o.id);
+  if (parts.error) return { error: GENERIC_FAILURE };
+  const left = o.price_pence - parts.data.reduce((sum, r) => sum + r.amount_pence, 0);
+
   let refund;
   try {
     refund = await refundOrderPayment({ orderId: o.id, paymentIntent: o.stripe_payment_intent_id });
@@ -156,7 +163,8 @@ export async function refundOrder(_state: OrderFormState, formData: FormData): P
   if (refund.status !== "succeeded" && refund.status !== "pending") {
     return { error: "Stripe did not complete the refund. Nothing has changed. Check it in Stripe." };
   }
-  if (refund.amountPence !== o.price_pence) {
+  // What was left after any part refunds; or the whole price, when Stripe is read back after an earlier press.
+  if (refund.amountPence !== left && refund.amountPence !== o.price_pence) {
     return { error: "Stripe refunded a different amount from the price paid. Check this order in Stripe." };
   }
 
@@ -172,6 +180,33 @@ export async function refundOrder(_state: OrderFormState, formData: FormData): P
   // The refunded order leaves "In progress", taking this button with it, so the result is shown on the list.
   const told = delivery && (delivery.email === "sent" || delivery.whatsapp === "sent");
   redirect(`/clinic/orders?refunded=${!recorded.data ? "already" : told ? "told" : "untold"}`);
+}
+
+const noteSchema = z.object({ orderId: z.uuid(), note: z.string().trim().min(1, "Add a few words.").max(500, "Use 500 characters or fewer.") });
+
+async function noteAction(formData: FormData, rpc: "close_unpaid_order" | "record_order_follow_up", saved: string): Promise<OrderFormState> {
+  const user = await getCurrentUser();
+  const allowed = rpc === "close_unpaid_order" ? ["admin"] : ["doctor", "pa", "admin"];
+  if (!user || user.isSuspended || !user.roles.some((r) => allowed.includes(r))) redirect("/clinic");
+  const parsed = noteSchema.safeParse({ orderId: formData.get("orderId"), note: formData.get("note") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
+  if (!(await allowAuthAttempt("bloods-order", user.email))) return { error: TOO_MANY };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(rpc, { _order: parsed.data.orderId, _note: parsed.data.note });
+  if (error) return { error: friendly(error.message, "You cannot change this order.") };
+  revalidatePath("/clinic/orders");
+  revalidatePath("/portal/bloods", "layout");
+  return { saved, sentAt: Date.now() };
+}
+
+/** An admin closes an unpaid order by hand, saying why (for example, done at another clinic). */
+export async function closeOrderByHand(_state: OrderFormState, formData: FormData): Promise<OrderFormState> {
+  return noteAction(formData, "close_unpaid_order", "Order closed.");
+}
+
+/** The team says what happened after an order closed unpaid, which clears its flag. */
+export async function followUpOrder(_state: OrderFormState, formData: FormData): Promise<OrderFormState> {
+  return noteAction(formData, "record_order_follow_up", "Recorded.");
 }
 
 // Admin: the catalogue ---------------------------------------------------------------------------

@@ -135,3 +135,19 @@ export async function getLetterDefaults(patientId: string, staffId: string): Pro
   if (patient.error || last.error) throw new Error("Could not start the letter.");
   return { firstName: patient.data?.first_name ?? null, qualifications: readContent(last.data?.content).qualifications };
 }
+
+/** When the letter's PDF was filed among the patient's documents, and whether they can see it. */
+export async function getLetterFiling(letterId: string): Promise<{ shared: boolean; sharedAt: string | null } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("documents").select("shared_with_patient, shared_at").eq("letter_id", letterId).is("archived_at", null).maybeSingle();
+  if (error) throw new Error("Could not load the letter.");
+  return data ? { shared: data.shared_with_patient, sharedAt: data.shared_at } : null;
+}
+
+/** Whether any report of this patient still waits for a doctor to release it. */
+export async function hasUnreleasedReport(patientId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { count, error } = await supabase.from("lab_reports").select("id", { count: "exact", head: true }).eq("patient_id", patientId).neq("status", "released");
+  if (error) throw new Error("Could not check the patient's results.");
+  return (count ?? 0) > 0;
+}

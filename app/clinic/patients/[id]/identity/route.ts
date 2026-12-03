@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Opens a patient's photo ID for a PA or admin who can open their record. Opening it is written to the activity
+ * Opens a patient's photo ID for anyone on the team who can open their record, to confirm who is on screen. Opening it is written to the activity
  * log first: if that fails the file is not shown. No signed-in person can read the file straight from storage, so
  * this is the only way in: the link is signed here with server code, after the log, and lasts two minutes.
  */
@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return notFound();
   const user = await getCurrentUser();
-  if (!user || user.isSuspended || !user.roles.some((r) => r === "pa" || r === "admin")) return notFound();
+  if (!user || user.isSuspended || !user.isStaff) return notFound();
 
   const supabase = await createClient();
   const logged = await supabase.rpc("log_identity_view", { _patient: id });

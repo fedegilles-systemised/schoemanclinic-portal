@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormMessage } from "@/components/profile/form-message";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,10 @@ import {
   addAppointmentType,
   addHours,
   removeHours,
+  setAppointmentBloods,
   setTypeActive,
+  setTypeFee,
+  setTypeNeedsBloods,
   setTypeOnline,
   type SettingsFormState,
 } from "@/lib/booking/settings-actions";
@@ -68,6 +71,54 @@ export function TypeOnlineButton({ id, online, name }: { id: string; online: boo
       <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`${online ? "Stop offering online" : "Offer online"}: ${name}`}>
         {online ? "Stop offering online" : "Offer online"}
       </Button>
+      {state.error ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+export function TypeBloodsButton({ id, needs, name }: { id: string; needs: boolean; name: string }) {
+  const [state, action, pending] = useActionState(setTypeNeedsBloods, initial);
+  const label = needs ? "No bloods needed" : "Needs bloods";
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="needs" value={needs ? "false" : "true"} />
+      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`${label}: ${name}`}>
+        {label}
+      </Button>
+      {state.error ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+export function AppointmentBloodsButton({ id, needed }: { id: string; needed: boolean }) {
+  const [state, action, pending] = useActionState(setAppointmentBloods, initial);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="needed" value={needed ? "false" : "true"} />
+      <div>
+        <Button type="submit" variant="outline" size="sm" loading={pending}>
+          {needed ? "Not needed this time" : "Needed this time"}
+        </Button>
+      </div>
+      {state.error ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+export function TypeFeeForm({ id, feePence, name }: { id: string; feePence: number | null; name: string }) {
+  const [state, action, pending] = useActionState(setTypeFee, initial);
+  const [fee, setFee] = useState(feePence === null ? "" : String(feePence / 100));
+  return (
+    <form action={action} className="flex flex-col gap-1">
+      <input type="hidden" name="id" value={id} />
+      <div className="flex items-center gap-2">
+        <Input name="fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="None" className="w-24" aria-label={`Cancellation fee in pounds: ${name}`} />
+        <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`Save the fee: ${name}`}>
+          Save
+        </Button>
+      </div>
       {state.error ? <FormMessage state={state} /> : null}
     </form>
   );

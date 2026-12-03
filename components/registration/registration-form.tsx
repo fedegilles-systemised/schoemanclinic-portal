@@ -24,6 +24,9 @@ const checkbox = "mt-1 size-4 shrink-0 accent-secondary";
 export function RegistrationForm({ me }: { me: MyRegistration }) {
   const [state, dispatch, pending] = useActionState(submitRegistration, initial);
   const [, startTransition] = useTransition();
+  // A guardian completes the same form about the patient, so the questions name them.
+  const own = me.isOwn;
+  const your = own ? "your" : "their";
 
   return (
     <form
@@ -35,6 +38,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
       className="flex flex-col gap-10"
       noValidate
     >
+      {own ? null : <input type="hidden" name="patientId" value={me.patientId} />}
       <section aria-labelledby="personal" className="flex flex-col gap-4">
         <SectionHeader id="personal" title="Personal " accent="details" />
         <dl className="type-body grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -56,7 +60,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
           ) : null}
         </dl>
         <p className="type-small text-content-muted">Questions marked * need an answer.</p>
-        <p className="type-small text-content-muted">These come from your invitation. If anything is wrong, please tell the clinic after you finish.</p>
+        <p className="type-small text-content-muted">These come from the clinic&apos;s record. If anything is wrong, please tell the clinic after you finish.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="title" label="Title">
             <Select id="title" name="title" defaultValue="">
@@ -71,7 +75,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
           <Field id="gender" label="Gender">
             <Input id="gender" name="gender" defaultValue={me.gender ?? ""} maxLength={100} autoComplete="off" />
           </Field>
-          <Field id="phone" label="Phone number">
+          <Field id="phone" label={own ? "Phone number" : "Phone number for messages about them"}>
             <Input id="phone" name="phone" type="tel" defaultValue={me.phone ?? ""} maxLength={20} autoComplete="tel" />
           </Field>
         </div>
@@ -100,7 +104,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
           <Field required id="nextOfKinName" label="Next of kin, name">
             <Input id="nextOfKinName" name="nextOfKinName" required maxLength={120} />
           </Field>
-          <Field required id="nextOfKinRelationship" label="Next of kin, relationship to you">
+          <Field required id="nextOfKinRelationship" label={`Next of kin, relationship to ${own ? "you" : "them"}`}>
             <Input id="nextOfKinRelationship" name="nextOfKinRelationship" required maxLength={80} />
           </Field>
           <Field required id="nextOfKinPhone" label="Next of kin, telephone">
@@ -116,7 +120,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
       </section>
 
       <section aria-labelledby="about" className="flex flex-col gap-4">
-        <SectionHeader id="about" title="About " accent="you" />
+        <SectionHeader id="about" title="About " accent={own ? "you" : "them"} />
         <fieldset className="flex flex-col gap-2">
           <legend className="type-small mb-1 text-content-muted">
             Sex at birth
@@ -132,23 +136,23 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
             Female
           </label>
         </fieldset>
-        <Field required id="occupation" label="Occupation">
+        <Field required id="occupation" label="Occupation" hint={own ? undefined : "For a child, write School, Student or what fits."}>
           <Input id="occupation" name="occupation" required maxLength={120} autoComplete="organization-title" />
         </Field>
       </section>
 
       <section aria-labelledby="goals" className="flex flex-col gap-4">
         <SectionHeader id="goals" title="Main concerns and " accent="health goals" />
-        <Field required id="mainReason" label="What is the main reason for your visit today?">
+        <Field required id="mainReason" label={`What is the main reason for ${your} visit?`}>
           <Textarea id="mainReason" name="mainReason" required maxLength={2000} rows={4} />
         </Field>
-        <Field required id="concernDuration" label="How long have you had this concern?">
+        <Field required id="concernDuration" label={own ? "How long have you had this concern?" : "How long have they had this concern?"}>
           <Input id="concernDuration" name="concernDuration" required maxLength={500} />
         </Field>
-        <Field required id="alreadyTried" label="What have you already tried (treatments, diets, supplements, practitioners)?">
+        <Field required id="alreadyTried" label={`What ${own ? "have you" : "have they"} already tried (treatments, diets, supplements, practitioners)?`}>
           <Textarea id="alreadyTried" name="alreadyTried" required maxLength={2000} rows={4} />
         </Field>
-        <Field required id="healthGoals" label="What are your top three health goals for the next 12 months?">
+        <Field required id="healthGoals" label={`What are ${your} top three health goals for the next 12 months?`}>
           <Textarea id="healthGoals" name="healthGoals" required maxLength={2000} rows={4} />
         </Field>
       </section>
@@ -159,7 +163,7 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
           required
           id="identity-file"
           label="Photo ID (passport or driving licence)"
-          hint="Please upload a copy so we can verify your identity and protect your records. A PDF, JPEG or PNG up to 10 MB. Only the clinic's reception and administration team can open it."
+          hint={`Please upload a copy of ${own ? "your" : "the patient's"} photo ID so we can verify identity and protect the record. A PDF, JPEG or PNG up to 10 MB. Only the clinic team can open it.`}
         >
           <Input id="identity-file" name="identity" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required />
         </Field>
@@ -179,19 +183,21 @@ export function RegistrationForm({ me }: { me: MyRegistration }) {
           before you continue. Both open in a new tab.
         </p>
         <label className="type-body flex items-start gap-2">
-          <input type="checkbox" name="agreed" required className={checkbox} />I confirm my details are accurate and I agree to the Privacy Notice and the Terms of Treatment and Fees.
+          <input type="checkbox" name="agreed" required className={checkbox} />
+          {own ? "I confirm my details are accurate and I agree to the Privacy Notice and the Terms of Treatment and Fees." : "I confirm these details are accurate and, for the patient, I agree to the Privacy Notice and the Terms of Treatment and Fees."}
         </label>
         <p className="type-small text-content-muted">
-          Staying in touch. We will always email you about your care: appointments, blood test instructions, results and consultation letters. We would also like you to hear from the doctors
+          Staying in touch. We will always email you about {own ? "your" : "their"} care: appointments, blood test instructions, results and consultation letters. We would also like you to hear from the doctors
           directly, about what they are researching, new innovations, what is changing in functional medicine, and what it could mean for your health. You can opt out of these at any time, and we never
           share your details with anyone.
         </p>
         <label className="type-body flex items-start gap-2">
           <input type="checkbox" name="newsOptOut" className={checkbox} />I would prefer not to receive news and insights from the doctors.
         </label>
-        <p className="type-small text-content-muted">In addition to email, we can send you WhatsApp messages relating to your care. We will not use WhatsApp for any other purpose.</p>
+        <p className="type-small text-content-muted">In addition to email, we can send WhatsApp messages relating to {own ? "your" : "their"} care. We will not use WhatsApp for any other purpose.</p>
         <label className="type-body flex items-start gap-2">
-          <input type="checkbox" name="whatsapp" className={checkbox} />Yes, I consent to receiving WhatsApp messages about my care.
+          <input type="checkbox" name="whatsapp" className={checkbox} />
+          Yes, I consent to receiving WhatsApp messages about {own ? "my" : "their"} care.
         </label>
       </section>
 

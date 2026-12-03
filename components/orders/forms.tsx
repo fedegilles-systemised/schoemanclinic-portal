@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormMessage } from "@/components/profile/form-message";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Panel, RouteFee } from "@/lib/data/orders";
 import { formatDate, formatMoney } from "@/lib/format";
-import { addPanel, cancelOrder, createOrder, recordSampleTaken, refundOrder, saveRouteFee, savePanel, type OrderFormState } from "@/lib/orders/actions";
+import { addPanel, cancelOrder, closeOrderByHand, createOrder, followUpOrder, recordSampleTaken, refundOrder, saveRouteFee, savePanel, type OrderFormState } from "@/lib/orders/actions";
 import { ROUTE_LABELS, SEX_LABELS } from "@/lib/orders/constants";
 
 const initial: OrderFormState = {};
@@ -114,7 +114,7 @@ export function RefundOrderButton({ orderId, amount, label }: { orderId: string;
         loading={pending}
         confirmVariant="destructive"
         confirmTitle={`Refund ${amount}?`}
-        confirmText="The whole payment goes back to the patient's card and the order is cancelled. This cannot be undone. The patient is told by email."
+        confirmText="Everything still paid goes back to the patient's card and the order is cancelled. This cannot be undone. The patient is told by email."
         aria-label={`Refund ${label}`}
       >
         Refund
@@ -122,6 +122,44 @@ export function RefundOrderButton({ orderId, amount, label }: { orderId: string;
       <FormMessage state={state} />
     </form>
   );
+}
+
+function NoteForm({ orderId, action: serverAction, summary, field, button, label, confirm }: { orderId: string; action: typeof followUpOrder; summary: string; field: string; button: string; label: string; confirm?: { title: string; text: string } }) {
+  const [state, action, pending] = useActionState(serverAction, initial);
+  const [note, setNote] = useState("");
+  return (
+    <details className="max-w-xs">
+      <summary className="type-button-label cursor-pointer text-content" aria-label={`${summary}: ${label}`}>
+        {summary}
+      </summary>
+      <form action={action} className="mt-3 flex flex-col gap-3">
+        <input type="hidden" name="orderId" value={orderId} />
+        <Field id={`note-${orderId}`} label={field}>
+          <Input id={`note-${orderId}`} name="note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} required />
+        </Field>
+        <FormMessage state={state} />
+        <div>
+          {confirm ? (
+            <ConfirmButton variant="outline" loading={pending} disabled={!note.trim()} confirmTitle={confirm.title} confirmText={confirm.text} confirmLabel={button}>
+              {button}
+            </ConfirmButton>
+          ) : (
+            <Button type="submit" variant="outline" loading={pending}>
+              {button}
+            </Button>
+          )}
+        </div>
+      </form>
+    </details>
+  );
+}
+
+export function CloseByHandForm({ orderId, label }: { orderId: string; label: string }) {
+  return <NoteForm orderId={orderId} action={closeOrderByHand} summary="Close by hand" field="Why (for example, done at another clinic)" button="Close order" label={label} confirm={{ title: "Close this order?", text: "It can no longer be paid. This cannot be undone." }} />;
+}
+
+export function FollowUpForm({ orderId, label }: { orderId: string; label: string }) {
+  return <NoteForm orderId={orderId} action={followUpOrder} summary="Followed up" field="What happened" button="Save" label={label} />;
 }
 
 export function SampleTakenButton({ orderId, label }: { orderId: string; label?: string }) {

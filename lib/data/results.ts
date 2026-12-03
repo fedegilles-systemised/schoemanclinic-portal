@@ -1,5 +1,6 @@
 import "server-only";
 
+import { firstOpens, recordMyOpens } from "@/lib/data/opens";
 import type { Database } from "@/lib/database.types";
 import { getPortalPatient } from "@/lib/portal/patient";
 import { createClient } from "@/lib/supabase/server";
@@ -29,6 +30,8 @@ export type ReportRow = {
   receivedAt: string;
   releasedAt: string | null;
   status: ReportStatus;
+  /** Signed off by a doctor, whether or not it has been released. */
+  signed: boolean;
   resultCount: number;
   outOfRangeCount: number;
 };
@@ -44,7 +47,7 @@ export type ImportRow = {
   source: { provider: string; name: string | null; email: string | null; dateOfBirth: string | null } | null;
 };
 
-export type ResultsQueue = { awaiting: ReportRow[]; released: ReportRow[]; imports: ImportRow[] };
+export type ResultsQueue = { awaiting: ReportRow[]; signed: ReportRow[]; released: ReportRow[]; imports: ImportRow[] };
 
 const OUT_OF_RANGE: ResultFlag[] = ["low", "high", "critical"];
 
@@ -57,6 +60,7 @@ type ReportQueryRow = {
   status: ReportStatus;
   patient: { first_name: string; last_name: string; clinic_ref: string } | null;
   results: { flag: ResultFlag | null }[];
+  signoff: { report_id: string }[];
 };
 
 function toReportRow(row: ReportQueryRow): ReportRow {
@@ -69,19 +73,20 @@ function toReportRow(row: ReportQueryRow): ReportRow {
     receivedAt: row.received_at,
     releasedAt: row.released_at,
     status: row.status,
+    signed: row.signoff.length > 0,
     resultCount: row.results.length,
     outOfRangeCount: row.results.filter((r) => r.flag && OUT_OF_RANGE.includes(r.flag)).length,
   };
 }
 
 const REPORT_COLUMNS =
-  "id, external_lab_name, sample_date, received_at, released_at, status, patient:patient_profiles(first_name, last_name, clinic_ref), results(flag)";
+  "id, external_lab_name, sample_date, received_at, released_at, status, patient:patient_profiles(first_name, last_name, clinic_ref), results(flag), signoff:lab_report_signoffs(report_id)";
 
-/** What is waiting, in the order it arrived. Row-level security decides what each role may see. */
+/** What is waiting for a sign-off or for release, in the order it arrived. Row-level security decides what each role may see. */
 export async function getResultsQueue(): Promise<ResultsQueue> {
   const supabase = await createClient();
   const [awaiting, released, imports] = await Promise.all([
-    supabase.from("lab_reports").select(REPORT_COLUMNS).eq("status", "awaiting_review").order("received_at"),
+    supabase.from("lab_reports").select(REPORT_COLUMNS).in("status", ["awaiting_review", "reviewed"]).order("received_at"),
     supabase.from("lab_reports").select(REPORT_COLUMNS).eq("status", "released").order("released_at", { ascending: false }).limit(20),
     supabase
       .from("result_imports")
@@ -91,7 +96,8 @@ export async function getResultsQueue(): Promise<ResultsQueue> {
   ]);
   if (awaiting.error || released.error || imports.error) throw new Error("Could not load results.");
   return {
-    awaiting: awaiting.data.map(toReportRow),
+    awaiting: awaiting.data.map(toReportRow).filter((row) => !row.signed),
+    signed: awaiting.data.map(toReportRow).filter((row) => row.signed),
     released: released.data.map(toReportRow),
     imports: imports.data.map((row) => ({
       id: row.id,
@@ -199,8 +205,11 @@ export type ReportDetail = {
   results: ReportResult[];
   /** Who ordered the tests; null for external results with no order. */
   orderedBy: { staffId: string; name: string } | null;
-  /** The doctor's sign-off, made at release. Null before release, and for reports released before sign-off was recorded. */
-  signoff: { outcome: "action" | "no_action"; actionNote: string | null; signedByName: string; orderedByName: string | null; byOtherDoctor: boolean; signedAt: string } | null;
+  releasedByName: string | null;
+  /** When the patient or a guardian first opened the released results. */
+  openedAt: string | null;
+  /** The doctor's sign-off. Null before it, and for reports released before sign-off was recorded. */
+  signoff: { outcome: "action" | "no_action"; actionNote: string | null; signedByStaffId: string; signedByName: string; orderedByName: string | null; byOtherDoctor: boolean; signedAt: string } | null;
 };
 
 export async function getReport(id: string): Promise<ReportDetail | null> {
@@ -208,7 +217,7 @@ export async function getReport(id: string): Promise<ReportDetail | null> {
   const { data, error } = await supabase
     .from("lab_reports")
     .select(
-      "id, patient_id, document_id, external_lab_name, sample_date, received_at, status, released_at, reviewed_at, patient_comment, order:lab_orders(ordered_by), signoff:lab_report_signoffs(outcome, action_note, signed_by, ordered_by, signed_at), patient:patient_profiles(first_name, last_name, clinic_ref), results(id, value_numeric, value_text, unit, ref_low, ref_high, flag, original_value, original_unit, doctor_comment, marker:markers(name, category))",
+      "id, patient_id, document_id, external_lab_name, sample_date, received_at, status, released_at, released_by, reviewed_at, patient_comment, order:lab_orders(ordered_by), signoff:lab_report_signoffs(outcome, action_note, signed_by, ordered_by, signed_at), patient:patient_profiles(first_name, last_name, clinic_ref), results(id, value_numeric, value_text, unit, ref_low, ref_high, flag, original_value, original_unit, doctor_comment, marker:markers(name, category))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -234,14 +243,18 @@ export async function getReport(id: string): Promise<ReportDetail | null> {
   // The sign-off comes back as a list of zero or one (the link is a composite key), never as one object.
   const signoffRow = data.signoff[0] ?? null;
 
+  const opened = data.released_at && data.patient_id ? await firstOpens(data.patient_id, "lab_reports") : null;
+
   return {
     id: data.id,
     patientId: data.patient_id,
+    openedAt: opened?.get(data.id) ?? null,
     orderedBy: orderedById ? { staffId: orderedById, name: staffName.get(orderedById) ?? "A former team member" } : null,
     signoff: signoffRow
       ? {
           outcome: signoffRow.outcome === "action" ? "action" : "no_action",
           actionNote: signoffRow.action_note,
+          signedByStaffId: signoffRow.signed_by,
           signedByName: staffName.get(signoffRow.signed_by) ?? "A former team member",
           orderedByName: signoffRow.ordered_by ? (staffName.get(signoffRow.ordered_by) ?? "A former team member") : null,
           byOtherDoctor: signoffRow.ordered_by !== null && signoffRow.ordered_by !== signoffRow.signed_by,
@@ -255,6 +268,7 @@ export async function getReport(id: string): Promise<ReportDetail | null> {
     receivedAt: data.received_at,
     status: data.status,
     releasedAt: data.released_at,
+    releasedByName: data.released_by ? (staffName.get(data.released_by) ?? "A former team member") : null,
     reviewedAt: data.reviewed_at,
     patientComment: data.patient_comment,
     fileTitle,
@@ -322,6 +336,9 @@ export async function getMyResults(): Promise<{ patientName: string; markers: Ma
     .eq("patient_id", patient.id)
     .not("report.released_at", "is", null);
   if (error) throw new Error("Could not load your results.");
+
+  const released = await supabase.from("lab_reports").select("id").eq("patient_id", patient.id).not("released_at", "is", null).order("released_at", { ascending: false });
+  if (released.data) await recordMyOpens("lab_reports", released.data.map((r) => r.id));
 
   const rows = data as unknown as MyResultRow[];
   const byMarker = new Map<string, MarkerTrend>();

@@ -6,12 +6,15 @@ import { z } from "zod";
 
 import { LetterEditor } from "@/components/letters/letter-forms";
 import { LetterView } from "@/components/letters/letter-view";
+import { ShareLetterForm } from "@/components/letters/share-letter";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getLetter } from "@/lib/data/letters";
+import { getLetter, getLetterFiling, hasUnreleasedReport } from "@/lib/data/letters";
 import { getMyStaffId, getPatientRecord } from "@/lib/data/patient-record";
 import { formatDate } from "@/lib/format";
+import { writesAboutResults } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Letter · The Schoeman Clinic" };
@@ -31,7 +34,11 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
 
   const letter = await getLetter(record.id, letterId);
   if (!letter) notFound();
+  const filing = letter.status === "signed" ? await getLetterFiling(letter.id) : null;
   const canWrite = user.roles.includes("doctor");
+  const mayShare = letter.status === "signed" && !filing && user.roles.some((r) => r === "doctor" || r === "pa");
+  const unreleased = mayShare ? await hasUnreleasedReport(record.id) : false;
+  const held = unreleased && (writesAboutResults(letter.content) || !canWrite);
   const editing = canWrite && letter.status === "draft" && letter.authorId === (await getMyStaffId(user.id));
 
   return (
@@ -64,7 +71,31 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
           </CardContent>
         </Card>
       ) : (
-        <LetterView letter={letter} patientName={record.name} />
+        <>
+          {letter.status === "signed" ? (
+            <div className="mb-6 flex flex-wrap items-start gap-4">
+              <Button asChild variant="outline">
+                <a href={`/clinic/patients/${record.id}/letters/${letter.id}/pdf`} target="_blank" rel="noopener noreferrer">
+                  Open the PDF
+                </a>
+              </Button>
+              {filing ? (
+                <p className="type-body text-content-muted">
+                  {filing.shared && filing.sharedAt ? `Shared with the patient on ${formatDate(filing.sharedAt)}.` : "In their documents, not shared."} Change this under documents on their record.
+                </p>
+              ) : held ? (
+                <p className="type-body max-w-xl text-content-muted">
+                  {writesAboutResults(letter.content)
+                    ? "This letter writes about results, and a report for this patient is not released yet. It can be shared once it is."
+                    : "A report for this patient is not released yet, so a doctor shares this letter."}
+                </p>
+              ) : mayShare ? (
+                <ShareLetterForm patientId={record.id} letterId={letter.id} unreleased={unreleased} />
+              ) : null}
+            </div>
+          ) : null}
+          <LetterView letter={letter} patientName={record.name} />
+        </>
       )}
     </>
   );
