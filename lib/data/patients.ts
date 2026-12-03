@@ -28,7 +28,7 @@ export type StaffOption = { id: string; name: string; role: StaffRole };
 /**
  * The patients this person may see, with each one's current care team. Row-level security decides
  * the list: every patient for PAs and admins, only care-team patients for doctors, nurses and
- * health coaches.
+ * longevity coaches.
  */
 export async function getPatientList(): Promise<{ patients: PatientRow[]; staff: StaffOption[] }> {
   const supabase = await createClient();

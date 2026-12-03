@@ -18,8 +18,8 @@ Updated 19 November 2026. This page says where Clinic Hub stands, what we assume
 
 ### Accounts and access
 
-- Sign-in by invitation only, with roles for patients, guardians, doctors, nurses, health coaches, PAs and admins.
-- Access follows each patient's care team: a doctor, nurse or health coach sees the patients they look after; PAs and admins see everyone.
+- Sign-in by invitation only, with roles for patients, guardians, doctors, nurses, longevity coaches, PAs and admins.
+- Access follows each patient's care team: a doctor, nurse or longevity coach sees the patients they look after; PAs and admins see everyone.
 - Profile and sign-in settings for everyone, and the team invitations list.
 - A permanent activity log of who opened or changed a patient's record.
 
@@ -94,7 +94,7 @@ We made these choices to keep moving. Each is built as described. If one is wron
 | Only a doctor releases a result, one doctor is enough, and no marker is held back | Built | The clinic |
 | Feedback bands: 9 to 10 green, 7 to 8 amber, 0 to 6 red | Built | The clinic |
 | What moves over from Semble: contacts, appointments, notes, documents and lists | Not started | The clinic |
-| Lab files nobody matched are cleared after 30 days | Built | The clinic |
+| Lab files nobody matched are kept; turned-away ones are cleared after 30 days | Built | The clinic |
 | The audio and the transcript of a recorded call are kept, with no end date | Kept in the clinic's private store | The clinic: a retention period |
 | A patient's opening of a document or a result is not recorded; only the sharing and the release are | Dates and people are kept | The clinic: is that enough as proof of sending? |
 

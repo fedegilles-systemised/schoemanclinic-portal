@@ -5,5 +5,5 @@ export const RELATIONSHIP_LABELS = {
   doctor: "Doctor",
   nurse: "Nurse",
   pa: "PA",
-  health_coach: "Health coach",
+  health_coach: "Longevity coach",
 } as const;

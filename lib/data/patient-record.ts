@@ -214,7 +214,7 @@ export async function getClinicalSummary(patientId: string): Promise<{ allergies
 }
 
 /**
- * Safeguarding alerts: read by doctors, nurses, health coaches, PAs and admins, by row-level security.
+ * Safeguarding alerts: read by doctors, nurses, longevity coaches, PAs and admins, by row-level security.
  * Pass a patient for one record, or nothing for every active alert.
  */
 export async function getSafeguardingAlerts(patientId?: string): Promise<(SafeguardingRow & { patientId: string; patientName: string })[]> {

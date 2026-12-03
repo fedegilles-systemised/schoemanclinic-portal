@@ -30,7 +30,7 @@ function shiftMonth(month: string, by: number): string {
 
 /**
  * The clinic diary: bookings by day, week or month, as in Semble. Admins and PAs see every
- * clinician's; a doctor, nurse or health coach sees their own. Opening a record follows the care team.
+ * clinician's; a doctor, nurse or longevity coach sees their own. Opening a record follows the care team.
  */
 export default async function DiaryPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; staff?: string; location?: string }> }) {
   const user = await getCurrentUser();

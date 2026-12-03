@@ -1,6 +1,6 @@
 ## What it does
 
-Fathom is replaced. From a patient's record, a doctor, nurse or health coach records a call. The recording is transcribed, and the transcript arrives on the record as a draft note in the clinician's name, to check and sign. Once signed, the note is final like any other.
+Fathom is replaced. From a patient's record, a doctor, nurse or longevity coach records a call. The recording is transcribed, and the transcript arrives on the record as a draft note in the clinician's name, to check and sign. Once signed, the note is final like any other.
 
 The clinic already has patients' consent to record. Transcription is by AssemblyAI in the EU. It is switched on once the clinic has signed AssemblyAI's data processing agreement (see the Roadmap).
 
@@ -22,7 +22,7 @@ It needs AssemblyAI's agreement signed first. Once it is on:
 3. Wait for the state to show transcribed.
 4. Open the draft note, check it and sign it.
 
-**What you should see:** the note is in your name, the audio is not readable by patients or guardians, and only a doctor, nurse or health coach can record.
+**What you should see:** the note is in your name, the audio is not readable by patients or guardians, and only a doctor, nurse or longevity coach can record.
 
 ## To confirm
 

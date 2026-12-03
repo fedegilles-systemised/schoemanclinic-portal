@@ -50,7 +50,7 @@ const ROLE_LABELS: Record<string, string> = {
   doctor: "doctor",
   pa: "PA",
   nurse: "nurse",
-  health_coach: "health coach",
+  health_coach: "longevity coach",
   patient: "patient",
 };
 

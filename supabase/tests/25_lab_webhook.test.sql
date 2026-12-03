@@ -144,7 +144,8 @@ reset role;
 select ok(not has_function_privilege('anon', 'public.reject_lab_file(uuid, text)', 'execute'), 'anon cannot turn a file away');
 select ok(not has_function_privilege('anon', 'public.unmatch_lab_file(uuid, text)', 'execute'), 'nor take one back');
 
--- 5. Keeping lab files for 30 days ------------------------------------------------------------------
+-- 5. Keeping lab files ----------------------------------------------------------------------------
+-- A file waiting for a match is kept however old; one turned away is removed after 30 days.
 -- The state here: 'waiting' was matched earlier, 'to-reject' and 'to-unmatch' are in section 4,
 -- 'matched' is a staff-registered file now. Make fresh ones for retention.
 
@@ -167,24 +168,25 @@ select throws_ok($$ select public.clear_entered_lab_details() $$, '42501', null,
 reset role;
 
 select pg_temp.service();
-select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'old-waiting')), 1, 'an old waiting file is due');
-select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'to-reject')), 1, 'so is one turned away long ago');
+select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'old-waiting')), 0, 'an old waiting file is kept');
+select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'to-reject')), 1, 'one turned away long ago is due');
 select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'new-waiting')), 0, 'a recent one is not');
 select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'old-entered')), 0, 'nor is a file that has become a report');
 select is((select count(*)::int from public.stale_lab_files(30) where import_id = (select id from made where name = 'to-unmatch')), 0, 'nor one that waits but arrived today');
 
 select is(public.finish_lab_purge(array[(select id from made where name = 'new-waiting')], 30), 0, 'a file that is not due is left alone, even when named');
-select is(public.finish_lab_purge(array[(select id from made where name = 'old-waiting'), (select id from made where name = 'to-reject')], 30), 2, 'two due files are finished');
+select is(public.finish_lab_purge(array[(select id from made where name = 'old-waiting'), (select id from made where name = 'to-reject')], 30), 1, 'only the turned-away file is finished');
 select is(public.finish_lab_purge(array[(select id from made where name = 'old-waiting')], 30), 0, 'and only once');
 select is(public.clear_entered_lab_details(), 1, 'the details of a file with entered values are cleared');
 select is(public.clear_entered_lab_details(), 0, 'and only once');
 reset role;
 
-select is((select status::text from public.result_imports where id = (select id from made where name = 'old-waiting')), 'rejected', 'the file nobody matched is now rejected');
-select is((select rejection_reason from public.result_imports where id = (select id from made where name = 'old-waiting')), 'Not matched within the retention period', 'with the reason');
-select ok((select source_name is null and source_email is null and source_date_of_birth is null from public.result_imports where id = (select id from made where name = 'old-waiting')), 'and the lab''s details are gone');
-select ok((select d.file_removed_at is not null and d.archived_at is not null from public.documents d join public.result_imports i on i.document_id = d.id where i.id = (select id from made where name = 'old-waiting')), 'its document is marked removed and archived, not deleted');
-select is((select source_report_id from public.result_imports where id = (select id from made where name = 'old-waiting')), 'R-20', 'the report id stays, so a resend is still a duplicate');
+select is((select status::text from public.result_imports where id = (select id from made where name = 'old-waiting')), 'needs_match', 'the old waiting file still waits');
+select ok((select d.file_removed_at is null from public.documents d join public.result_imports i on i.document_id = d.id where i.id = (select id from made where name = 'old-waiting')), 'with its PDF');
+select ok((select source_name is not null from public.result_imports where id = (select id from made where name = 'old-waiting')), 'and what the lab said, to match it by');
+select ok((select source_name is null and source_email is null and source_date_of_birth is null from public.result_imports where id = (select id from made where name = 'to-reject')), 'the turned-away file loses the lab''s details');
+select ok((select d.file_removed_at is not null and d.archived_at is not null from public.documents d join public.result_imports i on i.document_id = d.id where i.id = (select id from made where name = 'to-reject')), 'its document is marked removed and archived, not deleted');
+select is((select source_report_id from public.result_imports where id = (select id from made where name = 'to-reject')), 'R-10', 'the report id stays, so a resend is still a duplicate');
 select ok((select source_name is not null from public.result_imports where id = (select id from made where name = 'new-waiting')), 'a recent file keeps what the lab said');
 select ok((select source_name is null and source_email is null from public.result_imports where id = (select id from made where name = 'old-entered')), 'a file with values entered loses what the lab said');
 select ok((select d.file_removed_at is null from public.documents d join public.result_imports i on i.document_id = d.id where i.id = (select id from made where name = 'old-entered')), 'but keeps its PDF');

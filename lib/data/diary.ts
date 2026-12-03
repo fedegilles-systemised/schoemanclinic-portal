@@ -47,7 +47,7 @@ export async function getDiary(fromIso: string, toIso: string): Promise<DiaryEnt
   }));
 }
 
-/** The people who can be booked (doctors, nurses and health coaches) and the clinic's places. */
+/** The people who can be booked (doctors, nurses and longevity coaches) and the clinic's places. */
 export async function getDiaryPeople(): Promise<{ clinicians: DiaryClinician[]; locations: DiaryLocation[] }> {
   const supabase = await createClient();
   const [directory, locations] = await Promise.all([supabase.rpc("get_staff_directory"), supabase.from("locations").select("id, name").order("name")]);
