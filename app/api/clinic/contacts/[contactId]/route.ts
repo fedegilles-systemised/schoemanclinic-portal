@@ -1,6 +1,5 @@
 import { type NextRequest } from "next/server";
 
-import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { getContactMessages } from "@/lib/data/patient-messages";
 import { json, staffFromOwnPage } from "@/lib/http/clinic-route";
 import { syncContact } from "@/lib/patient-messages/sync";
@@ -20,7 +19,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // A patient's contact is read on their record, not here.
   const { data: patient } = await createAdminClient().from("patient_profiles").select("id").eq("ghl_contact_id", contactId).maybeSingle();
   if (patient) return json({ messages: null }, 409);
-  if (await allowAuthAttempt("ghl-inbox", user.email)) await syncContact(contactId).catch(() => null);
+  // syncContact itself skips a contact fetched in the last few seconds.
+  await syncContact(contactId).catch(() => null);
   try {
     return json({ messages: (await getContactMessages(contactId)).messages });
   } catch {

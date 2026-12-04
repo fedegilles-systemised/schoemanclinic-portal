@@ -109,6 +109,37 @@ export async function sendPatientMessage(_state: PatientMessageState, formData: 
 
 const CONTACT_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
+/** An email as an `ilike` pattern matching itself: `%` and `_` stand for any one character, never anything longer. */
+function emailPattern(email: string): string {
+  return email.trim().replace(/[,()\\"]/g, "").replace(/%/g, "_");
+}
+
+/** The last nine digits of a phone, as an `ilike` pattern, so 07… and +44 7… match each other. */
+function phonePattern(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 9 ? `%${digits.slice(-9)}` : null;
+}
+
+async function mayBePatient(contactId: string, email: string | null, phone: string | null): Promise<boolean> {
+  const admin = createAdminClient();
+  const mail = email ? emailPattern(email) : null;
+  const tel = phone ? phonePattern(phone) : null;
+  const onRecord = [`ghl_contact_id.eq.${contactId}`, mail ? `contact_email.ilike.${mail}` : null, tel ? `contact_phone.ilike.${tel}` : null].filter(Boolean);
+  const { data: records } = await admin.from("patient_profiles").select("id").or(onRecord.join(",")).limit(1);
+  if (records?.length) return true;
+  const onAccount = [mail ? `email.ilike.${mail}` : null, tel ? `phone.ilike.${tel}` : null].filter(Boolean);
+  if (onAccount.length === 0) return false;
+  const { data: accounts } = await admin.from("profiles").select("id").or(onAccount.join(",")).limit(20);
+  if (!accounts?.length) return false;
+  // A patient's own account, or a guardian's.
+  const ids = accounts.map((a) => a.id);
+  const [{ data: own }, { data: guardian }] = await Promise.all([
+    admin.from("patient_profiles").select("id").in("user_id", ids).limit(1),
+    admin.from("patient_guardians").select("id").in("guardian_user_id", ids).limit(1),
+  ]);
+  return Boolean(own?.length || guardian?.length);
+}
+
 /**
  * Sends an email or WhatsApp through GoHighLevel to a contact who is not linked to a patient (a
  * lead, say), for PAs and admins, who are the ones who see those conversations.
@@ -146,14 +177,12 @@ export async function sendContactMessage(_state: PatientMessageState, formData: 
   // Respect what they set in GoHighLevel.
   const blocked = parsed.data.channel === "email" ? ["Email"] : ["WhatsApp", "SMS"];
   if (details.dnd || details.dndChannels.some((c) => blocked.includes(c))) return { error: "This contact has asked not to be contacted this way." };
-  // Someone who may be a patient (by this contact, their email or their phone) is messaged from the patient's record, with its checks.
-  const filters = [
-    `ghl_contact_id.eq.${contact}`,
-    details.email ? `contact_email.ilike.${details.email.replace(/[,()%_\\]/g, "")}` : null,
-    details.phone ? `contact_phone.eq.${details.phone.replace(/[,()]/g, "")}` : null,
-  ].filter(Boolean);
-  const { data: patients } = await createAdminClient().from("patient_profiles").select("id").or(filters.join(",")).limit(1);
-  if (patients?.length) return { error: "This contact may be a patient. Link them to their patient record and message them from there." };
+  // Someone who may be a patient (by this contact, their email or their phone, on the record or
+  // their account) is messaged from the patient's record, with its checks. Matching is loose on
+  // purpose: a near miss refuses, it never sends.
+  if (await mayBePatient(contact, details.email, details.phone)) {
+    return { error: "This contact may be a patient. Link them to their patient record and message them from there." };
+  }
 
   const input = parsed.data;
   try {
