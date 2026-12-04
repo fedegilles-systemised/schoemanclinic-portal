@@ -48,7 +48,7 @@
   /* The dark sidebar (Dr Schoeman's design, December 2026): a selected or hovered row, and its rules. */
   --surface-inverse-raised: oklch(24% 0.008 60);
   --surface-inverse-border: oklch(30% 0.008 60);
-  --surface-border: oklch(88% 0.008 75);
+  --surface-border: oklch(90% 0.007 75);
   --surface-overlay: oklch(14% 0.006 60 / 0.38);
 
   /* shadcn/ui variables, mapped to tokens (design-system/README.md).
@@ -135,9 +135,11 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --tracking-code: 0.1em;
 
-  /* Pills and counts are fully rounded (December 2026); cards, buttons and fields keep 4px. */
+  /* Softer edges (December 2026): pills and counts fully round, cards 12px, and controls
+     (buttons, fields, menus, sidebar rows, tooltips) 8px. */
   --radius-pill: 999px;
-  --radius-card: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
   --radius-round: 50%;
 
   --spacing-control: 44px;
@@ -147,6 +149,7 @@
   --spacing-table-row: 52px;
   --spacing-topbar: 64px;
   --spacing-sidebar: 264px;
+  --spacing-sidebar-rail: 72px;
   --spacing-icon: 18px;
   --container-content: 1200px;
 

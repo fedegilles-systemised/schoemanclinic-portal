@@ -24,7 +24,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-48 overflow-hidden rounded-none border border-surface-border bg-surface-raised p-1 text-content data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "z-50 min-w-48 overflow-hidden rounded-control border border-surface-border bg-surface-raised p-1 text-content data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
           className,
         )}
         {...props}
@@ -42,7 +42,7 @@ function DropdownMenuRadioGroup(props: React.ComponentProps<typeof DropdownMenuP
 }
 
 const itemClass =
-  "type-table flex cursor-pointer items-center gap-2.5 rounded-none px-3 py-2 text-content no-underline select-none focus-visible:-outline-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-surface-sunken [&_svg]:size-4 [&_svg]:text-content-muted";
+  "type-table flex cursor-pointer items-center gap-2.5 rounded-control px-3 py-2 text-content no-underline select-none focus-visible:-outline-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-surface-sunken [&_svg]:size-4 [&_svg]:text-content-muted";
 
 function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
   return (

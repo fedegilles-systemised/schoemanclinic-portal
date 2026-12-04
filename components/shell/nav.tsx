@@ -5,6 +5,7 @@ import {
   Briefcase,
   CalendarDays,
   CalendarRange,
+  ChevronDown,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -14,6 +15,7 @@ import {
   Home,
   Inbox,
   LayoutGrid,
+  Mail,
   ListChecks,
   MessageSquare,
   MessageSquareHeart,
@@ -31,17 +33,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AppRole } from "@/lib/invitations/constants";
 import { cn } from "@/lib/utils";
 
 import { ComingSoon } from "./coming-soon";
+import { useSidebar } from "./sidebar-state";
 
 type NavItem = {
   label: string;
   icon: LucideIcon;
   /** Set only for screens that exist. The rest show as disabled with "Coming soon". */
   href?: string;
-  countKey?: "review" | "imports" | "messages";
+  countKey?: "review" | "imports" | "messages" | "patientMessages";
   /** Shown only to people who hold one of these roles. Everyone sees an item with none set. */
   roles?: readonly AppRole[];
 };
@@ -49,7 +53,7 @@ type NavItem = {
 type NavGroup = { eyebrow?: string; items: NavItem[] };
 
 export type PortalKind = "patient" | "clinic";
-export type NavCounts = { review: number; imports: number; messages?: number };
+export type NavCounts = { review: number; imports: number; messages?: number; patientMessages?: number };
 
 const NAV: Record<PortalKind, NavGroup[]> = {
   patient: [
@@ -76,7 +80,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       items: [
         { label: "Dashboard", icon: LayoutGrid, href: "/clinic" },
         { label: "Diary", icon: CalendarRange, href: "/clinic/diary" },
-        { label: "Messages", icon: MessagesSquare, href: "/clinic/messages", countKey: "messages" },
+        { label: "Team messages", icon: MessagesSquare, href: "/clinic/messages", countKey: "messages" },
         { label: "My calendar", icon: CalendarDays, href: "/clinic/calendar" },
         { label: "Booking settings", icon: Clock, href: "/clinic/booking" },
       ],
@@ -85,6 +89,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       eyebrow: "Patients",
       items: [
         { label: "Patient list", icon: Users, href: "/clinic/patients" },
+        { label: "Patient messages", icon: Mail, href: "/clinic/patient-messages", countKey: "patientMessages" },
         { label: "Questions", icon: MessageSquare, href: "/clinic/questions" },
         { label: "Prescriptions", icon: Pill, href: "/clinic/prescriptions", roles: ["doctor", "pa", "admin"] },
         { label: "Feedback", icon: MessageSquareHeart, href: "/clinic/feedback", roles: ["doctor", "pa", "admin"] },
@@ -109,55 +114,114 @@ const NAV: Record<PortalKind, NavGroup[]> = {
 };
 
 const rowClass =
-  "type-table flex h-nav-row items-center gap-3 rounded-card border-l-2 border-transparent px-3 text-content-inverse-muted no-underline";
+  "type-table flex h-nav-row items-center gap-3 rounded-control border-l-2 border-transparent px-3 text-content-inverse-muted no-underline";
 
-function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts; roles: readonly AppRole[] }) {
+/**
+ * The navigation. `collapsed` shows icons only, each named in a tooltip with its count as a dot;
+ * `foldable` lets each section (Today, Patients and so on) be folded away.
+ */
+function NavRows({
+  kind,
+  counts,
+  roles,
+  collapsed = false,
+  foldable = false,
+}: {
+  kind: PortalKind;
+  counts?: NavCounts;
+  roles: readonly AppRole[];
+  collapsed?: boolean;
+  foldable?: boolean;
+}) {
   const pathname = usePathname();
+  const { closedGroups, toggleGroup } = useSidebar();
   // An item with a role list is hidden from everyone else, and a group left empty goes with it.
   const groups = NAV[kind]
     .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role))) }))
     .filter((group) => group.items.length > 0);
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
-      {groups.map((group, index) => (
-        <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
-          {group.eyebrow ? (
-            <div className="type-eyebrow px-3 pt-4.5 pb-2 text-content-inverse-muted">{group.eyebrow}</div>
-          ) : null}
-          {group.items.map((item) => {
-            const count = item.countKey ? counts?.[item.countKey] : undefined;
-            const body = (
-              <>
-                <item.icon aria-hidden />
-                <span>{item.label}</span>
-                {count ? <Badge variant="accent" className="ml-auto opacity-100">{count}</Badge> : null}
-              </>
-            );
-            if (!item.href) {
-              return (
-                <ComingSoon key={item.label} className="block">
-                  <span className={cn(rowClass, "cursor-not-allowed opacity-45")}>{body}</span>
-                </ComingSoon>
-              );
-            }
-            const current = item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  rowClass,
-                  "transition-colors duration-150 ease-out hover:bg-surface-inverse-raised hover:text-content-inverse",
-                  current && "border-accent bg-surface-inverse-raised text-content-inverse",
-                )}
-              >
-                {body}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+      {groups.map((group, index) => {
+        const closed = foldable && !!group.eyebrow && closedGroups.includes(group.eyebrow);
+        const listId = `nav-group-${index}`;
+        return (
+          <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
+            {group.eyebrow ? (
+              collapsed ? (
+                index > 0 ? <div className="mx-3 my-2.5 h-px bg-surface-inverse-border" aria-hidden /> : null
+              ) : foldable ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.eyebrow!)}
+                  aria-expanded={!closed}
+                  aria-controls={listId}
+                  className="type-eyebrow flex items-center justify-between rounded-control px-3 pt-4.5 pb-2 text-left text-content-inverse-muted transition-colors duration-150 ease-out hover:text-content-inverse"
+                >
+                  {group.eyebrow}
+                  <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-150 ease-out", closed && "-rotate-90")} />
+                </button>
+              ) : (
+                <div className="type-eyebrow px-3 pt-4.5 pb-2 text-content-inverse-muted">{group.eyebrow}</div>
+              )
+            ) : null}
+            <div id={listId} hidden={closed} className="flex flex-col gap-0.5">
+              {group.items.map((item) => {
+                const count = item.countKey ? counts?.[item.countKey] : undefined;
+                const body = collapsed ? (
+                  <span className="relative">
+                    <item.icon aria-hidden />
+                    {count ? <span className="absolute -top-1 -right-1.5 size-2 rounded-round bg-accent" aria-hidden /> : null}
+                    <span className="sr-only">
+                      {item.label}
+                      {count ? `, ${count}` : ""}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    <item.icon aria-hidden />
+                    <span>{item.label}</span>
+                    {count ? <Badge variant="accent" className="ml-auto opacity-100">{count}</Badge> : null}
+                  </>
+                );
+                const shape = cn(rowClass, collapsed && "justify-center px-0");
+                if (!item.href) {
+                  return (
+                    <ComingSoon key={item.label} className="block">
+                      <span className={cn(shape, "cursor-not-allowed opacity-45")}>{body}</span>
+                    </ComingSoon>
+                  );
+                }
+                const current = item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`));
+                const link = (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      shape,
+                      "transition-colors duration-150 ease-out hover:bg-surface-inverse-raised hover:text-content-inverse",
+                      current && "border-accent bg-surface-inverse-raised text-content-inverse",
+                    )}
+                  >
+                    {body}
+                  </Link>
+                );
+                return collapsed ? (
+                  <Tooltip key={item.label}>
+                    <TooltipTrigger asChild>{link}</TooltipTrigger>
+                    <TooltipContent side="right">
+                      {item.label}
+                      {count ? ` (${count})` : ""}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  link
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
     </nav>
   );
 }

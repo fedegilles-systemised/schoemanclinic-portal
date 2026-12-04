@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { z } from "zod";
 
 import { AssignCourseForm, UnassignButton } from "@/components/education/forms";
@@ -149,7 +150,14 @@ export default async function PatientRecordPage({
         description={`Born ${formatDate(record.dateOfBirth)}. Care team: ${
           record.careTeam.length ? record.careTeam.map((m) => `${m.name} (${RELATIONSHIP_LABELS[m.relationship]})`).join(", ") : "nobody yet"
         }.`}
-      />
+      >
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/clinic/patient-messages/${record.id}`}>
+            <Mail aria-hidden />
+            Messages
+          </Link>
+        </Button>
+      </PageHeader>
 
       {editsContact && contact ? (
         <Card className="mb-6">

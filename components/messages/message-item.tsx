@@ -64,7 +64,7 @@ function MessageItem({
     });
 
   return (
-    <article className={cn("group relative flex gap-3 rounded-card px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-sunken", compact && "py-2")}>
+    <article className={cn("group relative flex gap-3 rounded-control px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-sunken", compact && "py-2")}>
       <Avatar className="size-8">
         <AvatarFallback>{initials(message.authorName)}</AvatarFallback>
       </Avatar>
@@ -105,7 +105,7 @@ function MessageItem({
           <div className="mt-2 flex flex-wrap gap-2">
             {message.files.map((file) =>
               file.type.startsWith("image/") ? (
-                <a key={file.id} href={`/clinic/messages/files/${file.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-card border border-surface-border">
+                <a key={file.id} href={`/clinic/messages/files/${file.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-control border border-surface-border">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/clinic/messages/files/${file.id}`} alt={file.name} loading="lazy" className="max-h-56 max-w-72 object-contain" />
                 </a>
@@ -115,7 +115,7 @@ function MessageItem({
                   href={`/clinic/messages/files/${file.id}`}
                   target="_blank"
                   rel="noopener"
-                  className="flex items-center gap-2 rounded-card border border-surface-border bg-surface-raised px-3 py-2 text-content no-underline hover:border-secondary-border"
+                  className="flex items-center gap-2 rounded-control border border-surface-border bg-surface-raised px-3 py-2 text-content no-underline hover:border-secondary-border"
                 >
                   <FileText aria-hidden className="text-secondary" />
                   <span className="type-small max-w-56 truncate">{file.name}</span>
@@ -166,7 +166,7 @@ function MessageItem({
       </div>
 
       {canAct && !message.removed && !editing ? (
-        <div className="absolute top-1.5 right-2 flex items-center gap-0.5 rounded-card border border-surface-border bg-surface-raised opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="absolute top-1.5 right-2 flex items-center gap-0.5 rounded-control border border-surface-border bg-surface-raised opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="ghost" aria-label="Add a reaction" className="size-control-sm">

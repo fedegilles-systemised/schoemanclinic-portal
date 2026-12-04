@@ -20,7 +20,7 @@ function Toaster(props: ToasterProps) {
         unstyled: true,
         classNames: {
           toast:
-            "type-table flex w-full items-center gap-2.5 rounded-none bg-surface-inverse px-4.5 py-3 text-content-inverse",
+            "type-table flex w-full items-center gap-2.5 rounded-control bg-surface-inverse px-4.5 py-3 text-content-inverse",
         },
       }}
       {...props}
