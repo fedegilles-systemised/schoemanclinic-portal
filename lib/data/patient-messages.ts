@@ -117,8 +117,8 @@ export async function getDismissedSenders(): Promise<{ contactId: string; label:
   const seen = new Map<string, { contactId: string; label: string; lastAt: string }>();
   for (const m of data) {
     const row = seen.get(m.ghl_contact_id);
-    if (!row) seen.set(m.ghl_contact_id, { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown sender", lastAt: m.sent_at });
-    else if (row.label === "Unknown sender" && m.sender_label) row.label = m.sender_label;
+    if (!row) seen.set(m.ghl_contact_id, { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown contact", lastAt: m.sent_at });
+    else if (row.label === "Unknown contact" && m.sender_label) row.label = m.sender_label;
   }
   return [...seen.values()];
 }
@@ -167,12 +167,12 @@ export async function getContactInbox(): Promise<ContactInboxRow[]> {
 }
 
 /** The latest 300 messages with a contact who is not linked to a patient, oldest first, with their label. */
-export async function getContactMessages(contactId: string): Promise<{ label: string | null; messages: PatientMessage[] }> {
+export async function getContactMessages(contactId: string): Promise<{ label: string | null; dismissed: boolean; messages: PatientMessage[] }> {
   const supabase = await createClient();
   const [{ data, error }, people] = await Promise.all([
     supabase
       .from("patient_messages")
-      .select("id, channel, direction, subject, body, sent_at, sent_by, sender_label")
+      .select("id, channel, direction, subject, body, sent_at, sent_by, sender_label, archived_at")
       .eq("ghl_contact_id", contactId)
       .is("patient_id", null)
       .order("sent_at", { ascending: false })
@@ -183,6 +183,7 @@ export async function getContactMessages(contactId: string): Promise<{ label: st
   const names = new Map(people.map((p) => [p.id, p.name]));
   return {
     label: data.find((m) => m.sender_label)?.sender_label ?? null,
+    dismissed: data.length > 0 && data.every((m) => m.archived_at),
     messages: data.reverse().map((m) => ({
       id: m.id,
       channel: m.channel as Channel,

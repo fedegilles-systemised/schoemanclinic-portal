@@ -38,13 +38,13 @@ export default async function DismissedContactsPage() {
           {dismissed.map((d) => (
             <li key={d.contactId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <span className="type-table text-content">
-                {d.label}
+                <Link href={`/clinic/patient-messages/contact/${d.contactId}`} prefetch={false}>{d.label}</Link>
                 <span className="type-small ml-2 text-content-muted">last {formatDate(d.lastAt)}</span>
               </span>
               <form action={restoreDismissedSender}>
                 <input type="hidden" name="contact" value={d.contactId} />
-                <Button type="submit" size="sm" variant="ghost">
-                  Restore {d.label}
+                <Button type="submit" size="sm" variant="ghost" aria-label={`Restore ${d.label}`}>
+                  Restore
                 </Button>
               </form>
             </li>

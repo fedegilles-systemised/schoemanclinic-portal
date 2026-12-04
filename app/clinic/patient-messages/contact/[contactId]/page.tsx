@@ -5,14 +5,13 @@ import { ChevronLeft } from "lucide-react";
 
 import { PatientConversation } from "@/components/patient-messages/conversation";
 import { LinkSender } from "@/components/patient-messages/link-sender";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getContactMessages } from "@/lib/data/patient-messages";
 import { isGhlConfigured } from "@/lib/env";
 import { getContact } from "@/lib/ghl/client";
-import { dismissUnmatchedSender } from "@/lib/patient-messages/actions";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { cn } from "@/lib/utils";
+import { dismissUnmatchedSender, restoreDismissedSender } from "@/lib/patient-messages/actions";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Patient messages · The Schoeman Clinic" };
 
@@ -27,11 +26,12 @@ export default async function ContactConversationPage({ params }: { params: Prom
   if (!user) redirect("/login");
   if (user.isSuspended || !user.roles.some((r) => r === "pa" || r === "admin")) redirect("/clinic/patient-messages");
 
-  // A contact who has become a patient has their conversation on the record.
-  const { data: patient } = await createAdminClient().from("patient_profiles").select("id").eq("ghl_contact_id", contactId).maybeSingle();
+  // A contact who has become a patient has their conversation on the record (read through the person's session).
+  const supabase = await createClient();
+  const { data: patient } = await supabase.from("patient_profiles").select("id").eq("ghl_contact_id", contactId).maybeSingle();
   if (patient) redirect(`/clinic/patient-messages/${patient.id}`);
 
-  const [{ label, messages }, contact] = await Promise.all([
+  const [{ label, dismissed, messages }, contact] = await Promise.all([
     getContactMessages(contactId),
     isGhlConfigured() ? getContact(contactId).catch(() => null) : Promise.resolve(null),
   ]);
@@ -48,29 +48,36 @@ export default async function ContactConversationPage({ params }: { params: Prom
           </Link>
           <h1 className="type-section-title">{name}</h1>
           <p className="type-small mt-1 text-content-muted">
-            Not linked to a patient
+            {dismissed ? "Dismissed" : "Not linked to a patient"}
             {contact?.email ? ` · ${contact.email}` : ""}
             {contact?.phone ? ` · ${contact.phone}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          <details className="group relative">
-            <summary className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-              Link to a patient
-            </summary>
-            <div className="absolute right-0 z-10 mt-2 w-[min(28rem,90vw)] rounded-card border border-surface-border bg-surface-raised p-4">
-              <LinkSender contactId={contactId} />
-            </div>
-          </details>
-          <form action={dismissUnmatchedSender}>
-            <input type="hidden" name="contact" value={contactId} />
-            <input type="hidden" name="back" value="inbox" />
-            <Button type="submit" size="sm" variant="ghost">
-              Dismiss
-            </Button>
-          </form>
+          {dismissed ? (
+            <form action={restoreDismissedSender}>
+              <input type="hidden" name="contact" value={contactId} />
+              <Button type="submit" size="sm" variant="outline">
+                Restore
+              </Button>
+            </form>
+          ) : (
+            <form action={dismissUnmatchedSender}>
+              <input type="hidden" name="contact" value={contactId} />
+              <input type="hidden" name="back" value="inbox" />
+              <Button type="submit" size="sm" variant="ghost">
+                Dismiss
+              </Button>
+            </form>
+          )}
         </div>
       </header>
+      <details className="rounded-card border border-surface-border bg-surface-raised">
+        <summary className="type-value cursor-pointer px-4 py-3 text-content">Link to a patient record</summary>
+        <div className="border-t border-surface-border p-4">
+          <LinkSender contactId={contactId} />
+        </div>
+      </details>
       {!isGhlConfigured() ? <p className="type-small text-content-muted">GoHighLevel is not connected yet, so messages cannot be fetched or sent from here.</p> : null}
       <PatientConversation
         target={{ kind: "contact", id: contactId }}
