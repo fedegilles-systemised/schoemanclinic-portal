@@ -2162,6 +2162,11 @@ isOneToOne: false
               "avatar_path": string,"clinical_role": Database["public"]['Enums']["staff_role"],"full_name": string,"job_title": string,"profile_id": string,"staff_id": string
             }[]
                            },
+"ghl_sync_times":
+{ Args: { "_contacts": (string)[] }; Returns: {
+              "ghl_contact_id": string,"synced_at": string
+            }[]
+                           },
 "ghl_synced_at":
 { Args: { "_contact": string }; Returns: string
                            },

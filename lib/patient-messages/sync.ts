@@ -1,8 +1,9 @@
 import "server-only";
 
 import { isGhlConfigured } from "@/lib/env";
+import type { Channel } from "@/lib/patient-messages/channels";
 import { defaultFor } from "@/lib/profile/notification-options";
-import { contactConversations, conversationMessages, emailMessage, findContact, getContact, upsertContact, type GhlMessage } from "@/lib/ghl/client";
+import { contactConversations, conversationMessages, emailMessage, findContact, getContact, listConversations, upsertContact, type GhlMessage } from "@/lib/ghl/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -12,12 +13,20 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 const SYNC_GAP_MS = 20_000;
-const FIRST_SYNC_PAGES = 5;
+// A contact's first fetch takes everything GoHighLevel keeps, up to 10,000 messages a conversation.
+const FIRST_SYNC_PAGES = 100;
 
-export function channelOf(messageType: string): "email" | "whatsapp" | null {
-  const type = messageType.toUpperCase();
-  if (type === "TYPE_EMAIL" || type === "EMAIL") return "email";
-  if (type === "TYPE_SMS" || type === "SMS" || type === "TYPE_WHATSAPP" || type === "WHATSAPP") return "whatsapp";
+
+/** GoHighLevel's message types, as Clinic Hub's channels. Activity entries and anything else are left out. */
+export function channelOf(messageType: string): Channel | null {
+  const type = messageType.toUpperCase().replace(/^TYPE_/, "");
+  if (type === "EMAIL" || type === "CUSTOM_EMAIL") return "email";
+  if (type === "SMS" || type === "WHATSAPP" || type === "CUSTOM_SMS") return "whatsapp";
+  if (type === "FACEBOOK" || type === "CUSTOM_PROVIDER_FACEBOOK") return "facebook";
+  if (type === "INSTAGRAM") return "instagram";
+  if (type === "GMB") return "google";
+  if (type === "LIVE_CHAT" || type === "WEBCHAT" || type === "LIVE_CHAT_INFO_MESSAGE") return "live_chat";
+  if (type === "CALL" || type === "IVR_CALL" || type === "VOICEMAIL") return "call";
   return null;
 }
 
@@ -42,7 +51,7 @@ export function htmlToText(html: string): string {
 export type StoredMessage = {
   id: string;
   conversation: string | null;
-  channel: "email" | "whatsapp";
+  channel: Channel;
   direction: "inbound" | "outbound";
   subject?: string | null;
   body: string;
@@ -78,13 +87,13 @@ async function logFailure(contactId: string) {
  * unless `force`. Returns how many messages were new, or null if GoHighLevel is not connected or
  * could not be reached.
  */
-export async function syncContact(contactId: string, options: { force?: boolean } = {}): Promise<number | null> {
+export async function syncContact(contactId: string, options: { force?: boolean; full?: boolean } = {}): Promise<number | null> {
   if (!isGhlConfigured() || !/^[A-Za-z0-9_-]{1,100}$/.test(contactId)) return null;
   const admin = createAdminClient();
   try {
     const { data: syncedAt } = await admin.rpc("ghl_synced_at", { _contact: contactId });
     if (!options.force && syncedAt && Date.now() - Date.parse(syncedAt) < SYNC_GAP_MS) return 0;
-    const pages = syncedAt ? 1 : FIRST_SYNC_PAGES;
+    const pages = syncedAt && !options.full ? 1 : FIRST_SYNC_PAGES;
 
     const raw: GhlMessage[] = [];
     for (const conversationId of await contactConversations(contactId)) {
@@ -190,4 +199,45 @@ export async function whatsappAllowed(patientId: string): Promise<boolean> {
   const registration = await admin.from("patient_registrations").select("whatsapp_consent").eq("patient_id", p.id).maybeSingle();
   const declined = registration.error !== null || registration.data?.whatsapp_consent === false;
   return defaultFor("whatsapp", declined);
+}
+
+/**
+ * The regular check: the clinic's most recently active GoHighLevel conversations, every contact,
+ * fetched only where GoHighLevel has something newer than Clinic Hub. At most `maxContacts` a run,
+ * so a run stays short; the rest are taken next time. Returns how many messages were new.
+ */
+export async function mirrorRecent(options: { scan?: number; maxContacts?: number } = {}): Promise<number> {
+  if (!isGhlConfigured()) return 0;
+  const conversations = await listConversations({ limit: options.scan ?? 50 });
+  const latest = new Map<string, number>();
+  for (const c of conversations) latest.set(c.contactId, Math.max(latest.get(c.contactId) ?? 0, c.lastMessageDate));
+  const admin = createAdminClient();
+  const { data: times } = await admin.rpc("ghl_sync_times", { _contacts: [...latest.keys()] });
+  const synced = new Map((times ?? []).map((t) => [t.ghl_contact_id, Date.parse(t.synced_at)]));
+  const due = [...latest].filter(([contact, at]) => !synced.has(contact) || at > (synced.get(contact) ?? 0)).slice(0, options.maxContacts ?? 5);
+  let added = 0;
+  for (const [contact] of due) added += (await syncContact(contact, { force: true })) ?? 0;
+  return added;
+}
+
+/**
+ * One step of the full import: a page of conversations, newest first, each contact fetched in full
+ * if Clinic Hub has never fetched it. Returns where to carry on from, or null when it reached the end.
+ */
+export async function importStep(before: number | null): Promise<{ next: number | null; contacts: number; added: number }> {
+  if (!isGhlConfigured()) return { next: null, contacts: 0, added: 0 };
+  const page = await listConversations({ limit: 4, before: before ?? undefined });
+  const admin = createAdminClient();
+  const contacts = [...new Set(page.map((c) => c.contactId))];
+  const { data: times } = await admin.rpc("ghl_sync_times", { _contacts: contacts });
+  const seen = new Set((times ?? []).map((t) => t.ghl_contact_id));
+  let added = 0;
+  let fetched = 0;
+  for (const contact of contacts) {
+    if (seen.has(contact)) continue;
+    added += (await syncContact(contact, { force: true, full: true })) ?? 0;
+    fetched += 1;
+  }
+  const last = page.at(-1);
+  return { next: page.length < 4 || !last ? null : last.lastMessageDate, contacts: fetched, added };
 }

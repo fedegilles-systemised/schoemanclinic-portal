@@ -1,0 +1,63 @@
+"use client";
+
+import * as React from "react";
+
+import { Button } from "@/components/ui/button";
+import { importFromGhl } from "@/lib/patient-messages/actions";
+
+/** For an admin: copies everything GoHighLevel holds, a few conversations at a time, showing progress. */
+function ImportGhl() {
+  const [running, setRunning] = React.useState(false);
+  const [progress, setProgress] = React.useState<{ contacts: number; added: number; done: boolean; error?: string } | null>(null);
+  const stop = React.useRef(false);
+
+  const start = async () => {
+    stop.current = false;
+    setRunning(true);
+    let before: number | null = null;
+    let contacts = 0;
+    let added = 0;
+    for (;;) {
+      if (stop.current) break;
+      const step = await importFromGhl(before);
+      contacts += step.contacts;
+      added += step.added;
+      if (step.error) {
+        setProgress({ contacts, added, done: false, error: step.error });
+        break;
+      }
+      setProgress({ contacts, added, done: step.next === null });
+      if (step.next === null) break;
+      before = step.next;
+    }
+    setRunning(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="type-small text-content-muted">
+        Copies every conversation GoHighLevel holds, on every channel, as far back as it goes. It takes a while for a full inbox; keep this page open. Run it again any time: what is already here is skipped.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {running ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => (stop.current = true)}>
+            Stop
+          </Button>
+        ) : (
+          <Button type="button" size="sm" onClick={() => void start()}>
+            Import everything from GoHighLevel
+          </Button>
+        )}
+        {progress ? (
+          <p role="status" className="type-small text-content-muted">
+            {progress.done ? "Finished. " : running ? "Importing. " : "Stopped. "}
+            {progress.contacts} {progress.contacts === 1 ? "contact" : "contacts"} fetched, {progress.added} {progress.added === 1 ? "message" : "messages"} added.
+            {progress.error ? ` ${progress.error}` : ""}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export { ImportGhl };

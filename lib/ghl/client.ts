@@ -160,10 +160,26 @@ export async function emailMessage(emailMessageId: string): Promise<{ subject: s
   return { subject: email.subject ?? "", body: email.body ?? "" };
 }
 
-/** The contacts with the most recent conversation activity in the clinic's location, newest first. */
-export async function recentConversationContacts(limit = 30): Promise<string[]> {
+export type ConversationSummary = { id: string; contactId: string; lastMessageDate: number };
+
+/**
+ * A page of the clinic's conversations, most recent activity first. `before` continues from the
+ * last conversation of the previous page (its lastMessageDate).
+ */
+export async function listConversations(options: { limit?: number; before?: number } = {}): Promise<ConversationSummary[]> {
   const env = getGhlEnv();
-  const query = new URLSearchParams({ locationId: env.GHL_LOCATION_ID, limit: String(limit), sort: "desc", sortBy: "last_message_date" });
-  const result = await call<{ conversations?: { contactId?: string }[] }>(`/conversations/search?${query}`, undefined, { method: "GET", version: CONVERSATIONS_VERSION });
-  return [...new Set((result.conversations ?? []).map((c) => c.contactId).filter((id): id is string => typeof id === "string"))];
+  const query = new URLSearchParams({
+    locationId: env.GHL_LOCATION_ID,
+    limit: String(Math.min(Math.max(options.limit ?? 50, 1), 100)),
+    sort: "desc",
+    sortBy: "last_message_date",
+    ...(options.before ? { startAfterDate: String(options.before) } : {}),
+  });
+  const result = await call<{ conversations?: { id?: string; contactId?: string; lastMessageDate?: number | string }[] }>(`/conversations/search?${query}`, undefined, {
+    method: "GET",
+    version: CONVERSATIONS_VERSION,
+  });
+  return (result.conversations ?? [])
+    .map((c) => ({ id: c.id, contactId: c.contactId, lastMessageDate: typeof c.lastMessageDate === "string" ? Date.parse(c.lastMessageDate) : (c.lastMessageDate ?? 0) }))
+    .filter((c): c is ConversationSummary => typeof c.id === "string" && typeof c.contactId === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(c.contactId));
 }

@@ -9,6 +9,7 @@ import { purgeLabFiles } from "@/lib/labs/retention";
 import { chaseUnpaidOrders } from "@/lib/orders/chase";
 import { sendRunOutReminders } from "@/lib/prescriptions/reminders";
 import { syncWearables } from "@/lib/wearables/sync";
+import { mirrorRecent } from "@/lib/patient-messages/sync";
 
 // A daily run can read many wearables; Vercel allows up to a minute on this plan.
 export const maxDuration = 60;
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
   if (!secret || secret.length < 32) return new NextResponse(null, { status: 404 });
   if (!sameValue(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return new NextResponse(null, { status: 401 });
 
-  const [reminders, feedback, labs, wearables, orders, online, appointments] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders()]);
+  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders(), mirrorRecent({ scan: 100, maxContacts: 10 })]);
   if (reminders.status === "rejected") console.error("Prescription reminder run failed.");
   if (feedback.status === "rejected") console.error("Feedback survey run failed.");
   if (labs.status === "rejected") console.error("Lab file retention run failed.");
@@ -43,6 +44,8 @@ export async function GET(request: NextRequest) {
   if (orders.status === "rejected") console.error("Unpaid order run failed.");
   if (online.status === "rejected") console.error("Online booking reminder run failed.");
   if (appointments.status === "rejected") console.error("Appointment reminder run failed.");
+  // A daily catch-up of GoHighLevel conversations, for a day nobody had Clinic Hub open.
+  if (ghl.status === "rejected") console.error("GoHighLevel mirror run failed.");
   const body = {
     reminders: reminders.status === "fulfilled" ? reminders.value : null,
     feedback: feedback.status === "fulfilled" ? feedback.value : null,
