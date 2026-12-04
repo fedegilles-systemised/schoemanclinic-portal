@@ -119,15 +119,15 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 
 ## Pages by role
 
-Eleven screens are built and the rest are planned. Every built screen reads real data. Their action buttons are visible but switched off until the flows behind them exist; menu items for planned screens read "Coming soon".
+Almost every screen is now built, reads real data and its actions work (updated 4 December 2026). The one menu item still reading "Coming soon" is the patient's Upload results. The tables below began as the first eleven screens; the pages once marked planned are now built and say so.
 
 **How the menus are organised** (4 December 2026)
 
 The clinic sidebar is grouped by the job in hand. Each person sees only the items their role can use.
 
-- Always shown, with no heading: Dashboard, Diary, Patients.
+- Always shown, with no heading: Dashboard, Diary, Follow-up, Patients.
 - Inbox, everything waiting on a reply: Patient messages, Team messages, Questions.
-- Clinical, the work on patients: Results (the import queue is part of this page, and its count is added to Results), Lab orders, Prescriptions, Safeguarding, Feedback.
+- Clinical, the work on patients: Results (the import queue is part of this page, and its count is added to Results), Letters, Lab orders, Prescriptions, Safeguarding, Feedback.
 - Admin, set up once and opened now and then: Team and settings, Booking settings (with My calendar and Late cancellations linked from it), Panels and fees, Results sign-offs, Education, Activity, BrightHR.
 
 The patient and guardian sidebar:
@@ -147,7 +147,7 @@ Sections start closed, apart from the one holding the page on screen, and the li
 | Forgot password | Everyone | Asks for an email address and always replies "if that address has an account, we have sent a link", so it never reveals who has an account |
 | Choose a new password | Anyone with a valid link or a signed-in session | Sets a new password: at least 12 characters, with a lower-case letter, a capital and a number |
 | Patient home | Patient, guardian | A greeting. A banner when bloods are due, with the date. Next appointment. Bloods due, with the panel name and progress (ordered, paid, sample taken, results in). New results, once a doctor has released them. Up to four of the patient's markers at a glance, out-of-range first. The latest letter and shared documents. A guardian sees the same, headed with the patient's name |
-| Clinic home | Doctor, PA, longevity coach, admin | Four figures: today's appointments, results to review, imports waiting, open tasks (shown as a dash until GoHighLevel is connected). A list of results needing attention. Today's diary at the chosen location. Appointments in the next 14 days that are missing bloods |
+| Clinic home (Dashboard) | Doctor, nurse, PA, longevity coach, admin | Four figures: today's appointments, results to review, imports waiting, and Follow-up still to do today. A list of results needing attention. Today's diary at the chosen location. Appointments coming up that are missing bloods, each with a button to open the order or move the appointment (the patient is reminded automatically) |
 | Profile | Everyone signed in | One page for patients and guardians and one for staff, in tabs. Details: photo, name and phone. Security: change password, change sign-in email, sign out other devices. Notifications: email and portal choices by topic. Patients also see the clinic's record of them (read only), guardians see the patients they look after, staff see their work details, and doctors keep their signature for letters |
 | Team invitations | PAs and admins | A list of invitations with their status (pending, accepted, expired, cancelled), who sent them and when, and a button to invite someone. PAs see patient and guardian invitations. Admins see all of them. Each pending or expired invitation can be sent again, and a pending one can be cancelled |
 | Your invitation | Anyone with an invitation link | A page, with no sign-in needed, where the invited person creates their account, or signs in to add the new access to the account they already have |
@@ -158,35 +158,35 @@ Sections start closed, apart from the one holding the page on screen, and the li
 | Activity | Who opened or changed a patient's record, and when: date, person and role, what was done, and the patient's name. No clinical values. Newest first, fifty at a time. Built | Admin | None |
 | App frame | Everyone signed in | Menu, a bell for notifications, a location chooser (clinic only), and an account menu showing name and role, with sign out and, for people with both views, a switch between clinic and patient |
 
-**Planned, patient and guardian**
+**First planned, patient and guardian** (status as of 4 December 2026)
 
-| Page | What it will do | Uses another system |
-| --- | --- | --- |
-| Lab orders | List orders, pay, show the barcode, follow progress | Stripe |
-| Upload results | Send PDFs from another lab, for example abroad: up to 5 files each time, PDF only, in the name the patient registered with | AI extraction (provider to be chosen) |
-| Prescriptions | Current medicines; request a repeat for a fee | Stripe, GoHighLevel |
-| Appointments | Upcoming visits, and booking with the care team | Google Calendar |
-| Ask the clinic | Send a question, read replies and write back | Clinic Hub |
-| Letters and documents | Read what the clinic has shared | None |
-| Privacy and consent | See and change consents, notification choices | GoHighLevel reads the choices |
-
-**Planned, clinic**
-
-| Page | What it will do | Proposed roles | Uses another system |
+| Page | What it does | Uses another system | Status |
 | --- | --- | --- | --- |
-| Patient list | Find a patient and open their record | Doctor, PA, longevity coach | None |
-| Registration form | Shown in place of the whole portal to a new patient until they complete it: personal details, next of kin and GP, about you, main concerns and health goals, photo ID and consent | Patient (new patients only) | None |
-| Registration (on a patient's record) | The answers, who completed them and when. The team can open the photo ID; a PA or admin marks it as checked | Everyone who can open the record; PAs and admins to mark the ID checked | None |
-| Lab orders | Create and follow orders | Doctor, PA | Stripe, lab partner |
-| Safeguarding alerts | Add and review alerts | Doctor adds and closes; doctors, nurses, longevity coaches, PAs and admins read | None |
-| Team and settings | The list of the team, their roles, and the clinic's tests, prices, partners and locations. Invitations are already built | Admin | None |
+| Lab orders | List orders, pay, show the barcode, follow progress | Stripe | Built |
+| Upload results | Send PDFs from another lab, for example abroad: up to 5 files each time, PDF only, in the name the patient registered with | AI extraction (provider to be chosen) | Planned, left for later on purpose. Shown as "Coming soon" |
+| Prescriptions | Current medicines; request a repeat for a fee | Stripe, GoHighLevel | Built |
+| Appointments | Upcoming visits, and booking with the care team | Google Calendar | Built |
+| Ask the clinic | Send a question, read replies and write back | Clinic Hub | Built |
+| Letters and documents | Read what the clinic has shared, and sign what the clinic asks them to sign | None | Built |
+| Privacy and consent | See and change consents, notification choices | GoHighLevel reads the choices | Built |
 
-Today every staff member sees the same clinic menu, and the database decides what each can open. The planned design hides the items a role cannot use.
+**First planned, clinic** (status as of 4 December 2026)
+
+| Page | What it does | Roles | Uses another system | Status |
+| --- | --- | --- | --- | --- |
+| Patient list | Find a patient and open their record | The whole clinic team | None | Built |
+| Registration form | Shown in place of the whole portal to a new patient until they complete it: personal details, next of kin and GP, about you, main concerns and health goals, photo ID and consent | Patient (new patients only), or a guardian who can act for a child | None | Built |
+| Registration (on a patient's record) | The answers, who completed them and when. The team can open the photo ID; a PA or admin marks it as checked | Everyone who can open the record; PAs and admins to mark the ID checked | None | Built |
+| Lab orders | Create and follow orders | Doctor, PA, admin | Stripe, lab partner | Built; sending the order to TDL waits for TDL |
+| Safeguarding alerts | Add and review alerts | Doctor adds and closes; doctors, nurses, longevity coaches, PAs and admins read | None | Built |
+| Team and settings | Invitations, and each doctor's GMC number. The clinic's panels and fees, and booking settings and locations, have their own pages | Admins; PAs and doctors for the invitations they may send | None | Built. Suspending a team member from a screen is not built yet (flow 13) |
+
+Each person sees only the menu items their role can use (4 December 2026). The database still decides what each can open, so a hidden item is a convenience, not the protection.
 
 **Questions**
 
 1. Do the proposed roles per clinic page match how the team works?
-2. Should a guardian who looks after several patients choose between them? Today they see the first.
+2. Answered: a guardian who looks after several patients chooses between them from the top bar.
 3. Which pages matter most for the first release, in order?
 
 ## Profile and account settings
@@ -262,17 +262,17 @@ Each flow names who acts, the steps, whether it needs data from another system (
 | --- | --- | --- | --- | --- |
 | 1 | Create an account | Built | None | Yes |
 | 2 | Sign in and reset a password | Built | None | Yes |
-| 3 | Order bloods and pay | Built; Stripe needs the clinic's keys; sending the order to TDL waits for TDL | Stripe, lab partner | Proposed |
+| 3 | Order bloods and pay | Built; Stripe needs the clinic's keys; sending the order to TDL waits for TDL | Stripe, lab partner | Built |
 | 4 | Results by lab feed | Planned | Lab partner | Proposed |
 | 5 | Results by PDF import | Built without AI: values entered by hand | None | Yes (inbound) |
-| 6 | Doctor reviews and releases | Built | GoHighLevel | Proposed |
+| 6 | Doctor reviews and releases | Built | GoHighLevel | Built |
 | 7 | Patient reads results and trends | Built | None | No |
 | 8 | Request a repeat prescription | Built; Stripe needs the clinic's keys; the SignatureRx connection is built but switched off until its security review is done | Stripe | Yes |
 | 9 | Ask the clinic | Built | Clinic Hub | Built |
 | 10 | Booking and the diary | Built | Google Calendar | Yes |
-| 11 | A guardian acts for a patient | Built; the guardian's email is a template, not yet sent | None | Proposed |
+| 11 | A guardian acts for a patient | Built; the guardian's email is a template, not yet sent | None | The invitation is built |
 | 12 | Safeguarding alert | Built | None | No |
-| 13 | A team member leaves | A switch in the database; no screen yet | None | No |
+| 13 | A team member leaves | Built: Switch off under Team and settings | None | No |
 | 14 | Update your profile and sign-in details | Built | None | Yes |
 | 15 | Patient feedback after an appointment | Built | GoHighLevel for sending | Yes |
 
@@ -288,7 +288,7 @@ Each flow names who acts, the steps, whether it needs data from another system (
 6. The system checks that the link is unused and has not expired, that the person who sent it can still invite, that the address matches, that the date of birth matches (patient and guardian), and that the patient record has no account yet. It then adds the role or link, activates the account and tells the person who invited.
 7. A patient added after 19 November 2026 lands on the registration form, the same one the clinic sends from Semble, and cannot use the portal until they have completed it (see below). Everyone else lands on their home page.
 
-**The registration form (built, 19 November 2026).** A new patient completes it once, for themselves; for a child, or a patient with no account of their own, a guardian who can act completes it; an adult with an account completes their own (3 December 2026). It asks for their title, address, gender and phone; their next of kin (name, relationship, telephone) and GP (name, practice and address); their sex at birth and occupation; four questions on why they are coming and their health goals; and a photo ID (passport or driving licence, PDF, JPEG or PNG up to 10 MB). It ends with the consent: that their details are accurate and they agree to the Privacy Notice and the Terms of Treatment and Fees, a choice not to receive news and insights from the doctors, and a consent to WhatsApp messages about their care, which turns WhatsApp on for them. Their name, date of birth and email come from the invitation and are shown, not typed again. What they answer is kept as a permanent copy of the form in Submitted forms, as a Registration section on their record, and fills any gap on their record (address, phone, sex at birth, gender) without overwriting what is there. The photo ID is kept for good in a private store that only PAs and admins can open; opening it is written to the activity log, and a PA or admin marks it as checked once they have compared it with the patient. Patients who already existed, including those who come over from Semble, do not complete it. A patient with no account of their own, such as a child managed by a guardian, is not asked yet: that is an open question (35).
+**The registration form (built, 19 November 2026).** A new patient completes it once, for themselves; for a child, or a patient with no account of their own, a guardian who can act completes it; an adult with an account completes their own (3 December 2026). It asks for their title, address, gender and phone; their next of kin (name, relationship, telephone) and GP (name, practice and address); their sex at birth and occupation; four questions on why they are coming and their health goals; and a photo ID (passport or driving licence, PDF, JPEG or PNG up to 10 MB). It ends with the consent: that their details are accurate and they agree to the Privacy Notice and the Terms of Treatment and Fees, a choice not to receive news and insights from the doctors, and a consent to WhatsApp messages about their care, which turns WhatsApp on for them. Their name, date of birth and email come from the invitation and are shown, not typed again. What they answer is kept as a permanent copy of the form in Submitted forms, as a Registration section on their record, and fills any gap on their record (address, phone, sex at birth, gender) without overwriting what is there. The photo ID is kept for good in a private store that only PAs and admins can open; opening it is written to the activity log, and a PA or admin marks it as checked once they have compared it with the patient. Patients who already existed, including those who come over from Semble, do not complete it. A patient with no account of their own, such as a child managed by a guardian, is registered by a guardian who can act for them (built, 3 December 2026); whether a child needs their own photo ID is still open (question 35).
 
 A PA or admin can send an invitation again, which cancels the old link, or cancel it. Nobody else can invite. There is no second approval for doctors or admins, but every invitation and every access it grants is in the permanent log under the inviter's name.
 
@@ -335,7 +335,7 @@ For a new patient the clinic reference (SC- and six digits) is made automaticall
 
 **Cycle guidance.** For a patient whose sex at birth is female: with regular periods, the sample is taken on day 21 of the cycle; with irregular periods or none, any day. If sex at birth is missing, the order stops and a PA is told. It is never guessed.
 
-**Data in/out:** Stripe, for the payment. The clinic never stores card details. Stripe sends a confirmation message that Clinic Hub records once, so a payment is never counted twice. The lab partner receives the barcode and panel (proposed). **Email:** proposed, a payment receipt and a reminder before the due date, sent through GoHighLevel according to the patient's preferences.
+**Data in/out:** Stripe, for the payment. The clinic never stores card details. Stripe sends a confirmation message that Clinic Hub records once, so a payment is never counted twice. The lab partner receives the barcode and panel (proposed). **Email:** built: a message when the test is ordered, a payment receipt, the unpaid reminders after 3 and 7 days, and a refund notice, by email and WhatsApp through GoHighLevel (or Resend without it), following the patient's choices. Blood test reminders before the appointment are built and switched on once the clinic agrees the wording.
 
 **Questions:** how are barcodes created, by Clinic Hub or by the lab? Are the site and home-kit fees fixed, and who pays TDL?
 
@@ -456,20 +456,20 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 ### 11. A guardian acts for a patient
 
-**Who:** a PA verifies; the guardian then uses the patient portal. **Status:** database ready, screens planned.
+**Who:** a PA verifies; the guardian then uses the patient portal. **Status:** built (first marked planned). The guardian is invited from Team and settings, and a PA or admin removes a guardian from the patient's record.
 
-1. The guardian has an account.
-2. A PA checks the relationship, for example parent or carer, and creates a verified link. The PA decides whether the guardian can only view, or can also act (pay, request, ask).
-3. The guardian signs in and sees the patient's portal, with the patient's name at the top.
+1. A PA or admin sends a guardian invitation, saying how the guardian is related (parent, carer or power of attorney) and whether they can only view or can also act (pay, request, ask). The guardian confirms the patient's date of birth when accepting.
+2. Accepting creates the verified link. A guardian who can act also registers a child, or a patient with no account of their own.
+3. The guardian signs in and sees the patient's portal, with the patient's name at the top. A guardian of several patients chooses between them from the top bar.
 4. A guardian who can only view sees no action buttons.
 
-**Data in/out:** none. **Email:** proposed, a message to the patient (or the guardian) when a link is created.
+**Data in/out:** none. **Email:** the invitation. A separate message when a link is created is written as a template and not sent yet.
 
 **Questions:** what age and consent rules apply, for example under-18s and the move to adult access? Can one PA create a link alone, or is a second approver needed before "can act"? Does a guardian of several patients need a switcher? Can a patient see and remove a guardian?
 
 ### 12. Safeguarding alert
 
-**Who:** a doctor. **Status:** planned.
+**Who:** a doctor. **Status:** built (first marked planned). Alerts are on the patient's record, and the Safeguarding page lists them.
 
 1. A doctor adds an alert to a patient's file with a type, severity (low, moderate, high), a note and a review date.
 2. Doctors, nurses, longevity coaches, PAs and admins can read alerts, so whoever speaks to a vulnerable patient knows. Only doctors add or close them. Patients and guardians never see them.
@@ -481,11 +481,11 @@ Doctors add a patient's medicines on the record, with the day each supply starts
 
 ### 13. A team member leaves
 
-**Who:** an admin. **Status:** planned (a switch in the database today).
+**Who:** an admin. **Status:** built (4 December 2026).
 
-1. The admin marks the staff profile as inactive.
+1. Under Team and settings, the admin presses "Switch off" beside the person and confirms.
 2. Access to every clinic screen and record ends at once, even if the person stays signed in. Their history and audit trail remain.
-3. The account is suspended. Nothing is deleted.
+3. The account is suspended and their Google Calendar access is withdrawn. Nothing is deleted. "Switch back on" restores it.
 
 **Data in/out:** none. **Email:** none.
 
@@ -546,7 +546,7 @@ Clinic Hub connects to the systems below. Each row says whether that connection 
 | --- | --- | --- | --- | --- |
 | Supabase | The database, sign-in and private file storage | Both | Everything Clinic Hub stores | Built. Region and data processing agreement to be confirmed |
 | Vercel | Hosting, page-speed measures, visit counts | Out | Page address (without query), device and performance data. No cookies | Set-up in progress |
-| Stripe | Payments for bloods and repeat-request fees | Both | Payment amounts and a reference. The clinic never holds card details | Repeat fees built; needs the clinic's keys. Bloods planned |
+| Stripe | Payments for bloods, repeat-request fees, saved cards and late cancellation fees | Both | Payment amounts and a reference. The clinic never holds card details | Built for bloods and repeat fees; saved cards built and not yet switched on. Needs the clinic's keys |
 | Lab partners (TDL is named) | Results by electronic feed; barcodes | In (and out, proposed) | Results per marker, with the barcode that links them to an order | Planned |
 | Lab report webhook | A lab posts a PDF with the patient's name, email and date of birth | In | The PDF and those three details. A PA enters the values | Built; needs a secret per lab and a data agreement |
 | GoHighLevel | Patient email and WhatsApp (as texts its plug-in diverts), tasks, invoices, marketing | Out | Contact details and message text; never a result value | Built; needs the clinic's key |
@@ -572,7 +572,7 @@ Clinic Hub connects to the systems below. Each row says whether that connection 
 
 ## Emails and notifications
 
-Every message has a template in the clinic's look. The sign-in emails (reset, change of email, security code and the two notices) are live through Resend on a test domain; the rest wait for their flows. The sender moves to the clinic's own domain once it is verified. Each message still needs the clinic's approval of its wording.
+Every message has a template in the clinic's look. The sign-in emails (reset, change of email, security code and the two notices) are live through Resend on a test domain; most of the rest are built too, as the table shows. The Messages tab has the wording of each. The sender moves to the clinic's own domain once it is verified. Each message still needs the clinic's approval of its wording.
 
 | Message | Sent when | To | Sent through | Status |
 | --- | --- | --- | --- | --- |
@@ -582,8 +582,8 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 | Security code | A sensitive action asks the person to confirm it is them | The person | Sign-in service, sent through Resend | Template built; used when a sensitive action asks for it |
 | Password changed notice | The password on an account changes | The person | Sign-in service, sent through Resend | Live on a test domain |
 | Invitation | A PA or admin invites someone | The new person | Resend | Built. Sent from the invitations page |
-| Bloods ordered, and a reminder before the due date | An order is created; the due date nears | The patient | GoHighLevel (proposed) | Planned |
-| Payment receipt | Stripe confirms a payment | The payer | Stripe or GoHighLevel (proposed) | Planned |
+| Bloods ordered, and reminders | An order is created; unpaid after 3 and 7 days; about 4, 2 and 1 weeks before an appointment that needs bloods | The patient | GoHighLevel, or Resend without it | Built. The reminders before the appointment are switched on once the clinic agrees the wording |
+| Payment receipt | Stripe confirms a payment | The payer | GoHighLevel, or Resend without it | Built |
 | A result is ready | A doctor releases a report | The patient | Resend, from Clinic Hub, following the patient's choice for results emails | Built. A guardian is not emailed yet |
 | Repeat request received | Stripe confirms the repeat fee | The patient | GoHighLevel, or Resend without it | Built |
 | Repeat request update | The request is approved, declined or sent | The patient | GoHighLevel, or Resend without it | Built. The reason for a decline is read in the portal |
@@ -591,8 +591,8 @@ Every message has a template in the clinic's look. The sign-in emails (reset, ch
 | Prescription running out | Three weeks before a supply ends, daily | The patient | GoHighLevel, or Resend without it | Built |
 | Feedback survey, and one reminder | The day after an appointment is completed; three days later if unanswered | The patient | GoHighLevel, or Resend without it | Built |
 | Feedback to follow up | A patient gives amber or red feedback | Admins and PAs (red: also the patient's doctors) in Clinic Hub; the clinic inbox by email | Resend | Built |
-| Question answered | The team replies | The patient | GoHighLevel | Planned |
-| Guardian link created | A PA verifies a guardian | The guardian | Resend (proposed) | Template built; the flow is planned |
+| Question answered | The team replies | The patient | GoHighLevel, or Resend without it, and the portal bell | Built |
+| Guardian link created | A PA verifies a guardian | The guardian | Resend (proposed) | Template built and not sent yet. The guardian flow itself is built |
 | Results PDF received | A PDF is emailed to the clinic's inbox | The import queue, not a person | The clinic's mailbox | Planned (inbound) |
 
 **Who sends what.** Clinic Hub sends the emails that belong to the portal (sign-in, invitations, a result being ready) through Resend. GoHighLevel sends the clinic's own reminders, follow-ups and WhatsApp messages, and the clinic's team manage those there.
@@ -687,21 +687,21 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 
 *What it decides: Whether the registration form covers everyone.*
 
-> **What we assume.** Only adult patients with their own account are asked. The answers are a form on the record. GoHighLevel is not told of the news choice. The two links are those on the Semble form.
+> **What we assume.** Adult patients with their own account complete it themselves, and a guardian who can act completes it for a child or a patient with no account (3 December 2026). The answers are a form on the record. GoHighLevel is not told of the news choice. The two links are those on the Semble form.
 
 ## Decisions already taken
 
 **Agreed on 19 November 2026, with George, from Dr Schoeman's list.** These are agreed and not built yet unless the line says built. Each is on the Roadmap.
 
-- Proof of what the clinic sends: a record on each patient of every document shared and every result released, with the date and who did it. The date and the person are kept today; a timeline of every message and when it was delivered is to build.
-- Outstanding results: when a patient has a blood test order, it shows clearly on their record. Built for TDL orders in the Blood tests part of the record; a clearer indicator and the other labs are to build.
+- Proof of what the clinic sends: a record on each patient of every document shared and every result released, with the date and who did it. The date and the person are kept today; a timeline of every message and when it was delivered is to build. Built (4 December 2026): "Sent to the patient" on each record, with what the patient opened.
+- Outstanding results: when a patient has a blood test order, it shows clearly on their record. Built for TDL orders in the Blood tests part of the record; a clearer indicator and the other labs are to build. The clearer indicator is built (4 December 2026): a notice at the top of the record for paid blood tests still waiting for results. Other labs wait on the clinic's choice.
 - Electronic signature: instead of connecting DocuSign, a doctor, nurse or PA asks the patient to sign a letter, referral or other PDF on their record; the patient, or a guardian who can act, signs in the portal by typing their full name, and a signature record is filed. Built (4 December 2026).
-- Conversations: the WhatsApp, text and email conversations kept in GoHighLevel will show in Clinic Hub, so the team works in one place. GoHighLevel's own WhatsApp connection already brings the messages in, and Clinic Hub is already connected to GoHighLevel. To build.
+- Conversations: the WhatsApp, text and email conversations kept in GoHighLevel will show in Clinic Hub, so the team works in one place. GoHighLevel's own WhatsApp connection already brings the messages in, and Clinic Hub is already connected to GoHighLevel. Built (4 December 2026), as Patient messages.
 - Missed calls: a text sent back to the caller is set up in GoHighLevel and will show in Conversations. The phone system is added by the clinic in GoHighLevel with a regulatory bundle.
-- Cancellation: 48 hours' notice. A patient who cancels later, or does not attend, is charged in full. The card is saved in Stripe, and after the appointment the team can charge it from the patient's record. The policy is shown wherever a patient books or is reminded. To build.
-- Reminders before an appointment, for patients who need bloods: 6, 4, 2 and 1 weeks and 3 days before, and the clinic can change those times later. Reminders about a pending order are built (after 3 and 7 days). To build.
+- Cancellation: 48 hours' notice. A patient who cancels later, or does not attend, is charged in full. The card is saved in Stripe, and after the appointment the team can charge it from the patient's record. The policy is shown wherever a patient books or is reminded. Built (3 December 2026): a late change or a missed appointment is listed for the admins, who charge or waive the fee; switched on once the clinic agrees the card wording and the fees.
+- Reminders before an appointment, for patients who need bloods: 6, 4, 2 and 1 weeks and 3 days before, and the clinic can change those times later. Reminders about a pending order are built (after 3 and 7 days). Built as blood test reminders at about 4, 2 and 1 weeks before, and an appointment reminder 3 days before (3 December 2026); switched on once the clinic agrees the wording and Semble stops sending its own.
 - Call transcripts: built. The transcript arrives on the patient's record as a draft note to check and sign, and the audio is kept in the clinic's own private store. It needs AssemblyAI's agreement signed.
-- Clinical enquiries: when Conversations is in Clinic Hub, a patient's clinical message can be added to their notes. To build.
+- Clinical enquiries: when Conversations is in Clinic Hub, a patient's clinical message can be added to their notes. Built (4 December 2026), as "Add to notes".
 - Registration data and Semble: what moves over is the contacts, appointments, notes, documents and lists, and the registration form is only for new patients.
 - Fees and units: the £45 site fee and the £15 kit fee are the clinic's prices to the patient and are fixed. The clinic's markers, base units and ranges in UK units are confirmed.
 
@@ -763,7 +763,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Wearables: patients type in readings by hand, or link an Oura or WHOOP account so the figures arrive daily, after agreeing to the wearables consent. Both are built. Garmin and Withings come later. (Question 21)
 - The clinic keeps a patient's contact details. A patient who wants one changed messages the clinic. Built, including Ask the clinic. (Question 22)
 - Staff see the team's photos and the photos of patients they can open. Patients see only their own photo. Built. (Question 23)
-- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built, and so is a first version of letter writing (3 December 2026): a doctor writes a consultation letter on the patient's record, edits it and signs it, after which it cannot be changed. Signing needs the doctor's GMC number, which an admin adds under Team and settings. Sending it to the patient comes next. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
+- Only doctors sign letters, and prescribing will go through SignatureRx. Signatures are built, and so is a first version of letter writing (3 December 2026): a doctor writes a consultation letter on the patient's record, edits it and signs it, after which it cannot be changed. Signing needs the doctor's GMC number, which an admin adds under Team and settings. Sending it to the patient is built too (3 December 2026): a doctor or PA shares the signed letter as a PDF, and the patient finds it under Letters and documents. The SignatureRx connection is built too, but switched off by default until its security review and the data agreement are done (flow 8). (Question 24)
 - WhatsApp goes through GoHighLevel: a plug-in diverts GoHighLevel's text messages to WhatsApp, so a message sent as a text arrives as a WhatsApp. WhatsApp appears in a patient's notification choices once GoHighLevel is connected, on unless they turn it off or did not consent on the registration form (changed 3 December 2026). Built; needs the GoHighLevel key. (Question 25)
 - The email confirmation is enough for a staff member to change their sign-in email, and the old address is told. Built. (Question 26)
 - When a doctor, an admin or a guardian who can act is invited, other admins or PAs get a notice in the portal bell, and for doctors and admins an email to Dr Gina Schoeman. The date of birth is the check at the invitation, and a new patient also completes the registration form. Built. (Question 28)
@@ -824,7 +824,7 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Patient messages: every email and WhatsApp between a patient and the clinic is kept in Clinic Hub and synced both ways with GoHighLevel. The team replies from Clinic Hub by email or WhatsApp; GoHighLevel sends it, and the clinic's AutoWA plug-in delivers texts on WhatsApp. Replies arrive through a GoHighLevel workflow ("Customer replied" to a Clinic Hub webhook), and conversations are fetched again when opened, so messages sent from GoHighLevel appear too. Everyone who can open the patient's record sees them. A reply from someone who is not a patient yet waits in an Unmatched list for a PA or admin to link to a patient or dismiss. Built. (4 December 2026)
 - The sidebar folds to a strip of icons. Its sections start closed, apart from the one holding the page you are on, so it stays uncluttered; a section opened or closed by hand stays that way in that browser. Softer edges throughout: rounder cards, buttons, fields and menus. Built. (4 December 2026)
 - Simpler menus: the clinic sidebar is grouped as Inbox, Clinical and Admin under Dashboard, Diary and Patients, and the patient sidebar as My health, Care and Documents under Home. Import queue is no longer a separate item: its count shows on Results. My calendar is reached from Booking settings. Nothing was removed and nobody sees more than before. Built. (4 December 2026)
-- Patient messages mirror everything GoHighLevel holds: every contact's conversations, on every channel (email, WhatsApp, Facebook, Instagram, Google, the website chat and phone calls), as far back as GoHighLevel keeps them. Clinic Hub stays in step while the team is using it and once a day; an admin can import the whole history at once. Replies from Clinic Hub are by email or WhatsApp; the other channels are answered in GoHighLevel. There is no matching step: PAs and admins see everyone in GoHighLevel in the same inbox as patients, open anyone to read the conversation and reply, and can link a contact to a patient record or dismiss them if they wish; a dismissed contact stays dismissed until restored. Past patient records are imported separately, later. Built. (4 December 2026)
+- Patient messages mirror everything GoHighLevel holds: every contact's conversations, on every channel (email, WhatsApp, Facebook, Instagram, Google, the website chat and phone calls), as far back as GoHighLevel keeps them. Clinic Hub stays in step while the team is using it and once a day; an admin can import the whole history at once (changed later the same day: the history now comes across by itself, see below). Replies from Clinic Hub are by email or WhatsApp; the other channels are answered in GoHighLevel. There is no matching step: PAs and admins see everyone in GoHighLevel in the same inbox as patients, open anyone to read the conversation and reply, and can link a contact to a patient record or dismiss them if they wish; a dismissed contact stays dismissed until restored. Past patient records are imported separately, later. Built. (4 December 2026)
 - Clinic Hub replaces Semble entirely: the team will use GoHighLevel and Clinic Hub only. Dr Schoeman's separate patient tracker and letters tool are replaced by Clinic Hub too. (4 December 2026)
 - Follow-up after each appointment: a day list of appointments, each with five steps to finish (letter, tasks, prescription, referral, special investigations), a status and a short note for each, saved as you go. Everyone who can open the patient's record can see and change them; patients cannot. A Letters page lists drafts and signed letters across patients. Built. (4 December 2026)
 - Letters can be drafted by Claude (Anthropic) from the consultation note. The doctor checks, corrects and signs every letter; nothing is saved or sent until they do. The patient's surname, date of birth, address, phone, email and clinic reference are taken out of the note before it is sent, and each request is logged. Built, and switched off until the clinic has signed Anthropic's data processing terms. (4 December 2026)
@@ -835,3 +835,9 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Locations: Online is now Virtual everywhere, and Harley Street and Wimbledon are added; admins set each address in Booking settings. Built. (4 December 2026)
 - CloudRx is an online pharmacy that posts medicine to the patient. Clinic Hub will send to it through CloudRx's own API, separately from SignatureRx; it waits for the clinic's sandbox access. A card saved during public online booking is left for later on purpose: new patients save a card in their portal. (4 December 2026)
 - Send to CloudRx: a doctor on the patient's care team sends an approved repeat request to CloudRx, choosing each medicine from CloudRx's own list, the packs, quantity, directions and delivery. CloudRx dispenses and posts it; Clinic Hub keeps the order number, checks its state and tracking, and can cancel it before it is processed. The patient's allergies go with it. Built, switched on once CloudRx's keys arrive. (4 December 2026)
+- Patient messages bring across GoHighLevel's whole history by themselves, in the background; there is no import button. Admins see how far back it has come. Built. (4 December 2026)
+- Patient messages show All or Unread. Contacts who are not patients count as unread too, for messages from the last 30 days. Questions shows a count of questions waiting for a reply. Built. (4 December 2026)
+- Every sign-in lands on the Dashboard (patients and guardians on Home), with the sidebar folded to icons. Signing out resets it for the next person, for a shared computer. Built. (4 December 2026)
+- The Dashboard's fourth figure is now Follow-up still to do today. Each appointment missing bloods has a button to open the order or move the appointment; the patient is reminded automatically. Follow-up has "Everything still to do", covering the last two weeks. Built. (4 December 2026)
+- This knowledge base is for the clinic team only: patients and guardians cannot open it. Built. (4 December 2026)
+- A team member leaves: an admin switches their account off, or back on, under Team and settings. They can no longer sign in and their Google Calendar access is withdrawn; nothing they wrote is removed. Built. (4 December 2026)

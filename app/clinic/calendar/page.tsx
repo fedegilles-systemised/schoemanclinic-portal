@@ -131,7 +131,7 @@ export default async function CalendarPage({
           Booking settings
         </Link>
         <PageHeader eyebrow="Booking settings" title="Your " accent="calendar" />
-        <EmptyState>Google Calendar is not connected for the clinic yet. Ask an admin to connect it.</EmptyState>
+        <EmptyState>Google Calendar is not connected for the clinic yet. It works once the clinic&apos;s Google account is linked to Clinic Hub.</EmptyState>
       </>
     );
   }

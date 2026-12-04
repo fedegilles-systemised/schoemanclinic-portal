@@ -84,11 +84,11 @@ function Risk({ risk }: { risk: RiskCard }) {
         <Button asChild variant="outline-bronze" size="sm">
           <Link href={`/clinic/patients/${risk.patientId}#bloods`}>Open the order</Link>
         </Button>
-        <Button asChild variant="ghost">
+        <Button asChild variant="ghost" size="sm">
           <Link href={`/clinic/diary/${risk.appointmentId}`}>Move appointment</Link>
         </Button>
       </CardActions>
-      <p className="type-small text-content-muted">The patient is reminded automatically before the appointment.</p>
+      {process.env.APPOINTMENT_REMINDERS_ENABLED === "true" ? <p className="type-small text-content-muted">The patient is reminded automatically before the appointment.</p> : null}
     </Card>
   );
 }
@@ -105,9 +105,12 @@ export default async function ClinicHomePage({
     getClinicHome(selected?.id ?? null),
     listMissingBloods(),
     user?.isAdmin ? countOpenLateChanges() : Promise.resolve(0),
-    getFollowUpDay(todayInLondon()).catch(() => []),
+    getFollowUpDay(todayInLondon()).catch(() => null),
   ]);
-  const followUp = { appointments: today.length, outstanding: today.flatMap((a) => a.steps).filter((s) => !isFinished(s.status)).length };
+  // Only appointments that have started: one later today has nothing to follow up yet.
+  const now = new Date().toISOString();
+  const started = today?.filter((a) => a.startsAt <= now) ?? null;
+  const followUp = started ? { appointments: started.length, outstanding: started.filter((a) => a.steps.some((s) => !isFinished(s.status))).length } : null;
 
   return (
     <>
@@ -139,8 +142,14 @@ export default async function ClinicHomePage({
         <StatCard
           href="/clinic/follow-up"
           label="Follow-up to do"
-          value={followUp.outstanding}
-          context={followUp.appointments === 0 ? "No appointments today" : `For today's ${followUp.appointments} ${followUp.appointments === 1 ? "appointment" : "appointments"}`}
+          value={followUp ? followUp.outstanding : "—"}
+          context={
+            !followUp
+              ? "Could not be counted just now"
+              : followUp.appointments === 0
+                ? "No appointments held yet today"
+                : `Of today's ${followUp.appointments} ${followUp.appointments === 1 ? "appointment" : "appointments"} so far`
+          }
         />
       </div>
 

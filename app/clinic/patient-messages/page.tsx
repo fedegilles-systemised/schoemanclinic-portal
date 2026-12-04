@@ -48,8 +48,8 @@ export default async function PatientMessagesPage({ searchParams }: { searchPara
       {!isGhlConfigured() ? <p className="type-small mb-4 text-content-muted">GoHighLevel is not connected yet, so nothing is fetched or sent.</p> : null}
       {user.isAdmin && progress && !progress.finished ? (
         <p className="type-small mb-4 text-content-muted">
-          Bringing across GoHighLevel&apos;s older conversations by itself
-          {progress.reachedMs ? `: back to ${formatDate(new Date(progress.reachedMs).toISOString())} so far` : ""}. Nothing to do.
+          Older GoHighLevel conversations are being brought across in the background
+          {progress.reachedMs ? `, back to ${formatDate(new Date(progress.reachedMs).toISOString())} so far` : ""}. This note goes once they are all here.
         </p>
       ) : null}
       <nav aria-label="Show" className="mb-4 flex gap-1">

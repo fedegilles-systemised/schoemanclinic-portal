@@ -110,8 +110,12 @@ type PendingDatabase = Omit<Database, "public"> & {
       fail_cloudrx_send: { Args: { _id: string; _reason: string }; Returns: undefined };
       refresh_cloudrx_order: { Args: { _id: string; _status: string; _tracking: string; _dispatched: string | null; _cancel_reason: string }; Returns: undefined };
       cancel_cloudrx_order: { Args: { _id: string; _reason: string; _by: string }; Returns: undefined };
+      list_team_members: { Args: Record<PropertyKey, never>; Returns: { profile_id: string; full_name: string; email: string; roles: string[]; suspended: boolean }[] };
+      set_team_member_suspended: { Args: { _user: string; _suspended: boolean }; Returns: undefined };
       contact_unread_count: { Args: Record<PropertyKey, never>; Returns: number };
       mark_contact_messages_read: { Args: { _contact: string }; Returns: undefined };
+      claim_ghl_import_run: { Args: { _gap_seconds: number }; Returns: boolean };
+      ghl_import_progress_for_admin: { Args: Record<PropertyKey, never>; Returns: { cursor_ms: number | null; finished_at: string | null }[] };
       ghl_import_state: { Args: Record<PropertyKey, never>; Returns: { cursor_ms: number | null; finished_at: string | null }[] };
       save_ghl_import: { Args: { _cursor_ms: number | null; _finished: boolean }; Returns: undefined };
       settle_cloudrx_send: { Args: { _id: string; _order: number | null; _by: string }; Returns: undefined };

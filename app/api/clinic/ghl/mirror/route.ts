@@ -19,9 +19,9 @@ export async function POST(request: NextRequest) {
   if (!("id" in user)) return user;
   if (!isGhlConfigured() || !(await allowAuthAttempt("ghl-inbox", user.email))) return json({ added: 0 });
   try {
-    const added = await mirrorRecent({ budgetMs: 25_000 });
+    const added = await mirrorRecent({ budgetMs: 20_000 });
     // Then the full history carries on by itself, a little each time, until it is all here.
-    return json({ added: added + (await continueImport(20_000)) });
+    return json({ added: added + (await continueImport(25_000)) });
   } catch {
     return json({ added: 0 });
   }

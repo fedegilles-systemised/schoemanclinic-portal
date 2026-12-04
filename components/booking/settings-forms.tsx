@@ -69,8 +69,8 @@ export function TypeOnlineButton({ id, online, name }: { id: string; online: boo
     <form action={action}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="online" value={online ? "false" : "true"} />
-      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`${online ? "Take off the public booking page" : "Offer on the public booking page"}: ${name}`}>
-        {online ? "Take off the public booking page" : "Offer on the public booking page"}
+      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label={`${online ? "Hide from public booking" : "Show on public booking"}: ${name}`}>
+        {online ? "Hide from public booking" : "Show on public booking"}
       </Button>
       {state.error ? <FormMessage state={state} /> : null}
     </form>

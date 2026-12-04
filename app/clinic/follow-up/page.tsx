@@ -35,7 +35,8 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         eyebrow="Follow-up"
-        title={outstanding ? "Still to do " : `${dayHeading(date)} `}
+        title={outstanding ? "Still to " : `${dayHeading(date)} `}
+        accent={outstanding ? "do" : undefined}
         description={outstanding ? "Appointments in the last two weeks with a step not yet done. Changes save as you go." : "What is left to do after each appointment. Changes save as you go."}
       >
         <Button asChild size="sm" variant="outline">

@@ -11,7 +11,7 @@ create table private.ghl_import_progress (
   updated_at timestamptz not null default now()
 );
 revoke all on table private.ghl_import_progress from public, anon, authenticated, service_role;
-insert into private.ghl_import_progress (id) values (true) on conflict do nothing;
+insert into private.ghl_import_progress (id, updated_at) values (true, '-infinity') on conflict do nothing;
 
 create function private.ghl_import_state()
 returns table (cursor_ms bigint, finished_at timestamptz)
@@ -31,6 +31,43 @@ as $$
   set cursor_ms = _cursor_ms, finished_at = case when _finished then now() else null end, updated_at = now()
   where id;
 $$;
+
+-- One import step at a time for the whole clinic, as for the regular check: true, and the time noted,
+-- if the last step started more than _gap_seconds ago.
+create function private.claim_ghl_import_run(_gap_seconds integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer;
+begin
+  update private.ghl_import_progress set updated_at = now()
+  where id and finished_at is null and updated_at < now() - make_interval(secs => greatest(_gap_seconds, 30));
+  get diagnostics n = row_count;
+  return n > 0;
+end;
+$$;
+create function public.claim_ghl_import_run(_gap_seconds integer)
+returns boolean language sql security invoker set search_path = ''
+as $$ select private.claim_ghl_import_run(_gap_seconds); $$;
+
+-- For admins, through their own session: how far the import has come.
+create function private.ghl_import_progress_for_admin()
+returns table (cursor_ms bigint, finished_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select p.cursor_ms, p.finished_at from private.ghl_import_progress p where p.id and (select private.has_role('admin')); $$;
+create function public.ghl_import_progress_for_admin()
+returns table (cursor_ms bigint, finished_at timestamptz) language sql stable security invoker set search_path = ''
+as $$ select * from private.ghl_import_progress_for_admin(); $$;
+revoke all on function private.ghl_import_progress_for_admin(), public.ghl_import_progress_for_admin(), private.claim_ghl_import_run(integer), public.claim_ghl_import_run(integer)
+  from public, anon, authenticated;
+grant execute on function private.ghl_import_progress_for_admin(), public.ghl_import_progress_for_admin() to authenticated;
+grant execute on function private.claim_ghl_import_run(integer), public.claim_ghl_import_run(integer) to service_role;
 
 create function public.ghl_import_state()
 returns table (cursor_ms bigint, finished_at timestamptz) language sql stable security invoker set search_path = ''
@@ -71,7 +108,7 @@ begin
   if not ((select private.has_role('pa')) or (select private.has_role('admin'))) or (select auth.uid()) is null then
     raise exception 'Only PAs and admins open contacts.' using errcode = '42501';
   end if;
-  if _contact is null or char_length(_contact) not between 1 and 100 then
+  if _contact is null or _contact !~ '^[A-Za-z0-9_-]{1,100}$' then
     raise exception 'That is not a contact.' using errcode = '22023';
   end if;
   insert into public.contact_message_reads (user_id, ghl_contact_id, read_at)
@@ -108,3 +145,93 @@ returns integer language sql stable security invoker set search_path = ''
 as $$ select private.contact_unread_count(); $$;
 revoke all on function private.contact_unread_count(), public.contact_unread_count() from public, anon, authenticated;
 grant execute on function private.contact_unread_count(), public.contact_unread_count() to authenticated;
+
+-- A team member leaves (flow 13): an admin switches their account off, or back on, from Team and
+-- settings. Nothing is deleted; their records stay, signed in their name. Switching off withdraws
+-- their Google access too (the existing leaver trigger). An admin cannot switch themselves off.
+create function private.list_team_members()
+returns table (profile_id uuid, full_name text, email text, roles text[], suspended boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.id, p.full_name, p.email,
+    array(select r.role::text from public.user_roles r where r.user_id = p.id and r.role <> 'patient' order by r.role::text),
+    p.status = 'suspended'
+  from public.profiles p
+  where (select private.has_role('admin'))
+    and exists (select 1 from public.user_roles r where r.user_id = p.id and r.role <> 'patient')
+  order by p.status = 'suspended', p.full_name;
+$$;
+create function public.list_team_members()
+returns table (profile_id uuid, full_name text, email text, roles text[], suspended boolean)
+language sql stable security invoker set search_path = ''
+as $$ select * from private.list_team_members(); $$;
+
+create function private.set_team_member_suspended(_user uuid, _suspended boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select private.has_role('admin')) or (select auth.uid()) is null then
+    raise exception 'Only admins switch team accounts on or off.' using errcode = '42501';
+  end if;
+  if _user = (select auth.uid()) then
+    raise exception 'You cannot switch off your own account.' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.user_roles r where r.user_id = _user and r.role <> 'patient') then
+    raise exception 'That is not a member of the team.' using errcode = '22023';
+  end if;
+  update public.profiles set status = case when _suspended then 'suspended' else 'active' end::public.account_status
+  where id = _user and status <> 'invited';
+end;
+$$;
+create function public.set_team_member_suspended(_user uuid, _suspended boolean)
+returns void language sql security invoker set search_path = ''
+as $$ select private.set_team_member_suspended(_user, _suspended); $$;
+
+revoke all on function private.list_team_members(), public.list_team_members(), private.set_team_member_suspended(uuid, boolean), public.set_team_member_suspended(uuid, boolean)
+  from public, anon, authenticated;
+grant execute on function private.list_team_members(), public.list_team_members(), private.set_team_member_suspended(uuid, boolean), public.set_team_member_suspended(uuid, boolean)
+  to authenticated;
+
+-- Patients' unread counts, like contacts', cover the last 30 days only.
+create or replace function private.patient_message_inbox()
+returns table (
+  patient_id uuid,
+  patient_name text,
+  clinic_ref text,
+  last_at timestamptz,
+  last_channel text,
+  last_direction text,
+  preview text,
+  unread integer
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with latest as (
+    select distinct on (m.patient_id) m.patient_id, m.sent_at, m.channel, m.direction,
+      coalesce(nullif(left(regexp_replace(m.body, '\s+', ' ', 'g'), 140), ''), m.subject, case when m.channel = 'call' then 'Phone call' end, '') as preview
+    from public.patient_messages m
+    where m.patient_id is not null
+    order by m.patient_id, m.sent_at desc
+  )
+  select l.patient_id, p.first_name || ' ' || p.last_name, p.clinic_ref, l.sent_at, l.channel, l.direction, l.preview,
+    (select count(*)::integer from public.patient_messages x
+      where x.patient_id = l.patient_id and x.direction = 'inbound' and x.channel <> 'call'
+        -- Only the last 30 days: the imported years of history are not unread for everyone.
+        and x.sent_at > now() - interval '30 days'
+        and x.sent_at > coalesce((select r.read_at from public.patient_message_reads r
+                                  where r.patient_id = l.patient_id and r.user_id = (select auth.uid())), '-infinity'::timestamptz))
+  from latest l
+  join public.patient_profiles p on p.id = l.patient_id
+  where private.in_scope(l.patient_id)
+  order by l.sent_at desc
+  limit 300;
+$$;
