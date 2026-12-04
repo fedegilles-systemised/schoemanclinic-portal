@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 
 import { FormMessage } from "@/components/profile/form-message";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { shareLetter, type ShareLetterState } from "@/lib/letters/share-actions";
+import { sendLetterToGp, shareLetter, type ShareLetterState } from "@/lib/letters/share-actions";
 
 const initial: ShareLetterState = {};
 
@@ -25,6 +25,23 @@ export function ShareLetterForm({ patientId, letterId, unreleased }: { patientId
       <div>
         <ConfirmButton loading={pending} confirmTitle="Share this letter with the patient?" confirmText="They can read it in their portal and are told it is there. Check it is the right letter for them." confirmLabel="Share">
           Share with the patient
+        </ConfirmButton>
+      </div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+/** Emails the signed letter to the patient's GP, once, with the patient's agreement. */
+export function SendToGpForm({ patientId, letterId, gp }: { patientId: string; letterId: string; gp: string }) {
+  const [state, action, pending] = useActionState(sendLetterToGp, initial);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="patientId" value={patientId} />
+      <input type="hidden" name="letterId" value={letterId} />
+      <div>
+        <ConfirmButton variant="outline" loading={pending} confirmTitle="Send this letter to the GP?" confirmText={`It goes as a PDF to ${gp}. The patient agreed to letters going to their GP.`} confirmLabel="Send">
+          Send to the GP
         </ConfirmButton>
       </div>
       <FormMessage state={state} />

@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { PatientConversation } from "@/components/patient-messages/conversation";
 import { LinkSender } from "@/components/patient-messages/link-sender";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getContactMessages } from "@/lib/data/patient-messages";
 import { isGhlConfigured } from "@/lib/env";
@@ -65,9 +66,16 @@ export default async function ContactConversationPage({ params }: { params: Prom
             <form action={dismissUnmatchedSender}>
               <input type="hidden" name="contact" value={contactId} />
               <input type="hidden" name="back" value="inbox" />
-              <Button type="submit" size="sm" variant="ghost">
+              <ConfirmButton
+                size="sm"
+                variant="ghost"
+                confirmTitle="Dismiss this contact?"
+                confirmText="Their conversation leaves the inbox, and new messages from them stay out of it. You can restore them from Dismissed contacts."
+                confirmLabel="Dismiss"
+                confirmVariant="destructive"
+              >
                 Dismiss
-              </Button>
+              </ConfirmButton>
             </form>
           )}
         </div>

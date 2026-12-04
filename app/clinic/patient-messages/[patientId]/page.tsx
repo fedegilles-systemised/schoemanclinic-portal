@@ -58,7 +58,7 @@ export default async function PatientConversationPage({ params }: { params: Prom
         </div>
       </header>
       {!isGhlConfigured() ? <p className="type-small text-content-muted">GoHighLevel is not connected yet, so messages cannot be fetched or sent from here.</p> : null}
-      <PatientConversation target={{ kind: "patient", id: patient.id }} initialMessages={messages} canSend={canSend} hasEmail={Boolean(patient.email)} hasPhone={Boolean(patient.phone)} mayWhatsApp={mayWhatsApp} />
+      <PatientConversation target={{ kind: "patient", id: patient.id }} initialMessages={messages} canSend={canSend} hasEmail={Boolean(patient.email)} hasPhone={Boolean(patient.phone)} mayWhatsApp={mayWhatsApp} canAddToNotes={user.roles.some((r) => r === "doctor" || r === "nurse" || r === "health_coach")} />
     </div>
   );
 }

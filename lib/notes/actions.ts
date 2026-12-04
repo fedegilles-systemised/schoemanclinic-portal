@@ -134,3 +134,48 @@ export async function archiveDraft(_state: NoteFormState, formData: FormData): P
   revalidatePath(`/clinic/patients/${patientId.data}`);
   return { saved: "Draft discarded." };
 }
+
+const CHANNEL_WORDS: Record<string, string> = {
+  email: "email",
+  whatsapp: "WhatsApp",
+  facebook: "Facebook message",
+  instagram: "Instagram message",
+  google: "Google message",
+  live_chat: "website chat",
+};
+
+/**
+ * A patient's message, filed as a draft note on their record (a clinical enquiry). The author checks
+ * and signs it like any other note. Calls and the clinic's own messages are not filed.
+ */
+export async function addMessageToNotes(patientId: string, messageId: string): Promise<{ error?: string; saved?: string }> {
+  const { staffId } = await requireWriter();
+  const ids = z.object({ patientId: z.uuid(), messageId: z.uuid() }).safeParse({ patientId, messageId });
+  if (!ids.success) return { error: GENERIC_FAILURE };
+  const supabase = await createClient();
+  // Read through the person's session: only a message on a record they can open.
+  const { data: message } = await supabase
+    .from("patient_messages")
+    .select("channel, direction, subject, body, sent_at")
+    .eq("id", ids.data.messageId)
+    .eq("patient_id", ids.data.patientId)
+    .maybeSingle();
+  if (!message || message.direction !== "inbound" || message.channel === "call" || !message.body.trim()) {
+    return { error: "Only a written message from the patient can be added to their notes." };
+  }
+  const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" }).format(new Date(message.sent_at));
+  const kind = CHANNEL_WORDS[message.channel] ?? "message";
+  const body = [`The patient wrote by ${kind} on ${when}:`, "", message.subject ? `Subject: ${message.subject}` : null, message.body.trim()]
+    .filter((line): line is string => line !== null)
+    .join("\n")
+    .slice(0, 50000);
+  const { error } = await supabase.from("clinical_notes").insert({
+    patient_id: ids.data.patientId,
+    author_id: staffId,
+    title: `Message from the patient, ${when}`.slice(0, 200),
+    body,
+  });
+  if (error) return { error: friendly(error) };
+  revalidatePath(`/clinic/patients/${ids.data.patientId}`);
+  return { saved: "Added to their notes as a draft. Sign it there when you have checked it." };
+}

@@ -196,7 +196,7 @@ function StepRow({ appointment, step, onChange }: { appointment: FollowUpAppoint
 
   const letterHref = appointment.letter
     ? `/clinic/patients/${appointment.patientId}/letters/${appointment.letter.id}`
-    : `/clinic/patients/${appointment.patientId}/letters`;
+    : `/clinic/patients/${appointment.patientId}/letters?appointment=${appointment.id}`;
 
   return (
     <div className="grid gap-2 border border-surface-border px-3 py-3 sm:grid-cols-[12rem_10rem_minmax(0,1fr)] sm:items-center">

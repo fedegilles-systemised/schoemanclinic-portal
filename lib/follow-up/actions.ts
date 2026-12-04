@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { trackerClient } from "@/lib/data/follow-up";
+import { pendingClient as trackerClient } from "@/lib/supabase/pending";
 import { FOLLOW_UP_KINDS, FOLLOW_UP_STATUSES, NOTE_MAX } from "@/lib/follow-up/steps";
 
 const stepSchema = z.object({

@@ -2,6 +2,7 @@ import "server-only";
 
 import { formatDate, formatRange } from "@/lib/format";
 import { readContent, type LetterContent } from "@/lib/letters/sections";
+import { pendingClient } from "@/lib/supabase/pending";
 import { createClient } from "@/lib/supabase/server";
 
 export type LetterRow = {
@@ -236,5 +237,46 @@ export async function getDraftingInput(patientId: string, letterId: string): Pro
       city: p.city,
       postcode: p.postcode,
     },
+  };
+}
+
+/** The supplements a patient is taking now, one per line, for a new letter: name, dose and how to take it. */
+export async function getSupplementLines(patientId: string): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("medications")
+    .select("name, dose, instructions")
+    .eq("patient_id", patientId)
+    .eq("kind", "supplement")
+    .eq("status", "active")
+    .is("archived_at", null)
+    .order("name");
+  if (error || !data) return "";
+  return data
+    .map((m) => `- ${[m.name, m.dose].filter(Boolean).join(", ")}${m.instructions ? `: ${m.instructions}` : ""}`)
+    .join("\n")
+    .slice(0, 20000);
+}
+
+export type GpSending = { at: string; to: string; email: string; outcome: "sent" | "failed" | "sending" };
+
+/** Where a letter may go to the GP (null if it may not) and every time it was sent there. */
+export async function getGpSending(patientId: string, letterId: string): Promise<{ gp: string | null; gpEmail: string | null; sendings: GpSending[] }> {
+  const supabase = await pendingClient();
+  const [patient, deliveries] = await Promise.all([
+    supabase.from("patient_profiles").select("gp_practice, gp_email, gp_letters_consent").eq("id", patientId).maybeSingle(),
+    supabase.from("letter_deliveries").select("recipient_name, recipient_email, created_at, sent_at, failed_at").eq("letter_id", letterId).order("created_at", { ascending: false }),
+  ]);
+  const p = patient.data;
+  return {
+    gp: p?.gp_letters_consent && p.gp_email ? [p.gp_practice, p.gp_email].filter(Boolean).join(", ") : null,
+    gpEmail: p?.gp_letters_consent ? p.gp_email : null,
+    sendings: (deliveries.data ?? []).map((d) => ({
+      at: d.sent_at ?? d.failed_at ?? d.created_at,
+      to: [d.recipient_name, d.recipient_email].filter(Boolean).join(", "),
+      email: d.recipient_email,
+      // A sending that never finished counts as failed after five minutes, as the database does.
+      outcome: d.sent_at ? "sent" : d.failed_at || Date.parse(d.created_at) < Date.now() - 5 * 60_000 ? "failed" : "sending",
+    })),
   };
 }
