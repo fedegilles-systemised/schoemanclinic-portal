@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Circle, CircleDashed, FileText, Minus, Search } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -95,26 +97,15 @@ export function FollowUpList({
         </div>
         <div role="group" aria-label="Show" className="flex gap-1">
           {(["all", "outstanding", "complete"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={show === s}
-              onClick={() => setShow(s)}
-              className={cn(
-                "type-button-label h-control-sm border px-3",
-                show === s ? "border-primary bg-primary text-primary-content" : "border-surface-border text-content hover:border-secondary-border",
-              )}
-            >
+            <Button key={s} type="button" size="sm" variant={show === s ? "primary" : "outline"} aria-pressed={show === s} onClick={() => setShow(s)}>
               {s === "all" ? "All" : s === "outstanding" ? "Outstanding" : "Complete"}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <p className="type-body border border-surface-border bg-surface-raised px-4 py-8 text-center text-content-muted">
-          {scoped.length === 0 ? (mine ? "None of your patients were seen this day." : "No appointments this day.") : "Nothing matches."}
-        </p>
+        <EmptyState>{scoped.length === 0 ? (mine ? "None of your patients were seen this day." : "No appointments this day.") : "Nothing matches."}</EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
           {visible.map((a) => {
@@ -137,7 +128,8 @@ export function FollowUpList({
                       {[a.type, a.clinicianId ? clinicianNames[a.clinicianId] : null].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  <span className="flex items-center gap-1" aria-label={a.steps.map((s) => `${FOLLOW_UP_LABELS[s.kind]}: ${STATUS_LABELS[s.status]}`).join(", ")}>
+                  <span className="sr-only">{`${a.steps.filter((s) => isFinished(s.status)).length} of ${a.steps.length} steps finished.`}</span>
+                  <span className="flex items-center gap-1" aria-hidden>
                     {a.steps.map((s) => {
                       const Icon = STATUS_ICON[s.status];
                       return (

@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listClinicLetters } from "@/lib/data/letters";
 import { getMyStaffId } from "@/lib/data/patient-record";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Letters · Clinic Hub" };
 
@@ -27,8 +27,7 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
   const mine = isDoctor && query.mine !== "0";
 
   const myStaffId = await getMyStaffId(user.id);
-  const all = await listClinicLetters(myStaffId);
-  const letters = all.filter((l) => (show === "all" || (show === "drafts" ? l.status === "draft" : l.status === "signed")) && (!mine || l.mine));
+  const letters = await listClinicLetters(myStaffId, { status: show === "all" ? null : show === "drafts" ? "draft" : "signed", onlyMine: mine });
   const href = (changes: Partial<{ show: Show; mine: string }>) => {
     const params = new URLSearchParams({ show, ...(isDoctor ? { mine: mine ? "1" : "0" } : {}), ...changes });
     return `/clinic/letters?${params.toString()}`;
@@ -41,14 +40,11 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <nav aria-label="Show" className="flex gap-1">
           {(["drafts", "signed", "all"] as const).map((s) => (
-            <Link
-              key={s}
-              href={href({ show: s })}
-              aria-current={s === show ? "page" : undefined}
-              className={cn("type-button-label border px-3 py-2 no-underline", s === show ? "border-primary bg-primary text-primary-content" : "border-surface-border text-content hover:border-secondary-border")}
-            >
-              {s === "drafts" ? "Drafts" : s === "signed" ? "Signed" : "All"}
-            </Link>
+            <Button key={s} asChild size="sm" variant={s === show ? "primary" : "outline"}>
+              <Link href={href({ show: s })} aria-current={s === show ? "page" : undefined}>
+                {s === "drafts" ? "Drafts" : s === "signed" ? "Signed" : "All"}
+              </Link>
+            </Button>
           ))}
         </nav>
         {isDoctor ? (
@@ -59,7 +55,7 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
       </div>
 
       {letters.length === 0 ? (
-        <EmptyState>{show === "drafts" ? "No drafts waiting." : "No letters yet."}</EmptyState>
+        <EmptyState>{show === "drafts" ? "No drafts waiting." : show === "signed" ? "No signed letters to show." : "No letters to show."}</EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-surface-border border border-surface-border bg-surface-raised">
           {letters.map((letter) => (
@@ -78,7 +74,7 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
                   <span className="type-small text-content-muted">{letter.authorName}</span>
                   {letter.status === "signed" ? (
                     <Badge variant="neutral">
-                      <Lock className="size-3" aria-hidden /> Signed
+                      <Lock className="size-3" aria-hidden /> Signed, final
                     </Badge>
                   ) : (
                     <Badge variant="outline">Draft</Badge>

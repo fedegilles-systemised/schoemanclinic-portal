@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBloodResultLines, getLetter, getLetterDefaults } from "@/lib/data/letters";
+import { getBloodResultLines, getDraftingInput, getLetter, getLetterDefaults } from "@/lib/data/letters";
+import { allowAuthAttempt } from "@/lib/auth/throttle";
+import { trackerClient } from "@/lib/data/follow-up";
+import { redactNote } from "@/lib/letters/redact";
 import { getMyStaffId } from "@/lib/data/patient-record";
 import { todayInLondon } from "@/lib/calendar/time";
 import { isLetterDraftingOn } from "@/lib/env";
-import { draftLetter, type DraftedSections } from "@/lib/letters/ai-draft";
-import { CONTENT_KEYS, readContent, SECTION_MAX, type LetterContent } from "@/lib/letters/sections";
+import { DRAFT_MODEL, draftLetter, type DraftedSections } from "@/lib/letters/ai-draft";
+import { CONTENT_KEYS, DEFAULT_OPENING, readContent, SECTION_MAX, type LetterContent } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
 export type LetterFormState = { error?: string; saved?: string };
@@ -22,7 +25,7 @@ async function requireDoctor() {
   if (!user || user.isSuspended || !user.roles.includes("doctor")) redirect("/clinic");
   const staffId = await getMyStaffId(user.id);
   if (!staffId) redirect("/clinic");
-  return { staffId, fullName: user.fullName };
+  return { staffId, fullName: user.fullName, email: user.email };
 }
 
 /** The database's own messages for a refused change are written for people. Others are not shown. */
@@ -72,7 +75,7 @@ export async function createLetter(_state: LetterFormState, formData: FormData):
   }
   const content = readContent({
     greeting: `Dear ${defaults.firstName},`,
-    summary: "Thank you for your recent consultation. This letter summarises what we discussed and the plan we agreed.",
+    summary: DEFAULT_OPENING,
     blood_results: bloods,
     qualifications: defaults.qualifications,
   });
@@ -155,21 +158,25 @@ export async function archiveLetter(_state: LetterFormState, formData: FormData)
  * screen. Nothing is saved here: the doctor saves or signs what they accept.
  */
 export async function draftLetterFromNote(patientId: string, letterId: string): Promise<{ sections?: DraftedSections; error?: string }> {
-  const { staffId, fullName } = await requireDoctor();
+  const { staffId, fullName, email } = await requireDoctor();
   if (!isLetterDraftingOn()) return { error: "Letter drafts are not switched on." };
   const parsed = ids.safeParse({ patientId, letterId });
   if (!parsed.success) return { error: GENERIC_FAILURE };
   // Read through the doctor's own session: only a letter they can open, and only their own draft.
   const letter = await getLetter(parsed.data.patientId, parsed.data.letterId);
   if (!letter || letter.status !== "draft" || letter.authorId !== staffId) return { error: "Only the author can draft into their own letter." };
-  if (!letter.note?.body.trim()) return { error: "This letter was not started from a note, so there is nothing to draft from." };
-  const defaults = await getLetterDefaults(parsed.data.patientId, staffId);
-  if (!defaults.firstName) return { error: GENERIC_FAILURE };
+  const input = await getDraftingInput(parsed.data.patientId, parsed.data.letterId);
+  if (!input?.note.body.trim()) return { error: "This letter was not started from a note that is still on the record, so there is nothing to draft from." };
+  if (!(await allowAuthAttempt("letter-draft", email))) return { error: "Too many drafts in the last hour. Please try again later." };
+  // Logged before anything is sent: which patient's note goes to Anthropic, by whom. Never the text.
+  const supabase = await trackerClient();
+  const logged = await supabase.rpc("log_letter_draft", { _letter: parsed.data.letterId, _model: DRAFT_MODEL });
+  if (logged.error) return { error: "Only the author can draft into their own letter." };
   return draftLetter({
-    firstName: defaults.firstName,
+    firstName: input.patient.firstName,
     doctorName: fullName,
-    noteTitle: letter.note.title,
-    noteBody: letter.note.body,
+    noteTitle: redactNote(input.note.title, input.patient),
+    noteBody: redactNote(input.note.body, input.patient),
     bloodResults: letter.content.blood_results,
   });
 }

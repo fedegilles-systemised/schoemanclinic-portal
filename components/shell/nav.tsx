@@ -66,7 +66,6 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       eyebrow: "My health",
       items: [
         { label: "My results", icon: Activity, href: "/portal/results" },
-        { label: "Letters", icon: FileText, href: "/clinic/letters" },
         { label: "Lab orders", icon: FlaskConical, href: "/portal/bloods" },
         { label: "Upload results", icon: Upload },
         { label: "Wearables", icon: Watch, href: "/portal/wearables" },

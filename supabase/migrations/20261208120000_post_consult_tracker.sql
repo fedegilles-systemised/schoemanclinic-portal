@@ -48,7 +48,10 @@ declare
   staff uuid := private.my_staff_id();
   patient uuid;
 begin
-  select a.patient_id into patient from public.appointments a where a.id = _appointment;
+  -- Only a live appointment of a current patient: not a cancelled one, not an archived record.
+  select a.patient_id into patient from public.appointments a
+  join public.patient_profiles p on p.id = a.patient_id and p.archived_at is null
+  where a.id = _appointment and a.status <> 'cancelled';
   if staff is null or patient is null or not private.in_scope(patient) then
     raise exception 'You cannot change this appointment.' using errcode = '42501';
   end if;
@@ -71,3 +74,33 @@ revoke all on function private.set_appointment_action(uuid, text, text, text), p
   from public, anon, authenticated;
 grant execute on function private.set_appointment_action(uuid, text, text, text), public.set_appointment_action(uuid, text, text, text)
   to authenticated;
+
+-- A letter drafted by Claude: which patient's note left Clinic Hub for Anthropic, from whose letter,
+-- by whom and when. The note's text is never logged. Only the author of a draft letter written from
+-- a note can log it, so the log cannot be filled with made-up entries.
+create function private.log_letter_draft(_letter uuid, _model text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  actor uuid := (select auth.uid());
+  l public.letters;
+begin
+  select * into l from public.letters where id = _letter;
+  if actor is null or not found or l.note_id is null or l.status <> 'draft' or l.archived_at is not null
+    or l.author_id <> private.my_staff_id() or not private.has_role('doctor') or not private.in_scope(l.patient_id) then
+    raise exception 'You cannot draft this letter.' using errcode = '42501';
+  end if;
+  insert into public.audit_log (actor_id, actor_role, action, entity, entity_id, metadata)
+  values (actor, 'doctor', 'sent_to_drafting', 'letters', l.id,
+    jsonb_build_object('patient_id', l.patient_id, 'note_id', l.note_id, 'service', 'anthropic', 'model', left(coalesce(_model, ''), 60)));
+end;
+$$;
+create function public.log_letter_draft(_letter uuid, _model text)
+returns void language sql security invoker set search_path = ''
+as $$ select private.log_letter_draft(_letter, _model); $$;
+
+revoke all on function private.log_letter_draft(uuid, text), public.log_letter_draft(uuid, text) from public, anon, authenticated;
+grant execute on function private.log_letter_draft(uuid, text), public.log_letter_draft(uuid, text) to authenticated;

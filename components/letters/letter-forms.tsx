@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { archiveLetter, createLetter, draftLetterFromNote, signLetter, updateLetter, type LetterFormState } from "@/lib/letters/actions";
-import { SECTION_MAX, SECTIONS, type LetterContent } from "@/lib/letters/sections";
+import { DEFAULT_OPENING, SECTION_MAX, SECTIONS, type LetterContent } from "@/lib/letters/sections";
 
 const initial: LetterFormState = {};
 
@@ -96,7 +96,7 @@ export function LetterEditor({
   const [drafting, startDrafting] = useTransition();
   const [draftMessage, setDraftMessage] = useState<LetterFormState>({});
   const draft = () => {
-    const written = SECTIONS.some((s) => s.key !== "summary" && s.key !== "blood_results" && (fields[s.key] ?? "").trim() !== "");
+    const written = SECTIONS.some((s) => s.key !== "blood_results" && (fields[s.key] ?? "").trim() !== "" && !(s.key === "summary" && fields[s.key]?.trim() === DEFAULT_OPENING));
     if (written && !window.confirm("Replace what is written in the letter with a new draft? Blood results are kept.")) return;
     setDraftMessage({});
     startDrafting(async () => {
@@ -107,7 +107,7 @@ export function LetterEditor({
       }
       const sections = result.sections;
       setFields((current) => ({ ...current, ...sections }));
-      setDraftMessage({ saved: "Drafted from the note. Read every part and correct it before you save or sign: nothing is saved yet." });
+      setDraftMessage({ saved: "Drafted from the note into the parts below. Read and correct every part, then save or sign." });
     });
   };
   return (

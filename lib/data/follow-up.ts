@@ -32,6 +32,7 @@ type TrackerDatabase = Omit<Database, "public"> & {
     };
     Functions: Pub["Functions"] & {
       set_appointment_action: { Args: { _appointment: string; _kind: string; _status: string; _note: string }; Returns: undefined };
+      log_letter_draft: { Args: { _letter: string; _model: string }; Returns: undefined };
     };
   };
 };
@@ -48,8 +49,7 @@ const isStatus = (value: string): value is FollowUpStatus => ["not_started", "in
 
 /**
  * One day's appointments with what is left to do after each. Steps nobody has touched yet read as
- * not started. For each patient, the newest letter written on or after the day is linked from the
- * letter step. Appointments for records the person may not open are left out.
+ * not started. For each patient, the newest letter started that day is linked from the letter step. Appointments for records the person may not open are left out.
  */
 export async function getFollowUpDay(day: string): Promise<FollowUpAppointment[]> {
   const entries = (await getDiary(londonInstant(day, "00:00"), londonInstant(addDays(day, 1), "00:00"))).filter(
@@ -71,6 +71,7 @@ export async function getFollowUpDay(day: string): Promise<FollowUpAppointment[]
       .in("patient_id", [...new Set(entries.map((e) => e.patientId))])
       .is("archived_at", null)
       .gte("created_at", londonInstant(day, "00:00"))
+      .lt("created_at", londonInstant(addDays(day, 1), "00:00"))
       .order("created_at", { ascending: false }),
   ]);
   if (actions.error || letters.error) throw new Error("Could not load the follow-up list.");
