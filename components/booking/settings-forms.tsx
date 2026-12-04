@@ -17,6 +17,7 @@ import {
   setTypeFee,
   setTypeNeedsBloods,
   setTypeOnline,
+  updateLocation,
   type SettingsFormState,
 } from "@/lib/booking/settings-actions";
 
@@ -212,6 +213,30 @@ export function RemoveHoursButton({ id, label }: { id: string; label: string }) 
         Remove
       </ConfirmButton>
       {state.error ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+/** One place: its name and the address patients are given. Admins only. */
+export function LocationForm({ id, name, address, virtual }: { id: string; name: string; address: string; virtual: boolean }) {
+  const [state, action, pending] = useActionState(updateLocation, initial);
+  return (
+    <form action={action} className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-end">
+      <input type="hidden" name="id" value={id} />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`location-name-${id}`}>Name</Label>
+        <Input id={`location-name-${id}`} name="name" defaultValue={name} maxLength={100} required />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`location-address-${id}`}>{virtual ? "Address (not needed for virtual)" : "Address"}</Label>
+        <Input id={`location-address-${id}`} name="address" defaultValue={address} maxLength={300} disabled={virtual} />
+      </div>
+      <Button type="submit" variant="outline" size="sm" loading={pending}>
+        Save
+      </Button>
+      <div className="sm:col-span-3">
+        <FormMessage state={state} />
+      </div>
     </form>
   );
 }

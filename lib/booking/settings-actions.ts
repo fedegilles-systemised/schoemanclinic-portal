@@ -153,3 +153,25 @@ export async function removeHours(_state: SettingsFormState, formData: FormData)
   revalidatePath("/clinic/booking");
   return { saved: "Hours removed." };
 }
+
+/** Admins name a place and set its address, which reminders give patients. The database checks it is an admin. */
+export async function updateLocation(_state: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  await requireStaff();
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      name: z.string().trim().min(1, "Give the place a name.").max(100, "Use 100 characters or fewer for the name."),
+      address: z.string().trim().max(300, "Use 300 characters or fewer for the address."),
+    })
+    .safeParse({ id: formData.get("id"), name: formData.get("name"), address: formData.get("address") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("locations")
+    .update({ name: parsed.data.name, address: parsed.data.address || null })
+    .eq("id", parsed.data.id)
+    .select("id");
+  if (error || !data?.length) return { error: "Only admins can change locations." };
+  revalidatePath("/clinic/booking");
+  return { saved: "Saved." };
+}
