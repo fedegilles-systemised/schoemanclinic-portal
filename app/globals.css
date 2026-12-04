@@ -37,6 +37,7 @@
   --content: oklch(19% 0.008 60);
   --content-muted: oklch(45% 0.012 60);
   --content-inverse: oklch(97.7% 0.006 80);
+  --content-inverse-muted: oklch(74% 0.012 75);
 
   /* Surface */
   --surface: oklch(97.7% 0.006 80);
@@ -44,6 +45,9 @@
   --surface-sunken: oklch(94% 0.006 75);
   --surface-selected: oklch(93% 0.008 75);
   --surface-inverse: oklch(14% 0.006 60);
+  /* The dark sidebar (Dr Schoeman's design, December 2026): a selected or hovered row, and its rules. */
+  --surface-inverse-raised: oklch(24% 0.008 60);
+  --surface-inverse-border: oklch(30% 0.008 60);
   --surface-border: oklch(88% 0.008 75);
   --surface-overlay: oklch(14% 0.006 60 / 0.38);
 
@@ -98,11 +102,14 @@
   --color-content: var(--content);
   --color-content-muted: var(--content-muted);
   --color-content-inverse: var(--content-inverse);
+  --color-content-inverse-muted: var(--content-inverse-muted);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-selected: var(--surface-selected);
   --color-surface-inverse: var(--surface-inverse);
+  --color-surface-inverse-raised: var(--surface-inverse-raised);
+  --color-surface-inverse-border: var(--surface-inverse-border);
   --color-surface-border: var(--surface-border);
   --color-surface-overlay: var(--surface-overlay);
 
@@ -128,7 +135,8 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --tracking-code: 0.1em;
 
-  --radius-pill: 2px;
+  /* Pills and counts are fully rounded (December 2026); cards, buttons and fields keep 4px. */
+  --radius-pill: 999px;
   --radius-card: 4px;
   --radius-round: 50%;
 
@@ -184,9 +192,11 @@
   letter-spacing: -0.01em;
 }
 @utility type-card-title {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 23px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 @utility type-body {
   font-size: 15px;
@@ -210,11 +220,12 @@
   font-variant-numeric: tabular-nums;
 }
 @utility type-big-number {
-  font-size: 32px;
-  line-height: 36px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 300;
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 @utility type-eyebrow {
   font-size: 11px;
@@ -248,6 +259,11 @@
   html,
   body {
     min-height: 100%;
+  }
+
+  /* Links read in the bronze secondary unless a component sets its own colour. */
+  a {
+    color: var(--secondary);
   }
 
   body {

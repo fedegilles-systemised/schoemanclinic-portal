@@ -10,6 +10,8 @@ const badgeVariants = cva(
     variants: {
       variant: {
         count: "bg-primary text-primary-content",
+        /** A count on the dark sidebar. */
+        accent: "bg-accent text-accent-content",
         neutral: "bg-surface-sunken text-content-muted",
         outline: "border border-surface-border text-content-muted",
       },
