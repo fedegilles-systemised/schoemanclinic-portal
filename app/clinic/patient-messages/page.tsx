@@ -18,9 +18,6 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Patient messages · The Schoeman Clinic" };
 
-// The import runs here, a few conversations a step, each step up to a minute.
-export const maxDuration = 60;
-
 /** Every patient's emails and WhatsApps with the clinic, newest conversation first. */
 export default async function PatientMessagesPage() {
   const user = await getCurrentUser();
