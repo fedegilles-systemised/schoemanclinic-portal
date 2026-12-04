@@ -7,9 +7,6 @@ import { getClinicNavCounts } from "@/lib/data/clinic";
 import { getAvatarUrl } from "@/lib/data/profile";
 import { getLocations, getNotifications } from "@/lib/data/shell";
 
-// Keeping in step with GoHighLevel (GhlMirror) can take most of a minute on a first fetch.
-export const maxDuration = 60;
-
 const ROLE_LABELS = { doctor: "Doctor", pa: "PA", health_coach: "Longevity coach", nurse: "Nurse", admin: "Admin", patient: "Patient" } as const;
 
 export default async function ClinicLayout({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
   Activity,
   Briefcase,
@@ -134,7 +135,16 @@ function NavRows({
   collapsed?: boolean;
   foldable?: boolean;
 }) {
-  const pathname = usePathname();
+  const actualPath = usePathname();
+  // The item pressed shows as current at once, before its page has arrived.
+  const [pressed, setPressed] = React.useState<{ href: string; from: string } | null>(null);
+  // Cleared whenever the address changes, however it changed (the Back button, a link elsewhere).
+  const [seenPath, setSeenPath] = React.useState(actualPath);
+  if (seenPath !== actualPath) {
+    setSeenPath(actualPath);
+    setPressed(null);
+  }
+  const pathname = pressed ? pressed.href : actualPath;
   const { sections, setSection } = useSidebar();
   // An item with a role list is hidden from everyone else, and a group left empty goes with it.
   const groups = NAV[kind]
@@ -209,6 +219,11 @@ function NavRows({
                     key={item.label}
                     href={item.href}
                     aria-current={current ? "page" : undefined}
+                    onClick={(event) => {
+                      const target = (item.href as string).split("#")[0];
+                      // Only a press that leads to another page; one that stays here changes nothing.
+                      if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && target !== actualPath) setPressed({ href: target, from: actualPath });
+                    }}
                     className={cn(
                       shape,
                       "transition-colors duration-150 ease-out hover:bg-surface-inverse-raised hover:text-content-inverse",

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { PatientMessage } from "@/lib/data/patient-messages";
 import { formatLongDate, formatTime } from "@/lib/format";
-import { refreshPatientConversation, sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
+import { sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
 import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
 import { cn } from "@/lib/utils";
 
@@ -77,21 +77,31 @@ function PatientConversation({
     if (busy.current) return;
     busy.current = true;
     try {
-      const next = await refreshPatientConversation(patientId);
+      const response = await fetch(`/api/clinic/patient-messages/${patientId}`, { method: "POST", cache: "no-store" });
+      // Signed out or timed out: reload, so the person is sent to sign in rather than left looking at the page.
+      if (response.status === 401 || response.redirected) {
+        window.location.reload();
+        return;
+      }
+      const next = response.ok ? ((await response.json()) as { messages: PatientMessage[] | null }).messages : null;
       if (next) setFetched({ base: initialMessages, messages: next });
+    } catch {
+      // A dropped request is tried again on the next tick.
     } finally {
       busy.current = false;
     }
   }, [patientId, initialMessages]);
 
   React.useEffect(() => {
-    void refresh();
     const tick = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    // Once straight after opening, to pick up anything GoHighLevel has that the page did not.
+    const first = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, POLL_MS);
     document.addEventListener("visibilitychange", tick);
     return () => {
+      window.clearTimeout(first);
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
