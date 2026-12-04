@@ -6,7 +6,6 @@ import { Mail, MessageCircle, SendHorizontal } from "lucide-react";
 import { CHANNEL_ICONS } from "@/components/patient-messages/channel-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { PatientMessage } from "@/lib/data/patient-messages";
 import { formatLongDate, formatTime } from "@/lib/format";
@@ -147,58 +146,65 @@ function PatientConversation({
       </div>
 
       {canSend ? (
-        <form ref={formRef} action={action} className="flex flex-col gap-3 rounded-card border border-surface-border bg-surface-raised p-4">
+        <form ref={formRef} action={action} className="flex flex-col gap-2 rounded-card border border-surface-border bg-surface-raised p-3">
           <input type="hidden" name={target.kind === "patient" ? "patientId" : "contact"} value={target.id} />
           <input type="hidden" name="channel" value={channel} />
-          <div role="radiogroup" aria-label="Send as" className="flex gap-2">
-            {(
-              [
-                ["whatsapp", "WhatsApp", MessageCircle, hasPhone && mayWhatsApp],
-                ["email", "Email", Mail, hasEmail],
-              ] as const
-            ).map(([value, label, Icon, available]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={channel === value}
-                disabled={!available}
-                onClick={() => setChannel(value)}
-                className={cn(
-                  "type-button-label inline-flex items-center gap-2 rounded-control border px-3 py-2 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-45",
-                  channel === value ? "border-primary bg-primary text-primary-content" : "border-surface-border text-content hover:border-secondary-border",
-                )}
-              >
-                <Icon aria-hidden className="size-4" />
-                {label}
-              </button>
-            ))}
-          </div>
-          {!mayWhatsApp ? <p className="type-small text-content-muted">{target.kind === "patient" ? "This patient has not agreed to WhatsApp messages, so only email is offered." : "WhatsApp is offered only to contacts who have written in on WhatsApp, so only email is offered."}</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number for WhatsApp.</p> : null}
-          {channel === "email" ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pm-subject">Subject</Label>
-              <Input id="pm-subject" name="subject" required maxLength={200} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div role="radiogroup" aria-label="Send as" className="flex gap-1.5">
+              {(
+                [
+                  ["whatsapp", "WhatsApp", MessageCircle, hasPhone && mayWhatsApp],
+                  ["email", "Email", Mail, hasEmail],
+                ] as const
+              ).map(([value, label, Icon, available]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={channel === value}
+                  disabled={!available}
+                  onClick={() => setChannel(value)}
+                  className={cn(
+                    "type-button-label inline-flex h-control-sm items-center gap-1.5 rounded-control border px-2.5 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-45",
+                    channel === value ? "border-primary bg-primary text-primary-content" : "border-surface-border text-content hover:border-secondary-border",
+                  )}
+                >
+                  <Icon aria-hidden className="size-3.5" />
+                  {label}
+                </button>
+              ))}
             </div>
-          ) : null}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pm-body">Message</Label>
-            <Textarea id="pm-body" name="body" required rows={4} maxLength={channel === "email" ? 10000 : 1500} className="min-h-24" />
-            <p className="type-small text-content-muted">
-              Sent through GoHighLevel as the clinic{channel === "whatsapp" ? ", and delivered on WhatsApp" : ""}. Write it as you would in GoHighLevel: the patient sees exactly this.
-            </p>
+            {!mayWhatsApp ? (
+              <p className="type-small text-content-muted">
+                {target.kind === "patient" ? "No WhatsApp: this patient has not agreed to it." : "No WhatsApp: they have not written in on WhatsApp."}
+              </p>
+            ) : !hasPhone ? (
+              <p className="type-small text-content-muted">No WhatsApp: there is no mobile number.</p>
+            ) : (
+              <p className="type-small text-content-muted">Sent through GoHighLevel as the clinic; they see exactly what you write.</p>
+            )}
+          </div>
+          {channel === "email" ? <Input name="subject" aria-label="Subject" placeholder="Subject" required maxLength={200} /> : null}
+          <div className="flex items-end gap-2">
+            <Textarea
+              name="body"
+              aria-label="Message"
+              placeholder={channel === "email" ? "Write an email" : "Write a WhatsApp"}
+              required
+              rows={1}
+              maxLength={channel === "email" ? 10000 : 1500}
+              className="field-sizing-content max-h-48 min-h-control flex-1 resize-none"
+            />
+            <Button type="submit" disabled={pending}>
+              <SendHorizontal aria-hidden />
+              {pending ? "Sending" : "Send"}
+            </Button>
           </div>
           {state.error ? (
             <p role="alert" className="type-small text-status-danger">
               {state.error}
             </p>
           ) : null}
-          <div>
-            <Button type="submit" disabled={pending}>
-              <SendHorizontal aria-hidden />
-              {pending ? "Sending" : channel === "email" ? "Send email" : "Send WhatsApp"}
-            </Button>
-          </div>
         </form>
       ) : null}
     </div>
