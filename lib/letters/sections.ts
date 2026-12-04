@@ -33,3 +33,6 @@ export function readContent(value: unknown): LetterContent {
 export function writesAboutResults(content: LetterContent): boolean {
   return `${content.blood_results}${content.explanations}${content.test_results}`.trim() !== "";
 }
+
+/** The opening a new letter starts with, until the doctor writes their own. */
+export const DEFAULT_OPENING = "Thank you for your recent consultation. This letter summarises what we discussed and the plan we agreed.";

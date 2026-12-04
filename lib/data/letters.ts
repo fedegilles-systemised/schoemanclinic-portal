@@ -151,3 +151,90 @@ export async function hasUnreleasedReport(patientId: string): Promise<boolean> {
   if (error) throw new Error("Could not check the patient's results.");
   return (count ?? 0) > 0;
 }
+
+export type ClinicLetterRow = LetterRow & { patientId: string; patientName: string; clinicRef: string; mine: boolean };
+
+/**
+ * Letters across every record the person may open, newest change first: drafts to finish and signed
+ * letters to share. Read through the person's session, so the database decides which records count.
+ */
+export async function listClinicLetters(
+  myStaffId: string | null,
+  filter: { status: "draft" | "signed" | null; onlyMine: boolean },
+  limit = 300,
+): Promise<ClinicLetterRow[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("letters")
+    .select("id, title, letter_date, status, author_id, updated_at, patient_id, patient:patient_profiles(first_name, last_name, clinic_ref)")
+    .is("archived_at", null);
+  // Filtered in the database, so an older draft is never pushed out of the list by newer letters.
+  if (filter.status) query = query.eq("status", filter.status);
+  if (filter.onlyMine && myStaffId) query = query.eq("author_id", myStaffId);
+  const [letters, names] = await Promise.all([query.order("updated_at", { ascending: false }).limit(limit), staffNames()]);
+  if (letters.error) throw new Error("Could not load the letters.");
+  return letters.data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    letterDate: row.letter_date,
+    status: row.status,
+    authorName: names.get(row.author_id) ?? "A former team member",
+    updatedAt: row.updated_at,
+    patientId: row.patient_id,
+    patientName: row.patient ? `${row.patient.first_name} ${row.patient.last_name}` : "Patient",
+    clinicRef: row.patient?.clinic_ref ?? "",
+    mine: row.author_id === myStaffId,
+  }));
+}
+
+export type DraftingInput = {
+  note: { title: string; body: string };
+  patient: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    clinicRef: string;
+    email: string | null;
+    phone: string | null;
+    addressLine1: string | null;
+    addressLine2: string | null;
+    city: string | null;
+    postcode: string | null;
+  };
+};
+
+/**
+ * What a letter is drafted from: the note it was started from (only while that note is not archived)
+ * and the patient's own details, which are taken out of the note before it is sent.
+ */
+export async function getDraftingInput(patientId: string, letterId: string): Promise<DraftingInput | null> {
+  const supabase = await createClient();
+  const letter = await supabase.from("letters").select("note_id").eq("id", letterId).eq("patient_id", patientId).maybeSingle();
+  if (letter.error || !letter.data?.note_id) return null;
+  const [note, patient] = await Promise.all([
+    supabase.from("clinical_notes").select("title, body").eq("id", letter.data.note_id).eq("patient_id", patientId).is("archived_at", null).maybeSingle(),
+    supabase
+      .from("patient_profiles")
+      .select("first_name, last_name, date_of_birth, clinic_ref, contact_email, contact_phone, address_line1, address_line2, city, postcode")
+      .eq("id", patientId)
+      .is("archived_at", null)
+      .maybeSingle(),
+  ]);
+  if (note.error || patient.error || !note.data || !patient.data) return null;
+  const p = patient.data;
+  return {
+    note: note.data,
+    patient: {
+      firstName: p.first_name,
+      lastName: p.last_name,
+      dateOfBirth: p.date_of_birth,
+      clinicRef: p.clinic_ref,
+      email: p.contact_email,
+      phone: p.contact_phone,
+      addressLine1: p.address_line1,
+      addressLine2: p.address_line2,
+      city: p.city,
+      postcode: p.postcode,
+    },
+  };
+}

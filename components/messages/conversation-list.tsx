@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Hash, Lock, Plus, Search, Users } from "lucide-react";
@@ -37,8 +38,11 @@ function Row({ conversation, current }: { conversation: Conversation; current: b
 /** Channels and direct messages, beside the open conversation. */
 function ConversationList({ conversations }: { conversations: Conversation[] }) {
   const pathname = usePathname();
-  const channels = conversations.filter((c) => c.kind === "channel");
-  const direct = conversations.filter((c) => c.kind === "dm");
+  const [filter, setFilter] = React.useState("");
+  const needle = filter.trim().toLowerCase();
+  const shown = needle ? conversations.filter((c) => c.label.toLowerCase().includes(needle) || (c.topic ?? "").toLowerCase().includes(needle)) : conversations;
+  const channels = shown.filter((c) => c.kind === "channel");
+  const direct = shown.filter((c) => c.kind === "dm");
   const inConversation = /^\/clinic\/messages\/(?!new|direct|browse|search)[^/]+/.test(pathname);
 
   return (
@@ -48,10 +52,17 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
         <input
           type="search"
           name="q"
-          aria-label="Search messages"
-          placeholder="Search messages"
+          aria-label="Find a conversation, or press Enter to search messages"
+          placeholder="Find or search"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
           className="type-table h-control-sm w-full rounded-control border border-surface-border bg-surface-raised pr-3 pl-9 text-content placeholder:text-content-muted focus:border-secondary-border"
         />
+        {needle ? (
+          <p className="type-small px-3 pt-1.5 text-content-muted" aria-live="polite">
+            {shown.length === 0 ? "No conversation matches. " : ""}Press Enter to search messages.
+          </p>
+        ) : null}
       </form>
 
       <div className="flex flex-col gap-0.5">
@@ -64,9 +75,11 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
         {channels.map((c) => (
           <Row key={c.id} conversation={c} current={pathname === `/clinic/messages/${c.id}`} />
         ))}
-        <Link href="/clinic/messages/browse" prefetch={false} className="type-small px-3 py-1.5 text-secondary">
-          Browse channels
-        </Link>
+        {needle ? null : (
+          <Link href="/clinic/messages/browse" prefetch={false} className="type-small px-3 py-1.5 text-secondary">
+            Browse channels
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-col gap-0.5">
@@ -79,7 +92,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
         {direct.map((c) => (
           <Row key={c.id} conversation={c} current={pathname === `/clinic/messages/${c.id}`} />
         ))}
-        {direct.length === 0 ? (
+        {direct.length === 0 && !needle ? (
           <Link href="/clinic/messages/direct" prefetch={false} className="type-small px-3 py-1.5 text-secondary">
             Message a colleague
           </Link>

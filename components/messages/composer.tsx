@@ -38,6 +38,7 @@ function Composer({
   const textRef = React.useRef<HTMLTextAreaElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const lastSent = React.useRef<number | undefined>(undefined);
+  const hintId = React.useId();
 
   React.useEffect(() => {
     if (state.sentAt && state.sentAt !== lastSent.current) {
@@ -113,46 +114,8 @@ function Composer({
         </ul>
       ) : null}
 
-      <textarea
-        ref={textRef}
-        name="body"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={body}
-        maxLength={MAX_MESSAGE_LENGTH}
-        rows={2}
-        onChange={(e) => {
-          setBody(e.target.value);
-          updateQuery(e.target.value, e.target.selectionStart);
-        }}
-        onKeyDown={(e) => {
-          if (suggestions.length > 0) {
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-              e.preventDefault();
-              setHighlight((h) => (h + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
-              return;
-            }
-            if (e.key === "Enter" || e.key === "Tab") {
-              e.preventDefault();
-              const person = suggestions[highlight];
-              if (person) choose(person);
-              return;
-            }
-            if (e.key === "Escape") {
-              setQuery(null);
-              return;
-            }
-          }
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            if (!pending && !tooBig && (body.trim() || files.length > 0)) formRef.current?.requestSubmit();
-          }
-        }}
-        className="type-body block max-h-48 min-h-16 w-full resize-y bg-transparent px-3.5 pt-3 text-content placeholder:text-content-muted"
-      />
-
       {files.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5 px-3 pb-1">
+        <ul className="flex flex-wrap gap-1.5 px-3 pt-2">
           {files.map((file, index) => (
             <li key={`${file.name}-${index}`} className="type-small inline-flex items-center gap-1 rounded-pill bg-surface-sunken py-0.5 pr-1 pl-2.5 text-content">
               <span className="max-w-48 truncate">{file.name}</span>
@@ -164,31 +127,69 @@ function Composer({
         </ul>
       ) : null}
 
-      <div className="flex items-center justify-between gap-2 px-2 pb-2">
-        <div className="flex items-center gap-1">
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept="application/pdf,image/png,image/jpeg"
-            className="sr-only"
-            tabIndex={-1}
-            onChange={(e) => {
-              const chosen = Array.from(e.target.files ?? []);
-              setFiles((list) => [...list, ...chosen].slice(0, MAX_FILES_PER_MESSAGE));
-              e.target.value = "";
-            }}
-          />
-          <Button type="button" size="icon" variant="ghost" aria-label="Attach a PDF or image" className="size-control-sm" onClick={() => fileRef.current?.click()}>
-            <Paperclip aria-hidden />
-          </Button>
-          <span className="type-small hidden text-content-muted phone:inline">Enter to send, Shift and Enter for a new line</span>
-        </div>
-        <Button type="submit" size="sm" disabled={pending || tooBig || (!body.trim() && files.length === 0)}>
+      {/* One line that grows as you write: attach, the text, send. */}
+      <div className="flex items-end gap-1 p-1.5">
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          accept="application/pdf,image/png,image/jpeg"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => {
+            const chosen = Array.from(e.target.files ?? []);
+            setFiles((list) => [...list, ...chosen].slice(0, MAX_FILES_PER_MESSAGE));
+            e.target.value = "";
+          }}
+        />
+        <Button type="button" size="icon" variant="ghost" aria-label="Attach a PDF or image" className="size-control-sm shrink-0" onClick={() => fileRef.current?.click()}>
+          <Paperclip aria-hidden />
+        </Button>
+        <textarea
+          ref={textRef}
+          name="body"
+          aria-label={placeholder}
+          aria-describedby={hintId}
+          placeholder={placeholder}
+          value={body}
+          maxLength={MAX_MESSAGE_LENGTH}
+          rows={1}
+          onChange={(e) => {
+            setBody(e.target.value);
+            updateQuery(e.target.value, e.target.selectionStart);
+          }}
+          onKeyDown={(e) => {
+            if (suggestions.length > 0) {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setHighlight((h) => (h + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
+                return;
+              }
+              if (e.key === "Enter" || e.key === "Tab") {
+                e.preventDefault();
+                const person = suggestions[highlight];
+                if (person) choose(person);
+                return;
+              }
+              if (e.key === "Escape") {
+                setQuery(null);
+                return;
+              }
+            }
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              if (!pending && !tooBig && (body.trim() || files.length > 0)) formRef.current?.requestSubmit();
+            }
+          }}
+          className="type-body block field-sizing-content max-h-48 min-h-control-sm flex-1 resize-none bg-transparent px-1.5 py-1.5 text-content placeholder:text-content-muted"
+        />
+        <Button type="submit" size="icon" aria-label={pending ? "Sending" : "Send"} className="size-control-sm shrink-0" disabled={pending || tooBig || (!body.trim() && files.length === 0)}>
           <SendHorizontal aria-hidden />
-          {pending ? "Sending" : "Send"}
         </Button>
       </div>
+      <p id={hintId} className="sr-only">
+        Enter sends. Shift and Enter starts a new line. Type @ to mention someone.
+      </p>
       {tooBig || state.error ? (
         <p role="alert" className="type-small px-3.5 pb-2 text-status-danger">
           {tooBig ? "The files come to more than 10 MB. Send them in more than one message." : state.error}
