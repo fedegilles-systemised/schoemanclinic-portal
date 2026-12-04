@@ -80,7 +80,7 @@ export function PatientSearch() {
       {state.error ? <FormMessage state={{ error: state.error }} /> : null}
       {state.results ? (
         state.results.length === 0 ? (
-          <EmptyState>No patients you can open match that. A new patient needs a record first: invite them from Team and settings.</EmptyState>
+          <EmptyState>No patients you can open match that. A new patient needs a record first: a PA or admin invites them from Team and settings.</EmptyState>
         ) : (
           <ul className="flex flex-col divide-y divide-surface-border border border-surface-border" aria-live="polite">
             {state.results.map((p) => (

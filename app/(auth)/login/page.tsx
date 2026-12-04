@@ -24,7 +24,7 @@ export default async function LoginPage({
 
   const user = await getCurrentUser();
   const home = user ? homePathFor(user) : null;
-  if (home) redirect(returnPath && user?.isAdmin ? returnPath : home);
+  if (home) redirect(returnPath && user?.isStaff ? returnPath : home);
 
   return (
     <LoginForm

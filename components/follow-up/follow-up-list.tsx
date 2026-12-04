@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { FollowUpAppointment, FollowUpStep } from "@/lib/data/follow-up";
 import { londonParts } from "@/lib/calendar/time";
+import { formatDate } from "@/lib/format";
 import { saveFollowUpStep } from "@/lib/follow-up/actions";
 import { FOLLOW_UP_LABELS, FOLLOW_UP_STATUSES, isFinished, NOTE_MAX, STATUS_LABELS, type FollowUpKind, type FollowUpStatus } from "@/lib/follow-up/steps";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,10 @@ export function FollowUpList({
   appointments,
   clinicianNames,
   myStaffId,
+  showDate = false,
 }: {
+  /** Several days at once: each row says its date as well as its time. */
+  showDate?: boolean;
   appointments: FollowUpAppointment[];
   clinicianNames: Record<string, string>;
   myStaffId: string | null;
@@ -105,7 +109,7 @@ export function FollowUpList({
       </div>
 
       {visible.length === 0 ? (
-        <EmptyState>{scoped.length === 0 ? (mine ? "None of your patients were seen this day." : "No appointments this day.") : "Nothing matches."}</EmptyState>
+        <EmptyState>{scoped.length === 0 ? (showDate ? (mine ? "Nothing left to do for your patients." : "Nothing left to do. Every step is done.") : mine ? "None of your patients were seen this day." : "No appointments this day.") : "Nothing matches."}</EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
           {visible.map((a) => {
@@ -121,7 +125,10 @@ export function FollowUpList({
                   className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left hover:bg-surface-sunken"
                 >
                   <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-content-muted transition-transform duration-150", expanded && "rotate-180")} />
-                  <span className="type-value w-12 tabular-nums">{londonParts(a.startsAt).time}</span>
+                  <span className={cn("type-value tabular-nums", showDate ? "w-36" : "w-12")}>
+                    {showDate ? `${formatDate(a.startsAt)}, ` : ""}
+                    {londonParts(a.startsAt).time}
+                  </span>
                   <span className="min-w-40 flex-1">
                     <span className="type-value block text-content">{a.patientName}</span>
                     <span className="type-small block text-content-muted">

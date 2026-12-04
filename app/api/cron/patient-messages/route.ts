@@ -9,7 +9,7 @@ import { purgeLabFiles } from "@/lib/labs/retention";
 import { chaseUnpaidOrders } from "@/lib/orders/chase";
 import { sendRunOutReminders } from "@/lib/prescriptions/reminders";
 import { syncWearables } from "@/lib/wearables/sync";
-import { mirrorRecent } from "@/lib/patient-messages/sync";
+import { continueImport, mirrorRecent } from "@/lib/patient-messages/sync";
 
 // A daily run can read many wearables; Vercel allows up to a minute on this plan.
 export const maxDuration = 60;
@@ -36,7 +36,18 @@ export async function GET(request: NextRequest) {
   if (!secret || secret.length < 32) return new NextResponse(null, { status: 404 });
   if (!sameValue(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return new NextResponse(null, { status: 401 });
 
-  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders(), mirrorRecent({ scan: 100, budgetMs: 25_000 })]);
+  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([
+    sendRunOutReminders(),
+    sendFeedbackSurveys(),
+    purgeLabFiles(),
+    syncWearables(),
+    chaseUnpaidOrders(),
+    remindUncheckedOnlineBookings(),
+    sendAppointmentReminders(),
+    // The day's catch-up; the full history import goes a step further once everything else is done.
+    mirrorRecent({ scan: 100, budgetMs: 20_000 }),
+  ]);
+  const imported = await continueImport(15_000).catch(() => 0);
   if (reminders.status === "rejected") console.error("Prescription reminder run failed.");
   if (feedback.status === "rejected") console.error("Feedback survey run failed.");
   if (labs.status === "rejected") console.error("Lab file retention run failed.");
@@ -55,6 +66,7 @@ export async function GET(request: NextRequest) {
     online: online.status === "fulfilled" ? online.value : null,
     appointments: appointments.status === "fulfilled" ? appointments.value : null,
     ghlMessages: ghl.status === "fulfilled" ? ghl.value : null,
+    ghlImported: imported,
   };
   const failed = reminders.status === "rejected" || feedback.status === "rejected" || labs.status === "rejected" || (labs.status === "fulfilled" && labs.value.failed > 0) || wearables.status === "rejected" || orders.status === "rejected" || online.status === "rejected" || appointments.status === "rejected" || (appointments.status === "fulfilled" && appointments.value.failed > 0) || ghl.status === "rejected";
   return NextResponse.json(body, { status: failed ? 500 : 200 });

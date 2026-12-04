@@ -4,6 +4,7 @@ import { getContactMessages } from "@/lib/data/patient-messages";
 import { json, staffFromOwnPage } from "@/lib/http/clinic-route";
 import { syncContact } from "@/lib/patient-messages/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pendingClient } from "@/lib/supabase/pending";
 
 /**
  * The open conversation with a GoHighLevel contact who is not linked to a patient, as it is now:
@@ -21,6 +22,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (patient) return json({ messages: null }, 409);
   // syncContact itself skips a contact fetched in the last few seconds.
   await syncContact(contactId).catch(() => null);
+  // Open means read, as for a patient's conversation.
+  await (await pendingClient()).rpc("mark_contact_messages_read", { _contact: contactId });
   try {
     return json({ messages: (await getContactMessages(contactId)).messages });
   } catch {
