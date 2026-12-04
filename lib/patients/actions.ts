@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { todayInLondon } from "@/lib/calendar/time";
+import { pendingClient } from "@/lib/supabase/pending";
 import { createClient } from "@/lib/supabase/server";
 
 export type CareTeamFormState = { error?: string; saved?: string };
@@ -87,6 +88,14 @@ const contactSchema = z.object({
     .trim()
     .max(254, "Use 254 characters or fewer for the email address.")
     .refine((value) => value === "" || z.email().safeParse(value).success, "Enter a valid email address."),
+  gpPractice: z.string().trim().max(200, "Use 200 characters or fewer for the GP practice."),
+  gpAddress: z.string().trim().max(500, "Use 500 characters or fewer for the GP's address."),
+  gpEmail: z
+    .string()
+    .trim()
+    .max(254, "Use 254 characters or fewer for the GP's email address.")
+    .refine((value) => value === "" || z.email().safeParse(value).success, "Enter a valid email address for the GP."),
+  gpConsent: z.boolean(),
   // Sex at birth: it decides which panels and prescriptions a patient gets, so it is chosen, never typed.
   sex: z.enum(["", "F", "M"], { message: "Choose female, male or leave it unrecorded." }),
   dateOfBirth: z
@@ -120,15 +129,24 @@ export async function updatePatientContact(_state: CareTeamFormState, formData: 
     email: text("email"),
     sex: text("sex"),
     dateOfBirth: text("dateOfBirth"),
+    gpPractice: text("gpPractice"),
+    gpAddress: text("gpAddress"),
+    gpEmail: text("gpEmail"),
+    gpConsent: formData.get("gpConsent") === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
   const d = parsed.data;
   const empty = (value: string) => (value === "" ? null : value);
 
-  const supabase = await createClient();
+  if (d.gpConsent && !d.gpEmail) return { error: "Add the GP's email address before recording that letters may go to them." };
+  const supabase = await pendingClient();
   const { data, error } = await supabase
     .from("patient_profiles")
     .update({
+      gp_practice: empty(d.gpPractice),
+      gp_address: empty(d.gpAddress),
+      gp_email: empty(d.gpEmail),
+      gp_letters_consent: d.gpConsent,
       address_line1: empty(d.addressLine1),
       address_line2: empty(d.addressLine2),
       city: empty(d.city),

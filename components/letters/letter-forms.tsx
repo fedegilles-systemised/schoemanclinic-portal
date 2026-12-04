@@ -17,11 +17,12 @@ const initial: LetterFormState = {};
 
 type Choice = { id: string; label: string };
 
-export function NewLetterForm({ patientId, notes, reports }: { patientId: string; notes: Choice[]; reports: Choice[] }) {
+export function NewLetterForm({ patientId, appointmentId = null, notes, reports }: { patientId: string; appointmentId?: string | null; notes: Choice[]; reports: Choice[] }) {
   const [state, action, pending] = useActionState(createLetter, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="patientId" value={patientId} />
+      {appointmentId ? <input type="hidden" name="appointmentId" value={appointmentId} /> : null}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="new-letter-title">Title</Label>
         <Input id="new-letter-title" name="title" defaultValue="Your consultation" maxLength={200} required />

@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBloodResultLines, getDraftingInput, getLetter, getLetterDefaults } from "@/lib/data/letters";
+import { getBloodResultLines, getDraftingInput, getLetter, getLetterDefaults, getSupplementLines } from "@/lib/data/letters";
+import { pendingClient } from "@/lib/supabase/pending";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
-import { trackerClient } from "@/lib/data/follow-up";
 import { redactNote } from "@/lib/letters/redact";
 import { getMyStaffId } from "@/lib/data/patient-record";
 import { todayInLondon } from "@/lib/calendar/time";
@@ -64,6 +64,7 @@ export async function createLetter(_state: LetterFormState, formData: FormData):
   if (!title.success) return { error: title.error.issues[0]?.message ?? GENERIC_FAILURE };
   const noteId = z.uuid().safeParse(read(formData, "noteId"));
   const reportId = z.uuid().safeParse(read(formData, "reportId"));
+  const appointmentId = z.uuid().safeParse(read(formData, "appointmentId"));
 
   const defaults = await getLetterDefaults(patientId.data, staffId);
   if (!defaults.firstName) return { error: GENERIC_FAILURE };
@@ -77,16 +78,19 @@ export async function createLetter(_state: LetterFormState, formData: FormData):
     greeting: `Dear ${defaults.firstName},`,
     summary: DEFAULT_OPENING,
     blood_results: bloods,
+    // The supplements the patient is taking now, from their record, for the doctor to check.
+    supplements: await getSupplementLines(patientId.data),
     qualifications: defaults.qualifications,
   });
 
-  const supabase = await createClient();
+  const supabase = await pendingClient();
   const { data, error } = await supabase
     .from("letters")
     .insert({
       patient_id: patientId.data,
       author_id: staffId,
       note_id: noteId.success ? noteId.data : null,
+      appointment_id: appointmentId.success ? appointmentId.data : null,
       title: title.data,
       letter_date: todayInLondon(),
       content,
@@ -169,7 +173,7 @@ export async function draftLetterFromNote(patientId: string, letterId: string): 
   if (!input?.note.body.trim()) return { error: "This letter was not started from a note that is still on the record, so there is nothing to draft from." };
   if (!(await allowAuthAttempt("letter-draft", email))) return { error: "Too many drafts in the last hour. Please try again later." };
   // Logged before anything is sent: which patient's note goes to Anthropic, by whom. Never the text.
-  const supabase = await trackerClient();
+  const supabase = await pendingClient();
   const logged = await supabase.rpc("log_letter_draft", { _letter: parsed.data.letterId, _model: DRAFT_MODEL });
   if (logged.error) return { error: logged.error.code === "42501" ? "Only the author can draft into their own letter." : "Drafting is not ready yet. Please try again later." };
   return draftLetter({

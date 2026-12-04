@@ -750,6 +750,27 @@ export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { refer
   };
 }
 
+/** A signed consultation letter to the patient's GP, as an attached PDF. The patient agreed to it. */
+export function gpLetterEmail({ siteUrl, patientName, dateOfBirth }: Base & { patientName: string; dateOfBirth: string }): EmailContent {
+  const lines = [
+    `Please find attached a letter from The Schoeman Clinic about our patient ${patientName}, born ${dateOfBirth}, sent with their agreement.`,
+    "If you have any questions, please call us on +44 (0)20 3006 3224 or reply to info@theschoemanclinic.com.",
+  ];
+  const reason = "You are receiving this email because our patient named you as their GP and asked us to keep you informed.";
+  return {
+    subject: "Letter from The Schoeman Clinic about a shared patient",
+    html: renderEmail({
+      siteUrl,
+      preheader: "A letter about your patient is attached.",
+      eyebrow: "Letters",
+      title: { before: "A ", accent: "letter" },
+      body: paragraph("Dear colleague,") + lines.map((line) => paragraph(escapeHtml(line))).join("") + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `Dear colleague,\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
+  };
+}
+
 /**
  * A message a team member writes to a patient from Clinic Hub, sent through GoHighLevel. The text is
  * theirs, set out in the clinic's email page; nothing is added to it but the sign-off.

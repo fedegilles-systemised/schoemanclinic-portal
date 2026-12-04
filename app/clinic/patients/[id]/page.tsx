@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Lock, Mail } from "lucide-react";
+import { ArrowLeft, FlaskConical, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { z } from "zod";
 
@@ -33,6 +33,7 @@ import { getPatientAssignments, getReadings, listCourses } from "@/lib/data/educ
 import { getConsents } from "@/lib/data/consents";
 import { listDocuments } from "@/lib/data/documents";
 import { getPatientContact } from "@/lib/data/patient-contact";
+import { getPatientTimeline } from "@/lib/data/timeline";
 import { getCatalogue } from "@/lib/data/prescriptions";
 import { listForms, submitterLabels } from "@/lib/data/forms";
 import { getClinicalSummary, getGuardians, getMyStaffId, getPatientRecord, getRecordings, getSafeguardingAlerts } from "@/lib/data/patient-record";
@@ -41,7 +42,7 @@ import { listQuestions } from "@/lib/data/questions";
 import { todayInLondon } from "@/lib/calendar/time";
 import { isTranscriptionConfigured } from "@/lib/env";
 import { RELATIONSHIP_LABELS as GUARDIAN_LABELS } from "@/lib/invitations/constants";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Patient · The Schoeman Clinic" };
@@ -134,6 +135,9 @@ export default async function PatientRecordPage({
   const editsContact = user.roles.includes("pa");
   const contact = editsContact ? await getPatientContact(record.id) : null;
   const guardians = managesGuardians ? await getGuardians(record.id) : [];
+  const timeline = await getPatientTimeline(record.id);
+  // Paid blood tests with no results yet: shown at the top so nobody misses them.
+  const awaited = orders.filter((o) => o.status === "paid" || o.status === "sample_taken");
   const drafts = record.notes.filter((note) => note.status === "draft");
   const signed = record.notes.filter((note) => note.status === "signed");
 
@@ -158,6 +162,17 @@ export default async function PatientRecordPage({
           </Link>
         </Button>
       </PageHeader>
+
+      {awaited.length > 0 ? (
+        <p className="type-body mb-6 flex flex-wrap items-center gap-2 rounded-card border border-status-warning bg-status-warning-bg px-4 py-3 text-content">
+          <FlaskConical aria-hidden className="size-4 text-status-warning" />
+          <span>
+            {awaited.length === 1 ? "One blood test is" : `${awaited.length} blood tests are`} paid and waiting for results:{" "}
+            {awaited.map((o) => o.panelName).join(", ")}.
+          </span>
+          <a href="#bloods">See blood tests</a>
+        </p>
+      ) : null}
 
       {editsContact && contact ? (
         <Card className="mb-6">
@@ -301,6 +316,30 @@ export default async function PatientRecordPage({
           {readings.length === 0 ? <EmptyState>The patient has not added any readings.</EmptyState> : <ReadingsTable readings={readings} />}
         </section>
       </div>
+
+      <section aria-labelledby="timeline" className="mb-12 flex flex-col gap-4">
+        <SectionHeader id="timeline" title="Sent to the " accent="patient" />
+        {timeline.length === 0 ? (
+          <EmptyState>Nothing sent yet.</EmptyState>
+        ) : (
+          <details className="rounded-card border border-surface-border bg-surface-raised">
+            <summary className="type-body cursor-pointer px-4 py-3">
+              {timeline.length === 1 ? "One entry" : `${timeline.length} entries`}, the latest {formatDate(timeline[0]!.at)}: {timeline[0]!.label.toLowerCase()}
+            </summary>
+            <ol className="divide-y divide-surface-border border-t border-surface-border">
+              {timeline.map((entry, index) => (
+                <li key={`${entry.at}-${index}`} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[11rem_14rem_minmax(0,1fr)]">
+                  <time dateTime={entry.at} className="type-small text-content-muted tabular-nums">
+                    {formatDate(entry.at)}, {formatTime(entry.at)}
+                  </time>
+                  <span className="type-small text-content">{entry.label}</span>
+                  <span className="type-small truncate text-content-muted">{entry.detail ?? ""}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </section>
 
       <section aria-labelledby="letters" className="mb-12">
         <SectionHeader id="letters" title="Consultation " accent="letters">
