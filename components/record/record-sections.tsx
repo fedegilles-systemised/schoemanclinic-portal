@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck, CircleMinus, CircleX, ShieldAlert } from "lucide-react";
 
-import { ArchiveDocumentButton, ShareDocumentButton, UploadDocumentForm } from "@/components/documents/forms";
+import { ArchiveDocumentButton, ShareDocumentButton, SignatureButton, UploadDocumentForm } from "@/components/documents/forms";
 import { AddMedicationForm, ChangeMedicationForm } from "@/components/prescriptions/forms";
 import { QuestionStatusPill } from "@/components/questions/question-parts";
 import { AllergyForm, DiagnosisForm, RemoveAllergyButton, DiagnosisStatusForm, ResolveAlertButton, SafeguardingForm } from "@/components/record/forms";
@@ -13,6 +13,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { CONSENT_TYPES, CONSENTS, type ConsentType } from "@/lib/consents/constants";
 import type { ConsentState } from "@/lib/data/consents";
 import type { DocumentRow } from "@/lib/data/documents";
+import type { SignatureState } from "@/lib/data/signatures";
 import type { AllergyRow, DiagnosisRow, MedicationRow, SafeguardingRow } from "@/lib/data/patient-record";
 import type { QuestionSummary } from "@/lib/data/questions";
 import { DOCUMENT_KIND_LABELS, UPLOAD_KINDS } from "@/lib/documents/constants";
@@ -194,7 +195,17 @@ export function ClinicalSummarySection({
 }
 
 /** Letters and documents on the record, and which the patient can see. */
-export function DocumentsSection({ patientId, documents, canManage }: { patientId: string; documents: DocumentRow[]; canManage: boolean }) {
+export function DocumentsSection({
+  patientId,
+  documents,
+  canManage,
+  signatures = [],
+}: {
+  patientId: string;
+  documents: DocumentRow[];
+  canManage: boolean;
+  signatures?: SignatureState[];
+}) {
   return (
     <section aria-labelledby="documents" className="mb-12 flex flex-col gap-4">
       <SectionHeader id="documents" title="Letters and " accent="documents" />
@@ -204,6 +215,8 @@ export function DocumentsSection({ patientId, documents, canManage }: { patientI
         <ul className={listClass}>
           {documents.map((d) => {
             const manageable = canManage && (UPLOAD_KINDS as readonly string[]).includes(d.kind);
+            // The latest request on this document: waiting, signed or withdrawn.
+            const signature = signatures.find((s) => s.documentId === d.id) ?? null;
             return (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
                 <span>
@@ -215,10 +228,17 @@ export function DocumentsSection({ patientId, documents, canManage }: { patientI
                     {" "}
                     · {DOCUMENT_KIND_LABELS[d.kind]} · {formatDate(d.createdAt)} · {d.sharedWithPatient ? "shared with the patient" : "not shared"}
                     {d.openedAt ? ` · opened ${formatDate(d.openedAt)}` : d.sharedWithPatient ? " · not opened yet" : ""}
+                    {signature?.status === "waiting" ? ` · waiting for a signature since ${formatDate(signature.requestedAt)}` : null}
+                    {signature?.status === "signed" && signature.signedAt
+                      ? ` · signed by ${signature.signerName}${signature.signerRole === "guardian" ? " (guardian)" : ""} on ${formatDate(signature.signedAt)}`
+                      : null}
                   </span>
                 </span>
                 {manageable ? (
                   <div className="flex items-start gap-2">
+                    {signature?.status !== "signed" ? (
+                      <SignatureButton documentId={d.id} patientId={patientId} title={d.title} requestId={signature?.status === "waiting" ? signature.id : null} />
+                    ) : null}
                     <ShareDocumentButton documentId={d.id} patientId={patientId} shared={d.sharedWithPatient} title={d.title} />
                     <ArchiveDocumentButton documentId={d.id} patientId={patientId} title={d.title} />
                   </div>

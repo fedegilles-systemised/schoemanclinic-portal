@@ -50,7 +50,7 @@ export function BookingPicker({
             </option>
             {options.types.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} ({t.durationMin} minutes, {t.locationKind === "video" ? "video" : "in clinic"})
+                {t.name} ({t.durationMin} minutes, {t.locationKind === "video" ? "virtual" : "in clinic"})
               </option>
             ))}
           </Select>

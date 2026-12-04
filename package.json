@@ -21,6 +21,7 @@
     "srx:check": "tsx --env-file=.env.local scripts/signaturerx-check.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "@tiptap/pm": "3.33.1",

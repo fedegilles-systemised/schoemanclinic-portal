@@ -18,8 +18,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Letters · The Schoeman Clinic" };
 
-export default async function PatientLettersPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function PatientLettersPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ appointment?: string }> }) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -33,6 +33,11 @@ export default async function PatientLettersPage({ params }: { params: Promise<{
   if (logged.error) throw new Error("Could not write to the activity log.");
 
   const canWrite = user.roles.includes("doctor") && Boolean(await getMyStaffId(user.id));
+  // From the follow-up list: the letter belongs to that appointment, if it is this patient's.
+  const appointmentId = z.uuid().safeParse(query.appointment).success ? query.appointment! : null;
+  const appointment = canWrite && appointmentId
+    ? (await supabase.from("appointments").select("id, starts_at, type").eq("id", appointmentId).eq("patient_id", record.id).maybeSingle()).data
+    : null;
   const [letters, notes, reports] = await Promise.all([
     listLetters(record.id),
     canWrite ? listNoteChoices(record.id) : Promise.resolve([]),
@@ -53,8 +58,14 @@ export default async function PatientLettersPage({ params }: { params: Promise<{
             <CardTitle>New consultation letter</CardTitle>
           </CardHeader>
           <CardContent>
+            {appointment ? (
+              <p className="type-small mb-4 text-content-muted">
+                For the {appointment.type} on {formatDate(appointment.starts_at)}. Signing it ticks the letter on the follow-up list.
+              </p>
+            ) : null}
             <NewLetterForm
               patientId={record.id}
+              appointmentId={appointment?.id ?? null}
               notes={notes}
               reports={reports.map((r) => ({ id: r.id, label: `${r.sampleDate ? formatDate(r.sampleDate) : "No sample date"} · ${r.labName ?? "Lab results"}` }))}
             />

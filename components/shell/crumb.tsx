@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 const CRUMBS: readonly [string, string][] = [
   ["/clinic/patients", "Patients"],
   ["/clinic/diary", "Diary"],
+  ["/clinic/follow-up", "Follow-up"],
+  ["/clinic/letters", "Clinical / Letters"],
   ["/clinic/patient-messages", "Inbox / Patient messages"],
   ["/clinic/messages", "Inbox / Team messages"],
   ["/clinic/questions", "Inbox / Questions"],

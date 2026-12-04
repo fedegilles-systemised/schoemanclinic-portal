@@ -6,18 +6,21 @@ import { z } from "zod";
 
 import { LetterEditor } from "@/components/letters/letter-forms";
 import { LetterView } from "@/components/letters/letter-view";
-import { ShareLetterForm } from "@/components/letters/share-letter";
+import { SendToGpForm, ShareLetterForm } from "@/components/letters/share-letter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getLetter, getLetterFiling, hasUnreleasedReport } from "@/lib/data/letters";
+import { getGpSending, getLetter, getLetterFiling, hasUnreleasedReport } from "@/lib/data/letters";
 import { getMyStaffId, getPatientRecord } from "@/lib/data/patient-record";
+import { isLetterDraftingOn } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 import { writesAboutResults } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Letter · The Schoeman Clinic" };
+// Drafting a letter from the note can take a minute.
+export const maxDuration = 120;
 
 export default async function LetterPage({ params }: { params: Promise<{ id: string; letterId: string }> }) {
   const { id, letterId } = await params;
@@ -40,6 +43,8 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
   const unreleased = mayShare ? await hasUnreleasedReport(record.id) : false;
   const held = unreleased && (writesAboutResults(letter.content) || !canWrite);
   const editing = canWrite && letter.status === "draft" && letter.authorId === (await getMyStaffId(user.id));
+  const mayGp = letter.status === "signed" && user.roles.some((r) => r === "doctor" || r === "pa");
+  const gpSending = mayGp ? await getGpSending(record.id, letter.id) : null;
 
   return (
     <>
@@ -67,7 +72,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
             <CardTitle>Edit the letter</CardTitle>
           </CardHeader>
           <CardContent>
-            <LetterEditor patientId={record.id} letterId={letter.id} title={letter.title} letterDate={letter.letterDate} content={letter.content} />
+            <LetterEditor patientId={record.id} letterId={letter.id} title={letter.title} letterDate={letter.letterDate} content={letter.content} canDraft={Boolean(letter.note) && isLetterDraftingOn()} />
           </CardContent>
         </Card>
       ) : (
@@ -92,6 +97,21 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
               ) : mayShare ? (
                 <ShareLetterForm patientId={record.id} letterId={letter.id} unreleased={unreleased} />
               ) : null}
+            </div>
+          ) : null}
+          {gpSending ? (
+            <div className="mb-6 flex flex-col gap-2 rounded-card border border-surface-border bg-surface-raised px-4 py-3">
+              <h2 className="type-eyebrow text-content-muted">Their GP</h2>
+              {gpSending.sendings.map((s, i) => (
+                <p key={`${s.at}-${i}`} className="type-small text-content">
+                  {s.outcome === "sent" ? "Sent" : s.outcome === "failed" ? "Could not be sent" : "Being sent"} to {s.to} on {formatDate(s.at)}.
+                </p>
+              ))}
+              {gpSending.gp ? (
+                gpSending.sendings.some((s) => s.outcome !== "failed" && s.email.toLowerCase() === gpSending.gpEmail?.toLowerCase()) ? null : <SendToGpForm patientId={record.id} letterId={letter.id} gp={gpSending.gp} />
+              ) : (
+                <p className="type-small text-content-muted">To send letters to their GP, a PA adds the GP&apos;s email and the patient&apos;s agreement under their contact details.</p>
+              )}
             </div>
           ) : null}
           <LetterView letter={letter} patientName={record.name} />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { AddHoursForm, AddTypeForm, RemoveHoursButton, TypeActiveButton, TypeBloodsButton, TypeFeeForm, TypeOnlineButton, WEEKDAYS } from "@/components/booking/settings-forms";
+import { AddHoursForm, AddTypeForm, RemoveHoursButton, TypeActiveButton, TypeBloodsButton, TypeFeeForm, TypeOnlineButton, LocationForm, WEEKDAYS } from "@/components/booking/settings-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader, SectionHeader } from "@/components/ui/page-header";
@@ -24,7 +24,7 @@ export default async function BookingSettingsPage() {
     supabase.from("appointment_types").select("id, name, duration_min, location_kind, bookable_by_patients, bookable_online, needs_bloods, late_fee_pence, active").order("name"),
     supabase.from("clinician_availability").select("id, staff_id, weekday, start_time, end_time, location_id").eq("active", true).order("weekday").order("start_time"),
     supabase.rpc("get_staff_directory"),
-    supabase.from("locations").select("id, name").order("name"),
+    supabase.from("locations").select("id, name, kind, address").order("name"),
     getMyStaffId(user.id),
   ]);
   if (types.error || hours.error || directory.error || locations.error) throw new Error("Could not load the booking settings.");
@@ -80,7 +80,7 @@ export default async function BookingSettingsPage() {
                     {t.active ? null : <span className="type-small text-content-muted"> · not offered</span>}
                   </TableCell>
                   <TableCell className="tabular-nums">{t.duration_min} min</TableCell>
-                  <TableCell>{t.location_kind === "video" ? "Video" : "In clinic"}</TableCell>
+                  <TableCell>{t.location_kind === "video" ? "Virtual" : "In clinic"}</TableCell>
                   <TableCell>
                     {t.bookable_by_patients ? "Patients and staff" : "Staff only"}
                     {t.bookable_online ? <span className="type-small block text-content-muted">New patients online too</span> : null}
@@ -151,6 +151,19 @@ export default async function BookingSettingsPage() {
             </TableBody>
           </Table>
         )}
+        {user.isAdmin ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Locations</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p className="type-small text-content-muted">The address is what reminders tell patients. Virtual appointments have no address.</p>
+              {locations.data.map((l) => (
+                <LocationForm key={l.id} id={l.id} name={l.name} address={l.address ?? ""} virtual={l.kind === "video"} />
+              ))}
+            </CardContent>
+          </Card>
+        ) : null}
         {clinicians.length > 0 ? (
           <Card>
             <CardHeader>

@@ -100,17 +100,24 @@ We made these choices to keep moving. Each is built as described. If one is wron
 
 ## What is still to do
 
-### Agreed on 19 November, to build
+### Agreed on 19 November, now built
 
-| What | What it does | Waiting for |
+| What | What it does | Status |
 | --- | --- | --- |
-| Conversations | Shows the WhatsApp, text and email conversations from GoHighLevel inside Clinic Hub, so the team works in one place | The phone system added in GoHighLevel (see below) |
-| Clinical enquiries into notes | Adds a patient's clinical message to their notes | Conversations |
-| Cancellation policy and charging | Shows the 48-hour policy where patients book and are reminded; saves the card in Stripe; lets the team charge a late cancellation or no-show in full from the patient's record after the appointment | The clinic's fee for each appointment type, and the wording of the policy |
-| Reminders before an appointment | For patients who need bloods: reminders at 6, 4, 2 and 1 weeks and 3 days before, with the times adjustable by the clinic | Which appointment types need bloods |
-| Electronic signature | A form or PDF the patient signs in Clinic Hub, in place of DocuSign | The documents that need signing |
-| A record of what was sent | A timeline on each patient of every message and document, when it was sent and delivered | Nothing |
-| Outstanding results | A clear indicator on the record of results still awaited | The clinic's choice for the other labs (see below) |
+| Conversations | Every GoHighLevel conversation (email, WhatsApp, Facebook, Instagram, Google, website chat, calls) inside Clinic Hub, with replies by email or WhatsApp | Built |
+| Clinical enquiries into notes | "Add to notes" on a patient's message files it as a draft note to check and sign | Built |
+| Cancellation policy and charging | The 48-hour policy, saved cards in Stripe and the late fee decided by an admin | Built; switched on once you agree the card wording and the 60-minute fee |
+| Reminders before an appointment | Three-day reminders, and blood reminders for appointment types that need bloods | Built; switched on once you agree the wording and stop Semble's own |
+| Electronic signature | The team asks a patient to sign a PDF; they sign in their portal and a signature record is filed | Built |
+| A record of what was sent | "Sent to the patient" on each record: messages, documents, released results, letters to the GP, and what the patient opened | Built |
+| Outstanding results | A notice at the top of the record for paid blood tests still waiting for results | Built for blood tests ordered in Clinic Hub |
+
+### Built since 4 December
+
+- **Follow-up** after each appointment: letter, tasks, prescription, referral and special investigations, with signing a letter ticking its step.
+- **Letters drafted by Claude** from the consultation note, switched on once the Anthropic account is set up; supplements fill in from the record.
+- **Letters to the GP**, with the patient's agreement, emailed as a PDF.
+- **Locations**: Harley Street, Wimbledon and Virtual, each with its address in Booking settings.
 
 ### To build once the blockers are cleared
 
@@ -125,18 +132,33 @@ We made these choices to keep moving. Each is built as described. If one is wron
 ### To do before going live
 
 - Load the clinic's real list of panels, prices, tubes and preparation.
-- Run the whole bloods loop with test payments, from order to released result, with the clinic's own team.
+- Run the whole bloods loop with test payments, from order to released result, with the clinic's own team (the test run below).
 - Clear the test data, so that only real patients remain.
 - Train the doctors and the administration team, and agree a quiet weekend for the switch.
 - Make the final security check before real patients use it.
 
+#### The test run
+
+Done once on the live site with Stripe in test mode, with one made-up patient whose email and phone are the tester's own. Tick each line.
+
+1. **Register.** A PA invites the test patient; the invitation email arrives; the patient sets a password and fills in registration.
+2. **Book.** The patient books a virtual appointment in the portal; it appears in the Diary and in the clinician's Google Calendar; the booking email and WhatsApp arrive.
+3. **Card.** The patient saves Stripe's test card 4242 4242 4242 4242 on the Card page; the record shows the card's last four figures.
+4. **Order bloods.** A doctor orders a panel; the patient pays with the test card; Stripe's webhook marks it paid and the barcode appears.
+5. **Results.** A PA uploads a sample results PDF, matches it and confirms the values; a doctor signs it off, then releases it; the patient is told and sees the trend.
+6. **Follow-up.** On the Follow-up page the appointment shows five steps; the doctor writes a letter from the note, signs it, and the Letter step ticks itself.
+7. **Share and send.** The letter is shared with the patient; with the GP fields filled in and agreed, it is sent to a test GP address (the tester's own).
+8. **Sign.** A PA asks the patient to sign a PDF; the patient signs in the portal; the signature record appears on both sides.
+9. **Messages.** The patient replies to a WhatsApp; it appears in Patient messages; "Add to notes" files it.
+10. **Cancel late.** The patient cancels inside 48 hours; it is listed for the admins, who charge the fee to the test card, then refund part of it.
+11. **Clean up.** Archive the test patient, and switch Stripe to live keys only after every line passes.
+
 ### Left for later, on purpose
 
 - Letting a patient upload their own lab results as PDFs for a PA to check. The screen is in the menu and switched off.
-- Registration for children and for patients a guardian manages.
 - A screen to merge duplicate records (today the team decides and archives the extra one).
 - A dark theme. Clinic Hub is light only.
-- Refunds of part of a payment, or of a blood test once results are in, inside Clinic Hub. These are decided in Stripe.
+- A card saved while booking on the public page. A new patient saves their card in their portal after booking instead, because a card there is tied to a checked account.
 - Asking questions of a patient's file with an AI assistant. It is not agreed, and needs a decision on data protection first.
 
 ## What is blocking us
@@ -250,3 +272,7 @@ Each provider asks an organisation to register an application. Register one in t
 ### G. Your login
 
 Open the sign-in page and choose **Forgot password**. A link arrives at your address.
+
+### H. CloudRx's partner portal
+
+Sign in at portal.cloudrx.co.uk with the clinic's account. Request sandbox access and choose the client ID "schoeman-clinic" (it stays the same when you go live). When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Then share the password manager entry with us, and we connect Clinic Hub. Ask Andy at Molecule whether each doctor needs their own code.

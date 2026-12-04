@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { archiveDocument, setDocumentShared, uploadDocument, type DocumentFormState } from "@/lib/documents/actions";
 import { DOCUMENT_KIND_LABELS, UPLOAD_KINDS } from "@/lib/documents/constants";
+import { requestSignature, withdrawSignature, type SignatureFormState } from "@/lib/signatures/actions";
 
 const initial: DocumentFormState = {};
 
@@ -93,6 +94,34 @@ export function ArchiveDocumentButton({ documentId, patientId, title }: { docume
         Remove
       </ConfirmButton>
       {state.error ? <FormMessage state={state} /> : null}
+    </form>
+  );
+}
+
+/** Ask the patient to sign this PDF in their portal, or withdraw a request they have not signed yet. */
+export function SignatureButton({ documentId, patientId, title, requestId }: { documentId: string; patientId: string; title: string; requestId: string | null }) {
+  const [state, action, pending] = useActionState(requestId ? withdrawSignature : requestSignature, {} as SignatureFormState);
+  return (
+    <form action={action} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="documentId" value={documentId} />
+      <input type="hidden" name="patientId" value={patientId} />
+      {requestId ? <input type="hidden" name="requestId" value={requestId} /> : null}
+      <ConfirmButton
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        aria-label={`${requestId ? "Withdraw request" : "Ask to sign"}: ${title}`}
+        confirmTitle={requestId ? `Withdraw the request to sign ${title}?` : `Ask the patient to sign ${title}?`}
+        confirmText={
+          requestId
+            ? "The patient can no longer sign it. You can ask again later."
+            : "It is shared with them if it was not, and they are told by email and WhatsApp to read and sign it in their portal."
+        }
+        confirmVariant={requestId ? "destructive" : "primary"}
+      >
+        {requestId ? "Withdraw request" : "Ask to sign"}
+      </ConfirmButton>
+      {state.error || state.saved ? <FormMessage state={state} /> : null}
     </form>
   );
 }

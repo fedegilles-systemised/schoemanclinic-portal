@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Mail, MessageCircle, SendHorizontal } from "lucide-react";
+import { Mail, MessageCircle, NotebookPen, SendHorizontal } from "lucide-react";
 
 import { CHANNEL_ICONS } from "@/components/patient-messages/channel-icons";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PatientMessage } from "@/lib/data/patient-messages";
 import { formatLongDate, formatTime } from "@/lib/format";
+import { addMessageToNotes } from "@/lib/notes/actions";
 import { sendContactMessage, sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
 import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,32 @@ function dayOf(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(iso));
 }
 
-function Bubble({ message, them }: { message: PatientMessage; them: string }) {
+function AddToNotes({ patientId, messageId }: { patientId: string; messageId: string }) {
+  const [result, setResult] = React.useState<{ error?: string; saved?: string } | null>(null);
+  const [pending, start] = React.useTransition();
+  if (result?.saved) {
+    return (
+      <p role="status" className="type-small mt-2 text-status-success">
+        {result.saved}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" variant="ghost" loading={pending} onClick={() => start(async () => setResult(await addMessageToNotes(patientId, messageId)))}>
+        <NotebookPen aria-hidden />
+        Add to notes
+      </Button>
+      {result?.error ? (
+        <span role="alert" className="type-small text-status-danger">
+          {result.error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Bubble({ message, them, notesFor }: { message: PatientMessage; them: string; notesFor: string | null }) {
   const outbound = message.direction === "outbound";
   const Icon = CHANNEL_ICONS[message.channel];
   return (
@@ -38,6 +64,7 @@ function Bubble({ message, them }: { message: PatientMessage; them: string }) {
         </div>
         {message.subject ? <p className="type-value mb-1 text-content">{message.subject}</p> : null}
         <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || (message.channel === "call" ? (outbound ? "Call from the clinic" : `Call from ${them}`) : "(no text)")}</p>
+        {notesFor && !outbound && message.channel !== "call" && message.body.trim() ? <AddToNotes patientId={notesFor} messageId={message.id} /> : null}
       </article>
     </div>
   );
@@ -54,7 +81,10 @@ function PatientConversation({
   hasEmail,
   hasPhone,
   mayWhatsApp,
+  canAddToNotes = false,
 }: {
+  /** Doctors, nurses and longevity coaches can file a patient's message as a draft note. */
+  canAddToNotes?: boolean;
   /** A patient's conversation, or that of a GoHighLevel contact who is not linked to a patient. */
   target: { kind: "patient" | "contact"; id: string };
   initialMessages: PatientMessage[];
@@ -137,7 +167,7 @@ function PatientConversation({
                       {formatLongDate(message.sentAt)}
                     </div>
                   ) : null}
-                  <Bubble message={message} them={them} />
+                  <Bubble message={message} them={them} notesFor={canAddToNotes && target.kind === "patient" ? target.id : null} />
                 </React.Fragment>
               );
             })}

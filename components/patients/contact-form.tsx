@@ -12,7 +12,7 @@ import { updatePatientContact, type CareTeamFormState } from "@/lib/patients/act
 
 const initial: CareTeamFormState = {};
 
-/** For a PA: the patient's date of birth, sex at birth, contact details and postal address, which SignatureRx needs. */
+/** For a PA: the patient's date of birth, sex at birth, contact details, postal address (SignatureRx needs them) and their GP. */
 export function PatientContactForm({ patientId, contact }: { patientId: string; contact: PatientContact }) {
   const [state, action, pending] = useActionState(updatePatientContact, initial);
   // A value other than F or M, entered before this form existed, is shown as it is until someone chooses.
@@ -56,6 +56,24 @@ export function PatientContactForm({ patientId, contact }: { patientId: string; 
           <Input id="contact-phone" name="phone" type="tel" defaultValue={contact.phone} maxLength={40} autoComplete="off" />
         </Field>
       </div>
+      <fieldset className="flex flex-col gap-4 border-t border-surface-border pt-4">
+        <legend className="type-eyebrow text-content-muted">Their GP</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="contact-gp-practice" label="GP practice">
+            <Input id="contact-gp-practice" name="gpPractice" defaultValue={contact.gpPractice} maxLength={200} autoComplete="off" />
+          </Field>
+          <Field id="contact-gp-email" label="GP practice nhs.net email, for letters">
+            <Input id="contact-gp-email" name="gpEmail" type="email" defaultValue={contact.gpEmail} maxLength={254} autoComplete="off" />
+          </Field>
+          <Field id="contact-gp-address" label="GP practice address">
+            <Input id="contact-gp-address" name="gpAddress" defaultValue={contact.gpAddress} maxLength={500} autoComplete="off" />
+          </Field>
+        </div>
+        <label className="type-body flex items-start gap-2">
+          <input type="checkbox" name="gpConsent" defaultChecked={contact.gpConsent} className="mt-1 size-4 shrink-0 accent-secondary" />
+          <span>The patient agrees that we send their letters to this GP.</span>
+        </label>
+      </fieldset>
       <FormMessage state={state} />
       <div>
         <Button type="submit" loading={pending}>

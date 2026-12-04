@@ -2,6 +2,7 @@ import "server-only";
 
 import { formatDate, formatRange } from "@/lib/format";
 import { readContent, type LetterContent } from "@/lib/letters/sections";
+import { pendingClient } from "@/lib/supabase/pending";
 import { createClient } from "@/lib/supabase/server";
 
 export type LetterRow = {
@@ -150,4 +151,132 @@ export async function hasUnreleasedReport(patientId: string): Promise<boolean> {
   const { count, error } = await supabase.from("lab_reports").select("id", { count: "exact", head: true }).eq("patient_id", patientId).neq("status", "released");
   if (error) throw new Error("Could not check the patient's results.");
   return (count ?? 0) > 0;
+}
+
+export type ClinicLetterRow = LetterRow & { patientId: string; patientName: string; clinicRef: string; mine: boolean };
+
+/**
+ * Letters across every record the person may open, newest change first: drafts to finish and signed
+ * letters to share. Read through the person's session, so the database decides which records count.
+ */
+export async function listClinicLetters(
+  myStaffId: string | null,
+  filter: { status: "draft" | "signed" | null; onlyMine: boolean },
+  limit = 300,
+): Promise<ClinicLetterRow[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("letters")
+    .select("id, title, letter_date, status, author_id, updated_at, patient_id, patient:patient_profiles(first_name, last_name, clinic_ref)")
+    .is("archived_at", null);
+  // Filtered in the database, so an older draft is never pushed out of the list by newer letters.
+  if (filter.status) query = query.eq("status", filter.status);
+  if (filter.onlyMine && myStaffId) query = query.eq("author_id", myStaffId);
+  const [letters, names] = await Promise.all([query.order("updated_at", { ascending: false }).limit(limit), staffNames()]);
+  if (letters.error) throw new Error("Could not load the letters.");
+  return letters.data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    letterDate: row.letter_date,
+    status: row.status,
+    authorName: names.get(row.author_id) ?? "A former team member",
+    updatedAt: row.updated_at,
+    patientId: row.patient_id,
+    patientName: row.patient ? `${row.patient.first_name} ${row.patient.last_name}` : "Patient",
+    clinicRef: row.patient?.clinic_ref ?? "",
+    mine: row.author_id === myStaffId,
+  }));
+}
+
+export type DraftingInput = {
+  note: { title: string; body: string };
+  patient: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    clinicRef: string;
+    email: string | null;
+    phone: string | null;
+    addressLine1: string | null;
+    addressLine2: string | null;
+    city: string | null;
+    postcode: string | null;
+  };
+};
+
+/**
+ * What a letter is drafted from: the note it was started from (only while that note is not archived)
+ * and the patient's own details, which are taken out of the note before it is sent.
+ */
+export async function getDraftingInput(patientId: string, letterId: string): Promise<DraftingInput | null> {
+  const supabase = await createClient();
+  const letter = await supabase.from("letters").select("note_id").eq("id", letterId).eq("patient_id", patientId).maybeSingle();
+  if (letter.error || !letter.data?.note_id) return null;
+  const [note, patient] = await Promise.all([
+    supabase.from("clinical_notes").select("title, body").eq("id", letter.data.note_id).eq("patient_id", patientId).is("archived_at", null).maybeSingle(),
+    supabase
+      .from("patient_profiles")
+      .select("first_name, last_name, date_of_birth, clinic_ref, contact_email, contact_phone, address_line1, address_line2, city, postcode")
+      .eq("id", patientId)
+      .is("archived_at", null)
+      .maybeSingle(),
+  ]);
+  if (note.error || patient.error || !note.data || !patient.data) return null;
+  const p = patient.data;
+  return {
+    note: note.data,
+    patient: {
+      firstName: p.first_name,
+      lastName: p.last_name,
+      dateOfBirth: p.date_of_birth,
+      clinicRef: p.clinic_ref,
+      email: p.contact_email,
+      phone: p.contact_phone,
+      addressLine1: p.address_line1,
+      addressLine2: p.address_line2,
+      city: p.city,
+      postcode: p.postcode,
+    },
+  };
+}
+
+/** The supplements a patient is taking now, one per line, for a new letter: name, dose and how to take it. */
+export async function getSupplementLines(patientId: string): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("medications")
+    .select("name, dose, instructions")
+    .eq("patient_id", patientId)
+    .eq("kind", "supplement")
+    .eq("status", "active")
+    .is("archived_at", null)
+    .order("name");
+  if (error || !data) return "";
+  return data
+    .map((m) => `- ${[m.name, m.dose].filter(Boolean).join(", ")}${m.instructions ? `: ${m.instructions}` : ""}`)
+    .join("\n")
+    .slice(0, 20000);
+}
+
+export type GpSending = { at: string; to: string; email: string; outcome: "sent" | "failed" | "sending" };
+
+/** Where a letter may go to the GP (null if it may not) and every time it was sent there. */
+export async function getGpSending(patientId: string, letterId: string): Promise<{ gp: string | null; gpEmail: string | null; sendings: GpSending[] }> {
+  const supabase = await pendingClient();
+  const [patient, deliveries] = await Promise.all([
+    supabase.from("patient_profiles").select("gp_practice, gp_email, gp_letters_consent").eq("id", patientId).maybeSingle(),
+    supabase.from("letter_deliveries").select("recipient_name, recipient_email, created_at, sent_at, failed_at").eq("letter_id", letterId).order("created_at", { ascending: false }),
+  ]);
+  const p = patient.data;
+  return {
+    gp: p?.gp_letters_consent && p.gp_email ? [p.gp_practice, p.gp_email].filter(Boolean).join(", ") : null,
+    gpEmail: p?.gp_letters_consent ? p.gp_email : null,
+    sendings: (deliveries.data ?? []).map((d) => ({
+      at: d.sent_at ?? d.failed_at ?? d.created_at,
+      to: [d.recipient_name, d.recipient_email].filter(Boolean).join(", "),
+      email: d.recipient_email,
+      // A sending that never finished counts as failed after five minutes, as the database does.
+      outcome: d.sent_at ? "sent" : d.failed_at || Date.parse(d.created_at) < Date.now() - 5 * 60_000 ? "failed" : "sending",
+    })),
+  };
 }

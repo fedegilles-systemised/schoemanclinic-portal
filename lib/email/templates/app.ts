@@ -644,7 +644,7 @@ export function threeDayReminderEmail({
   const lines = [
     `We are looking forward to welcoming you for your appointment with ${clinicianName} on ${day} at ${time} UK time. Your appointment will be ${where}.`,
     "If you are joining us from outside the UK, please check the time where you are. London is on Greenwich Mean Time (GMT) from late October to late March, and British Summer Time (BST, GMT+1) for the rest of the year.",
-    "Before your appointment: if we asked you to complete blood tests or questionnaires before your visit, please make sure these are done so your doctor can review everything with you in full. For appointments in clinic, please arrive a few minutes early. For online appointments, join from somewhere quiet and private, with a good internet connection.",
+    "Before your appointment: if we asked you to complete blood tests or questionnaires before your visit, please make sure these are done so your doctor can review everything with you in full. For appointments in clinic, please arrive a few minutes early. For virtual appointments, join from somewhere quiet and private, with a good internet connection.",
     "If your plans change: we understand that life does not always go to plan, and we would always rather hear from you than not. Each consultation is time set aside especially for you. We keep a waiting list of patients hoping for an earlier appointment, so when we have enough notice we can offer your time to someone else.",
     "We ask for at least 48 hours' notice to cancel or reschedule, not counting weekends and UK bank holidays. Our team is available Monday to Friday, 9am to 5pm UK time. A message that reaches us outside these hours is treated as received when the clinic next opens.",
     ...(fee
@@ -747,6 +747,46 @@ export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { refer
       reason,
     }),
     text: `Hello,\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** The clinic asks a patient to read and sign a document in their portal. Nothing about the document itself. */
+export function signatureRequestEmail({ siteUrl, firstName, portalUrl }: Base & { firstName?: string; portalUrl: string }): EmailContent {
+  const greeting = firstName ? `Dear ${firstName},` : "Hello,";
+  const line = "The clinic has asked you to read and sign a document. You can do it in your portal in a minute or two.";
+  const reason = "You are receiving this email because you have an account at The Schoeman Clinic.";
+  return {
+    subject: "A document to sign",
+    html: renderEmail({
+      siteUrl,
+      preheader: "Please read and sign a document in your portal.",
+      eyebrow: "Letters and documents",
+      title: { before: "A document to ", accent: "sign" },
+      body: paragraph(escapeHtml(greeting)) + paragraph(escapeHtml(line)) + button("Open your documents", portalUrl) + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${greeting}\n\n${line}\n\nOpen your documents: ${portalUrl}\n\n${textFooter(reason)}`,
+  };
+}
+
+/** A signed consultation letter to the patient's GP, as an attached PDF. The patient agreed to it. */
+export function gpLetterEmail({ siteUrl, patientName, dateOfBirth }: Base & { patientName: string; dateOfBirth: string }): EmailContent {
+  const lines = [
+    `Please find attached a letter from The Schoeman Clinic about our patient ${patientName}, born ${dateOfBirth}, sent with their agreement.`,
+    "If you have any questions, please call us on +44 (0)20 3006 3224 or reply to info@theschoemanclinic.com.",
+  ];
+  const reason = "You are receiving this email because our patient named you as their GP and asked us to keep you informed.";
+  return {
+    subject: "Letter from The Schoeman Clinic about a shared patient",
+    html: renderEmail({
+      siteUrl,
+      preheader: "A letter about your patient is attached.",
+      eyebrow: "Letters",
+      title: { before: "A ", accent: "letter" },
+      body: paragraph("Dear colleague,") + lines.map((line) => paragraph(escapeHtml(line))).join("") + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `Dear colleague,\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
   };
 }
 

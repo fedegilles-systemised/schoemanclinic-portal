@@ -42,7 +42,7 @@ export default async function BookDetailsPage({ searchParams }: { searchParams: 
           </p>
           <p className="type-body flex items-center gap-2 tabular-nums">
             <Clock className="size-4 text-content-muted" aria-hidden />
-            {time}, {type.durationMin} minutes, {type.locationKind === "video" ? "by video" : "in clinic"}
+            {time}, {type.durationMin} minutes, {type.locationKind === "video" ? "virtual" : "in clinic"}
           </p>
           <p className="type-body flex items-center gap-2">
             <UserRound className="size-4 text-content-muted" aria-hidden />
