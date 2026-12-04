@@ -145,6 +145,7 @@ function NavRows({
       {groups.map((group, index) => {
         const holdsCurrent = group.items.some((item) => item.href && (item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`))));
         const closed = foldable && !!group.eyebrow && !(sections[group.eyebrow] ?? holdsCurrent);
+        const waiting = group.items.reduce((sum, item) => sum + (item.countKey ? (counts?.[item.countKey] ?? 0) : 0), 0);
         const listId = `nav-group-${index}`;
         return (
           <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
@@ -160,7 +161,16 @@ function NavRows({
                   className="type-eyebrow flex items-center justify-between rounded-control px-3 pt-4.5 pb-2 text-left text-content-inverse-muted transition-colors duration-150 ease-out hover:text-content-inverse"
                 >
                   {group.eyebrow}
-                  <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-150 ease-out", closed && "-rotate-90")} />
+                  <span className="flex items-center gap-2">
+                    {/* A closed section still shows what is waiting in it. */}
+                    {closed && waiting > 0 ? (
+                      <Badge variant="accent" className="opacity-100">
+                        {waiting}
+                        <span className="sr-only"> waiting</span>
+                      </Badge>
+                    ) : null}
+                    <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-150 ease-out", closed && "-rotate-90")} />
+                  </span>
                 </button>
               ) : (
                 <div className="type-eyebrow px-3 pt-4.5 pb-2 text-content-inverse-muted">{group.eyebrow}</div>
