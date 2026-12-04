@@ -108,6 +108,7 @@ type PendingDatabase = Omit<Database, "public"> & {
       fail_cloudrx_send: { Args: { _id: string; _reason: string }; Returns: undefined };
       refresh_cloudrx_order: { Args: { _id: string; _status: string; _tracking: string; _dispatched: string | null; _cancel_reason: string }; Returns: undefined };
       cancel_cloudrx_order: { Args: { _id: string; _reason: string; _by: string }; Returns: undefined };
+      settle_cloudrx_send: { Args: { _id: string; _order: number | null; _by: string }; Returns: undefined };
     };
   };
 };

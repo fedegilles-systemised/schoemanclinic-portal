@@ -58,6 +58,14 @@ reset role;
 select pg_temp.become('a0000000-0000-4000-8000-000000000005');
 select is((select count(*)::int from public.cloudrx_orders), 0, 'nor a longevity coach');
 reset role;
+select pg_temp.become_server();
+select throws_ok(
+  $$ select public.cancel_cloudrx_order((select id from public.cloudrx_orders limit 1), 'Test', 'a0000000-0000-4000-8000-000000000002') $$,
+  '42501', null, 'a doctor off the care team cannot cancel'
+);
+select lives_ok($$ select public.refresh_cloudrx_order((select id from public.cloudrx_orders limit 1), 'Canceled', '', null, 'At the patient''s request') $$, 'CloudRx reports a cancellation');
+reset role;
+select is((select status from public.cloudrx_orders limit 1), 'cancelled', 'however CloudRx spells it, it is stored as cancelled');
 select ok(exists (select 1 from public.audit_log where entity = 'cloudrx_orders'), 'orders are in the audit log');
 
 select * from finish();

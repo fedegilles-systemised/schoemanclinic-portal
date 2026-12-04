@@ -143,7 +143,11 @@ as $$
 begin
   perform set_config('app.system_actor', 'cloudrx', true);
   update public.cloudrx_orders
-  set status = coalesce(nullif(left(btrim(coalesce(_status, '')), 60), ''), status),
+  -- CloudRx's own word for a cancellation, however it is spelt, is stored as ours, so the order no
+  -- longer counts as live.
+  set status = case when lower(coalesce(_status, '')) like 'cancel%' then 'cancelled'
+                    else coalesce(nullif(left(btrim(coalesce(_status, '')), 60), ''), status) end,
+      cancelled_at = case when lower(coalesce(_status, '')) like 'cancel%' then coalesce(cancelled_at, now()) else cancelled_at end,
       tracking_id = coalesce(nullif(left(btrim(coalesce(_tracking, '')), 100), ''), tracking_id),
       dispatched_at = coalesce(_dispatched, dispatched_at),
       cancel_reason = coalesce(nullif(left(btrim(coalesce(_cancel_reason, '')), 300), ''), cancel_reason),
@@ -160,7 +164,13 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  o public.cloudrx_orders;
 begin
+  select * into o from public.cloudrx_orders where id = _id;
+  if not found or not private.staff_may_send_prescription(_by, o.patient_id) then
+    raise exception 'Only a doctor on this patient''s care team can cancel the order.' using errcode = '42501';
+  end if;
   perform set_config('app.actor_id', coalesce(_by::text, ''), true);
   update public.cloudrx_orders
   set status = 'cancelled', cancelled_at = now(), cancel_reason = left(coalesce(_reason, ''), 300)
@@ -168,6 +178,37 @@ begin
   perform set_config('app.actor_id', '', true);
 end;
 $$;
+
+-- A doctor on the care team settles a send CloudRx never confirmed: either CloudRx has it (with its
+-- order number, from CloudRx) or it was not created, which allows another try.
+create function private.settle_cloudrx_send(_id uuid, _order integer, _by uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  o public.cloudrx_orders;
+begin
+  select * into o from public.cloudrx_orders where id = _id for update;
+  if not found or not private.staff_may_send_prescription(_by, o.patient_id) then
+    raise exception 'Only a doctor on this patient''s care team can settle this send.' using errcode = '42501';
+  end if;
+  if o.status <> 'sending' then
+    raise exception 'That send is already settled.' using errcode = '22023';
+  end if;
+  perform set_config('app.actor_id', coalesce(_by::text, ''), true);
+  if _order is null then
+    update public.cloudrx_orders set status = 'failed', last_error = 'Not created at CloudRx, as checked by a doctor.' where id = _id;
+  else
+    update public.cloudrx_orders set status = 'received', cloudrx_order_id = _order, last_checked_at = now() where id = _id;
+  end if;
+  perform set_config('app.actor_id', '', true);
+end;
+$$;
+create function public.settle_cloudrx_send(_id uuid, _order integer, _by uuid)
+returns void language sql security invoker set search_path = ''
+as $$ select private.settle_cloudrx_send(_id, _order, _by); $$;
 
 create function public.can_send_to_cloudrx(_request uuid)
 returns boolean language sql stable security invoker set search_path = ''
@@ -194,7 +235,8 @@ revoke all on function
   private.finish_cloudrx_send(uuid, integer), public.finish_cloudrx_send(uuid, integer),
   private.fail_cloudrx_send(uuid, text), public.fail_cloudrx_send(uuid, text),
   private.refresh_cloudrx_order(uuid, text, text, timestamptz, text), public.refresh_cloudrx_order(uuid, text, text, timestamptz, text),
-  private.cancel_cloudrx_order(uuid, text, uuid), public.cancel_cloudrx_order(uuid, text, uuid)
+  private.cancel_cloudrx_order(uuid, text, uuid), public.cancel_cloudrx_order(uuid, text, uuid),
+  private.settle_cloudrx_send(uuid, integer, uuid), public.settle_cloudrx_send(uuid, integer, uuid)
   from public, anon, authenticated;
 grant execute on function private.can_send_to_cloudrx(uuid), public.can_send_to_cloudrx(uuid) to authenticated;
 grant execute on function
@@ -202,5 +244,6 @@ grant execute on function
   private.finish_cloudrx_send(uuid, integer), public.finish_cloudrx_send(uuid, integer),
   private.fail_cloudrx_send(uuid, text), public.fail_cloudrx_send(uuid, text),
   private.refresh_cloudrx_order(uuid, text, text, timestamptz, text), public.refresh_cloudrx_order(uuid, text, text, timestamptz, text),
-  private.cancel_cloudrx_order(uuid, text, uuid), public.cancel_cloudrx_order(uuid, text, uuid)
+  private.cancel_cloudrx_order(uuid, text, uuid), public.cancel_cloudrx_order(uuid, text, uuid),
+  private.settle_cloudrx_send(uuid, integer, uuid), public.settle_cloudrx_send(uuid, integer, uuid)
   to service_role;

@@ -76,7 +76,7 @@ export async function sendToCloudRx(_state: CloudRxFormState, formData: FormData
   const parsed = sendSchema.safeParse({ requestId: formData.get("requestId"), courier: formData.get("courier"), items, confirmed: formData.get("confirmed") === "on" });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
   const input = parsed.data;
-  if (!(await allowAuthAttempt("signaturerx", user.email))) return { error: TOO_MANY };
+  if (!(await allowAuthAttempt("cloudrx", user.email))) return { error: TOO_MANY };
 
   // The request and the doctor's own details, through the doctor's session.
   const supabase = await pendingClient();
@@ -152,7 +152,7 @@ export async function checkCloudRxStatus(_state: CloudRxFormState, formData: For
   if (!isCloudRxEnabled()) return { error: "CloudRx is switched off." };
   const parsed = idSchema.safeParse({ id: formData.get("id") });
   if (!parsed.success) return { error: GENERIC_FAILURE };
-  if (!(await allowAuthAttempt("signaturerx", user.email))) return { error: TOO_MANY };
+  if (!(await allowAuthAttempt("cloudrx", user.email))) return { error: TOO_MANY };
   const supabase = await pendingClient();
   const row = await supabase.from("cloudrx_orders").select("id, cloudrx_order_id, repeat_request_id").eq("id", parsed.data.id).maybeSingle();
   if (!row.data?.cloudrx_order_id) return { error: "CloudRx has not confirmed this order, so there is nothing to check yet." };
@@ -181,17 +181,20 @@ export async function cancelCloudRx(_state: CloudRxFormState, formData: FormData
     .object({ id: z.uuid(), reason: z.string().trim().min(3, "Give a reason for cancelling.").max(300) })
     .safeParse({ id: formData.get("id"), reason: formData.get("reason") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
+  if (!(await allowAuthAttempt("cloudrx", user.email))) return { error: TOO_MANY };
   const supabase = await pendingClient();
-  const row = await supabase.from("cloudrx_orders").select("id, cloudrx_order_id, repeat_request_id, status").eq("id", parsed.data.id).maybeSingle();
+  const row = await supabase.from("cloudrx_orders").select("id, cloudrx_order_id, repeat_request_id, status, patient_id").eq("id", parsed.data.id).maybeSingle();
   if (!row.data?.cloudrx_order_id || row.data.status === "cancelled") return { error: "That order cannot be cancelled here." };
+
   try {
     await cancelOrder(row.data.cloudrx_order_id, getCloudRxEnv().CLOUDRX_CLINIC_CODE, parsed.data.reason);
   } catch (error) {
     return { error: error instanceof CloudRxError ? `CloudRx did not cancel it: ${error.message}` : "CloudRx could not be reached. Try again later." };
   }
-  await pendingAdmin(createAdminClient()).rpc("cancel_cloudrx_order", { _id: row.data.id, _reason: parsed.data.reason, _by: user.id });
+  const recorded = await pendingAdmin(createAdminClient()).rpc("cancel_cloudrx_order", { _id: row.data.id, _reason: parsed.data.reason, _by: user.id });
   revalidatePath(`/clinic/prescriptions/${row.data.repeat_request_id}`);
-  return { saved: "Cancelled at CloudRx." };
+  if (recorded.error) return { error: recorded.error.code === "42501" ? recorded.error.message : "CloudRx cancelled it, but Clinic Hub could not record that. Tell the team." };
+  return { saved: "Cancelled at CloudRx. To send the medicine again, the patient makes a new request." };
 }
 
 /** CloudRx products whose name starts with the term, for the doctor to choose from. */
@@ -201,9 +204,32 @@ export async function searchCloudRxProducts(term: string): Promise<{ products?: 
   if (!isCloudRxEnabled()) return { error: "CloudRx is switched off." };
   const clean = term.trim();
   if (clean.length < 3 || clean.length > 60) return { error: "Type at least three letters." };
+  if (!(await allowAuthAttempt("cloudrx", user.email))) return { error: TOO_MANY };
   try {
     return { products: await searchProducts(clean) };
   } catch {
     return { error: "CloudRx could not be searched just now." };
   }
+}
+
+/**
+ * A doctor on the care team settles a send CloudRx never confirmed, after checking with CloudRx:
+ * either it has the order (with its number) or it was not created, which allows another try.
+ */
+export async function settleCloudRxSend(_state: CloudRxFormState, formData: FormData): Promise<CloudRxFormState> {
+  const user = await getCurrentUser();
+  if (!user || user.isSuspended || !user.roles.includes("doctor")) return { error: "Only a doctor can settle this." };
+  const parsed = z
+    .object({ id: z.uuid(), outcome: z.enum(["created", "not_created"]), orderNumber: z.string().trim().regex(/^\d{0,9}$/, "Enter CloudRx's order number, digits only.") })
+    .safeParse({ id: formData.get("id"), outcome: formData.get("outcome"), orderNumber: formData.get("orderNumber") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_FAILURE };
+  const order = parsed.data.outcome === "created" ? Number(parsed.data.orderNumber) : null;
+  if (parsed.data.outcome === "created" && !order) return { error: "Enter CloudRx's order number." };
+  const supabase = await pendingClient();
+  const row = await supabase.from("cloudrx_orders").select("id, repeat_request_id, status").eq("id", parsed.data.id).maybeSingle();
+  if (!row.data || row.data.status !== "sending") return { error: "That send is already settled." };
+  const settled = await pendingAdmin(createAdminClient()).rpc("settle_cloudrx_send", { _id: row.data.id, _order: order, _by: user.id });
+  if (settled.error) return { error: ["42501", "22023"].includes(settled.error.code) ? settled.error.message : GENERIC_FAILURE };
+  revalidatePath(`/clinic/prescriptions/${row.data.repeat_request_id}`);
+  return { saved: order ? "Recorded. Check its state with CloudRx." : "Recorded as not created. It can be sent again." };
 }

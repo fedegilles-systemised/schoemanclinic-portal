@@ -1,4 +1,4 @@
-import { CancelCloudRxForm, CheckCloudRxButton, SendToCloudRxForm } from "@/components/cloudrx/forms";
+import { CancelCloudRxForm, CheckCloudRxButton, SendToCloudRxForm, SettleCloudRxForm } from "@/components/cloudrx/forms";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { COURIERS } from "@/lib/cloudrx/client";
 import { getPatientForCloudRx, listCloudRxOrders } from "@/lib/data/cloudrx";
@@ -36,6 +36,7 @@ export async function CloudRxSection({ requestId, patientId, itemNames, userId, 
                 </li>
               ))}
             </ul>
+            {o.status === "sending" && isDoctor ? <SettleCloudRxForm id={o.id} /> : null}
             {on && o.cloudRxOrderId && o.status !== "cancelled" ? (
               <div className="flex flex-wrap items-start gap-4">
                 {canCheck ? <CheckCloudRxButton id={o.id} /> : null}

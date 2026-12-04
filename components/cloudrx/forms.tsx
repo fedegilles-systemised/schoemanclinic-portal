@@ -8,7 +8,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { cancelCloudRx, checkCloudRxStatus, searchCloudRxProducts, sendToCloudRx, type CloudRxFormState } from "@/lib/cloudrx/actions";
+import { cancelCloudRx, checkCloudRxStatus, searchCloudRxProducts, sendToCloudRx, settleCloudRxSend, type CloudRxFormState } from "@/lib/cloudrx/actions";
 import type { CloudRxProduct } from "@/lib/cloudrx/client";
 
 const initial: CloudRxFormState = {};
@@ -36,7 +36,7 @@ function ItemFields({ index, item, onChange }: { index: number; item: Item; onCh
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-end gap-2">
-            <Field id={`cloudrx-search-${index}`} label="Find it at CloudRx (the start of its name)">
+            <Field id={`cloudrx-search-${index}`} label="Find it at CloudRx: type the first three letters or more of its name">
               <Input
                 id={`cloudrx-search-${index}`}
                 value={item.search}
@@ -44,7 +44,7 @@ function ItemFields({ index, item, onChange }: { index: number; item: Item; onCh
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    search();
+                    if (item.search.trim().length >= 3) search();
                   }
                 }}
                 maxLength={60}
@@ -54,7 +54,10 @@ function ItemFields({ index, item, onChange }: { index: number; item: Item; onCh
               Search
             </Button>
           </div>
-          {item.searchError ? <p className="type-small text-content-muted">{item.searchError}</p> : null}
+          <div aria-live="polite" className="sr-only">
+            {searching ? "Searching CloudRx" : item.results ? `${item.results.length} ${item.results.length === 1 ? "product" : "products"} found` : ""}
+          </div>
+          {item.searchError ? <p role="status" className="type-small text-content-muted">{item.searchError}</p> : null}
           {item.results && item.results.length > 0 ? (
             <ul className="flex flex-col divide-y divide-surface-border rounded-card border border-surface-border">
               {item.results.map((p) => (
@@ -70,7 +73,8 @@ function ItemFields({ index, item, onChange }: { index: number; item: Item; onCh
                     type="button"
                     size="sm"
                     variant="ghost"
-                    aria-label={`Choose ${p.name}`}
+                    disabled={p.controlled}
+                    aria-label={p.controlled ? `${p.name} is a controlled drug and cannot be sent this way` : `Choose ${p.name}`}
                     onClick={() => onChange({ productId: p.productId, medication: p.name, quantity: item.quantity || (p.packSize ? String(p.packSize) : ""), results: null })}
                   >
                     Choose
@@ -169,6 +173,39 @@ export function CancelCloudRxForm({ id }: { id: string }) {
       </ConfirmButton>
       <div className="basis-full">
         <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** For a send CloudRx never confirmed: after checking with CloudRx, record what happened. */
+export function SettleCloudRxForm({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(settleCloudRxSend, initial);
+  const [outcome, setOutcome] = useState<"created" | "not_created">("created");
+  return (
+    <form action={action} className="flex flex-col gap-3 rounded-card border border-surface-border p-4">
+      <input type="hidden" name="id" value={id} />
+      <p className="type-small text-content-muted">Ask CloudRx whether they received this reference, then record the answer here.</p>
+      <div className="flex flex-wrap gap-4">
+        <label className="type-body flex items-center gap-2">
+          <input type="radio" name="outcome" value="created" checked={outcome === "created"} onChange={() => setOutcome("created")} className="size-4 accent-secondary" />
+          CloudRx has it
+        </label>
+        <label className="type-body flex items-center gap-2">
+          <input type="radio" name="outcome" value="not_created" checked={outcome === "not_created"} onChange={() => setOutcome("not_created")} className="size-4 accent-secondary" />
+          CloudRx does not have it
+        </label>
+      </div>
+      {outcome === "created" ? (
+        <Field id={`cloudrx-order-${id}`} label="CloudRx's order number">
+          <Input id={`cloudrx-order-${id}`} name="orderNumber" inputMode="numeric" maxLength={9} required />
+        </Field>
+      ) : null}
+      <FormMessage state={state} />
+      <div>
+        <Button type="submit" size="sm" variant="outline" loading={pending}>
+          Record it
+        </Button>
       </div>
     </form>
   );
