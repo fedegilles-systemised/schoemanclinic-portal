@@ -41,7 +41,7 @@ This is the one list of what we need from you, in order of priority. Everything 
 
 ## What is done on our side
 
-- The dashboard boxes open their list when clicked.
+- The dashboard boxes open their list when clicked, and its fourth box shows the follow-up still to do today.
 - Letters: a doctor writes a consultation letter, edits and signs it; it opens as a PDF with their signature, and a doctor or PA can share it with the patient.
 - Reminders before appointments, sign-off and release as two steps, registration of children by a guardian, saved cards with the late cancellation fee, and prescriptions by email. Reminders, cards and prescriptions by email stay switched off until your answers above.
 - WhatsApp alongside every patient email, ready for when the messaging system is connected.
@@ -49,5 +49,9 @@ This is the one list of what we need from you, in order of priority. Everything 
 - Follow-up after each appointment: the day's patients with five steps each (letter, tasks, prescription, referral, special investigations), replacing the separate tracker.
 - Letter drafts: Claude drafts a consultation letter from the doctor's note for the doctor to check and sign. Switched off until the Anthropic account above is set up.
 - A Letters page across all patients, and team messages that read more like a chat app.
+- Send to CloudRx: a doctor sends an approved repeat to CloudRx, which posts the medicine to the patient. It switches on when CloudRx's keys arrive (item 9).
+- Locations: Harley Street, Wimbledon and Virtual (which replaces "Online"), each with its address under Booking settings.
+- Patient messages bring across GoHighLevel's whole history by themselves and keep it as long as GoHighLevel does; an Unread view, with contacts who are not patients counted too.
+- Every sign-in starts on the Dashboard with the sidebar folded; Follow-up "Everything still to do"; a count on Questions; and switching a team member's account off when they leave.
 - This page, the Messages page and the user flow chart.
 - The answers you gave on 2 December, now in the flow chart and the messages.

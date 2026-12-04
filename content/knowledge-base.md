@@ -25,9 +25,15 @@ Clinic Hub is a patient portal and a clinic portal built around one journey, the
 6. **Doctor review, sign-off and release.** A doctor reviews the report, adds a comment if needed and signs it off (action, with the action, or no action). Releasing it to the patient is a separate step, normally after the patient has been seen.
 7. **Patient view.** Only now can the patient see the results, with a trend against their earlier values.
 
-Since 11 November, Clinic Hub also holds clinical notes, patient booking, call recordings with transcripts, education and wearables. GoHighLevel sends patient email and WhatsApp and keeps tasks, invoices and marketing; Semble is retired in stages; SignatureRx handles prescribing. The section on integrations lists every connection.
+Since 11 November, Clinic Hub has grown into the clinic's whole working system. It holds clinical notes, the diary and booking, call recordings with transcripts, letters (written, drafted from the note, signed, shared with the patient and sent to the GP), follow-up after each appointment, electronic signatures, education, wearables, team messages and every conversation from GoHighLevel. GoHighLevel sends patient email and WhatsApp and keeps invoices and marketing. Semble is being replaced entirely: the team will use Clinic Hub and GoHighLevel only. Prescriptions go out three ways: SignatureRx, CloudRx (the online pharmacy that posts medicine to the patient) and email to a pharmacy. The section on integrations lists every connection.
 
-**Status today:** every step above is built as a screen, except sending the order to the lab and matching its results by barcode, which wait on TDL. Clinical notes, booking and the diary, registration of new patients, repeat prescriptions, feedback, education, wearables and call recording are built too. The Roadmap lists what each remaining piece waits for.
+**Status today (4 December 2026):** everything in this document is built, apart from the patient's own results upload, which is left for later on purpose. What remains is switching things on, and each waits on something outside Clinic Hub:
+
+- **Waiting on the clinic's answers or approvals:** appointment and blood reminders, saved cards and the late cancellation fee, prescriptions by email, letter drafts (the Anthropic account) and CloudRx (its keys, now requested).
+- **Waiting on suppliers:** sending orders to TDL and matching its results by barcode, SignatureRx's live codes, Nordic's lab feed, Oura and WHOOP's approval, and AssemblyAI's data agreement.
+- **Before real patients:** the test run on the Roadmap, clearing the test data, and moving the site to the clinic's domain.
+
+The Waiting list tab says exactly what is needed from you for each.
 
 ## Roles
 
@@ -841,3 +847,4 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - The Dashboard's fourth figure is now Follow-up still to do today. Each appointment missing bloods has a button to open the order or move the appointment; the patient is reminded automatically. Follow-up has "Everything still to do", covering the last two weeks. Built. (4 December 2026)
 - This knowledge base is for the clinic team only: patients and guardians cannot open it. Built. (4 December 2026)
 - A team member leaves: an admin switches their account off, or back on, under Team and settings. They can no longer sign in and their Google Calendar access is withdrawn; nothing they wrote is removed. Built. (4 December 2026)
+- Conversations from GoHighLevel, with patients and with everyone else, are kept in Clinic Hub for as long as GoHighLevel keeps them, with no separate end date (George, for the clinic, 4 December 2026). Unread counts cover the last 30 days, for patients and contacts alike.
