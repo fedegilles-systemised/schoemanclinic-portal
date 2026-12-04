@@ -2,11 +2,10 @@ import { type NextRequest } from "next/server";
 
 import { isGhlConfigured } from "@/lib/env";
 import { json, staffFromOwnPage } from "@/lib/http/clinic-route";
+import type { ImportStep } from "@/lib/patient-messages/import-step";
 import { importStep } from "@/lib/patient-messages/sync";
 
 export const maxDuration = 60;
-
-export type ImportStep = { next: number | null; contacts: number; added: number; error?: string };
 
 /**
  * One step of copying everything GoHighLevel holds, for an admin: send again with `next` until it

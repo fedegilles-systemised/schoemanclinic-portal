@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import type { ImportStep } from "@/app/api/clinic/ghl/import/route";
+import type { ImportStep } from "@/lib/patient-messages/import-step";
 
 /** For an admin: copies everything GoHighLevel holds, a few conversations at a time, showing progress. */
 function ImportGhl() {
+  const router = useRouter();
   const [running, setRunning] = React.useState(false);
   const [progress, setProgress] = React.useState<{ contacts: number; added: number; done: boolean; error?: string } | null>(null);
   const stop = React.useRef(false);
@@ -35,6 +37,8 @@ function ImportGhl() {
         break;
       }
       setProgress({ contacts, added, done: step.next === null });
+      // The inbox behind the button shows what has arrived so far.
+      if (step.added > 0) router.refresh();
       if (step.next === null) break;
       before = step.next;
     }

@@ -108,6 +108,11 @@ function Conversation({
     busy.current = true;
     try {
       const response = await fetch(`/api/clinic/messages/${channelId}${threadId ? `?thread=${threadId}` : ""}`, { method: "POST", cache: "no-store" });
+      // Signed out or timed out: reload, so the person is sent to sign in rather than left looking at the page.
+      if (response.status === 401 || response.redirected) {
+        window.location.reload();
+        return;
+      }
       const next = response.ok ? ((await response.json()) as { messages: ChatMessage[]; thread: ChatMessage[] | null } | null) : null;
       if (next) setFetched({ base: initialMessages, baseThread: initialThread, messages: next.messages, thread: next.thread });
     } catch {

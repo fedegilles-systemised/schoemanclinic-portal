@@ -78,6 +78,11 @@ function PatientConversation({
     busy.current = true;
     try {
       const response = await fetch(`/api/clinic/patient-messages/${patientId}`, { method: "POST", cache: "no-store" });
+      // Signed out or timed out: reload, so the person is sent to sign in rather than left looking at the page.
+      if (response.status === 401 || response.redirected) {
+        window.location.reload();
+        return;
+      }
       const next = response.ok ? ((await response.json()) as { messages: PatientMessage[] | null }).messages : null;
       if (next) setFetched({ base: initialMessages, messages: next });
     } catch {

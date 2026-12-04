@@ -104,8 +104,8 @@ export async function addMembers(_state: MessageFormState, formData: FormData): 
   if (!(await allowAuthAttempt("team-message", user.email))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_chat_members", { _channel: channel.data, _people: people.data });
-  // The open conversation fetches itself again once sent; re-rendering the whole page here would only hold up Send.
   if (error) return { error: readable(error.message) };
+  revalidatePath(`/clinic/messages/${channel.data}`);
   return { sentAt: Date.now() };
 }
 

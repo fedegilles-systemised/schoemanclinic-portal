@@ -113,7 +113,7 @@ export async function updateSession(request: NextRequest) {
 
   const expired = isSessionExpired({
     // The clinic area always has staff limits, whatever the cookie says.
-    kind: pathname === "/clinic" || pathname.startsWith("/clinic/") || pathname === "/knowledge-base" || pathname.startsWith("/knowledge-base/") || pathname.startsWith("/api/google/") ? "staff" : parseSessionKind(kindValue),
+    kind: pathname === "/clinic" || pathname.startsWith("/clinic/") || pathname === "/knowledge-base" || pathname.startsWith("/knowledge-base/") || pathname.startsWith("/api/google/") || pathname.startsWith("/api/clinic/") ? "staff" : parseSessionKind(kindValue),
     authenticatedAt: authenticatedAt(claims, now),
     lastSeen,
     now,
@@ -135,7 +135,10 @@ export async function updateSession(request: NextRequest) {
     return withCsp(redirect);
   }
 
-  if (lastSeen === null || now - lastSeen >= LAST_SEEN_RESOLUTION_SECONDS) {
+  // Background requests from an open page (live conversations, keeping in step with GoHighLevel) are
+  // not the person doing something, so they never count as activity for the idle limit.
+  const background = pathname.startsWith("/api/clinic/");
+  if (!background && (lastSeen === null || now - lastSeen >= LAST_SEEN_RESOLUTION_SECONDS)) {
     supabaseResponse.cookies.set(
       LAST_SEEN_COOKIE,
       await signSessionValue(LAST_SEEN_COOKIE, String(now), claims.sub),
