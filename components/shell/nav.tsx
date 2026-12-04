@@ -109,7 +109,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
 };
 
 const rowClass =
-  "type-table flex h-nav-row items-center gap-3 rounded-card px-3 text-content-inverse-muted no-underline";
+  "type-table flex h-nav-row items-center gap-3 rounded-card border-l-2 border-transparent px-3 text-content-inverse-muted no-underline";
 
 function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts; roles: readonly AppRole[] }) {
   const pathname = usePathname();
@@ -149,7 +149,7 @@ function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts
                 className={cn(
                   rowClass,
                   "transition-colors duration-150 ease-out hover:bg-surface-inverse-raised hover:text-content-inverse",
-                  current && "bg-surface-inverse-raised text-content-inverse",
+                  current && "border-accent bg-surface-inverse-raised text-content-inverse",
                 )}
               >
                 {body}
