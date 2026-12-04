@@ -26,7 +26,7 @@ export default async function ClinicLayout({ children }: { children: React.React
   return (
     <AppShell
       kind="clinic"
-      crumb="Today / Dashboard"
+      crumb="Dashboard"
       user={{ name: user.fullName, roleLabel: ROLE_LABELS[staffRole] }}
       notifications={notifications}
       avatarUrl={avatarUrl}

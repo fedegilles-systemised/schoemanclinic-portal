@@ -14,7 +14,6 @@ import {
   FlaskConical,
   GraduationCap,
   Home,
-  Inbox,
   LayoutGrid,
   Mail,
   ListChecks,
@@ -46,7 +45,10 @@ type NavItem = {
   icon: LucideIcon;
   /** Set only for screens that exist. The rest show as disabled with "Coming soon". */
   href?: string;
-  countKey?: "review" | "imports" | "messages" | "patientMessages";
+  /** The counts shown on the item, added together. */
+  countKeys?: readonly ("review" | "imports" | "messages" | "patientMessages")[];
+  /** Other pages on which the item shows as current (a page it links to from its own). */
+  alsoCurrent?: readonly string[];
   /** Shown only to people who hold one of these roles. Everyone sees an item with none set. */
   roles?: readonly AppRole[];
 };
@@ -58,17 +60,28 @@ export type NavCounts = { review: number; imports: number; messages?: number; pa
 
 const NAV: Record<PortalKind, NavGroup[]> = {
   patient: [
+    { items: [{ label: "Home", icon: Home, href: "/portal" }] },
     {
+      eyebrow: "My health",
       items: [
-        { label: "Home", icon: Home, href: "/portal" },
-        { label: "Lab orders", icon: FlaskConical, href: "/portal/bloods" },
         { label: "My results", icon: Activity, href: "/portal/results" },
+        { label: "Lab orders", icon: FlaskConical, href: "/portal/bloods" },
         { label: "Upload results", icon: Upload },
-        { label: "Education", icon: GraduationCap, href: "/portal/education" },
         { label: "Wearables", icon: Watch, href: "/portal/wearables" },
-        { label: "Prescriptions", icon: Pill, href: "/portal/prescriptions" },
+        { label: "Education", icon: GraduationCap, href: "/portal/education" },
+      ],
+    },
+    {
+      eyebrow: "Care",
+      items: [
         { label: "Appointments", icon: CalendarDays, href: "/portal/appointments" },
+        { label: "Prescriptions", icon: Pill, href: "/portal/prescriptions" },
         { label: "Ask the clinic", icon: MessageSquare, href: "/portal/questions" },
+      ],
+    },
+    {
+      eyebrow: "Documents",
+      items: [
         { label: "Forms", icon: ClipboardCheck, href: "/portal/forms" },
         { label: "Letters and documents", icon: FileText, href: "/portal/documents" },
         { label: "Privacy and consent", icon: Shield, href: "/portal/privacy" },
@@ -77,33 +90,36 @@ const NAV: Record<PortalKind, NavGroup[]> = {
   ],
   clinic: [
     {
-      eyebrow: "Today",
       items: [
         { label: "Dashboard", icon: LayoutGrid, href: "/clinic" },
         { label: "Diary", icon: CalendarRange, href: "/clinic/diary" },
-        { label: "Team messages", icon: MessagesSquare, href: "/clinic/messages", countKey: "messages" },
-        { label: "My calendar", icon: CalendarDays, href: "/clinic/calendar" },
-        { label: "Booking settings", icon: Clock, href: "/clinic/booking" },
+        { label: "Patients", icon: Users, href: "/clinic/patients" },
       ],
     },
     {
-      eyebrow: "Patients",
+      eyebrow: "Inbox",
       items: [
-        { label: "Patient list", icon: Users, href: "/clinic/patients" },
-        { label: "Patient messages", icon: Mail, href: "/clinic/patient-messages", countKey: "patientMessages" },
+        { label: "Patient messages", icon: Mail, href: "/clinic/patient-messages", countKeys: ["patientMessages"] },
+        { label: "Team messages", icon: MessagesSquare, href: "/clinic/messages", countKeys: ["messages"] },
         { label: "Questions", icon: MessageSquare, href: "/clinic/questions" },
-        { label: "Prescriptions", icon: Pill, href: "/clinic/prescriptions", roles: ["doctor", "pa", "admin"] },
-        { label: "Feedback", icon: MessageSquareHeart, href: "/clinic/feedback", roles: ["doctor", "pa", "admin"] },
-        { label: "Results review", icon: ClipboardList, href: "/clinic/results", countKey: "review" },
-        { label: "Import queue", icon: Inbox, href: "/clinic/results#imports", countKey: "imports", roles: ["pa", "doctor", "nurse", "admin"] },
-        { label: "Lab orders", icon: FlaskConical, href: "/clinic/orders", roles: ["doctor", "pa", "admin"] },
       ],
     },
-    { eyebrow: "Clinical", items: [{ label: "Safeguarding alerts", icon: Shield, href: "/clinic/safeguarding", roles: ["doctor", "nurse", "health_coach", "pa", "admin"] }] },
     {
-      eyebrow: "Clinic",
+      eyebrow: "Clinical",
+      items: [
+        // The import queue is a section of the results page; its count joins the reports to review.
+        { label: "Results", icon: ClipboardList, href: "/clinic/results", countKeys: ["review", "imports"] },
+        { label: "Lab orders", icon: FlaskConical, href: "/clinic/orders", roles: ["doctor", "pa", "admin"] },
+        { label: "Prescriptions", icon: Pill, href: "/clinic/prescriptions", roles: ["doctor", "pa", "admin"] },
+        { label: "Safeguarding", icon: Shield, href: "/clinic/safeguarding", roles: ["doctor", "nurse", "health_coach", "pa", "admin"] },
+        { label: "Feedback", icon: MessageSquareHeart, href: "/clinic/feedback", roles: ["doctor", "pa", "admin"] },
+      ],
+    },
+    {
+      eyebrow: "Admin",
       items: [
         { label: "Team and settings", icon: Settings, href: "/clinic/team", roles: ["pa", "admin", "doctor"] },
+        { label: "Booking settings", icon: Clock, href: "/clinic/booking", alsoCurrent: ["/clinic/calendar", "/clinic/late-fees"] },
         { label: "Panels and fees", icon: ListChecks, href: "/clinic/panels", roles: ["admin"] },
         { label: "Results sign-offs", icon: ShieldCheck, href: "/clinic/signoffs", roles: ["admin"] },
         { label: "Education", icon: GraduationCap, href: "/clinic/education" },
@@ -113,6 +129,17 @@ const NAV: Record<PortalKind, NavGroup[]> = {
     },
   ],
 };
+
+function countOf(item: NavItem, counts: NavCounts | undefined): number {
+  return (item.countKeys ?? []).reduce((sum, key) => sum + (counts?.[key] ?? 0), 0);
+}
+
+/** The item is the page shown, or a page under it, or one of the pages it also stands for. */
+function isCurrent(item: NavItem, pathname: string): boolean {
+  if (!item.href) return false;
+  const under = (href: string) => href === pathname || (href !== "/clinic" && href !== "/portal" && pathname.startsWith(`${href}/`));
+  return under(item.href) || (item.alsoCurrent ?? []).some(under);
+}
 
 const rowClass =
   "type-table flex h-nav-row items-center gap-3 rounded-control border-l-2 border-transparent px-3 text-content-inverse-muted no-underline";
@@ -153,9 +180,9 @@ function NavRows({
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
       {groups.map((group, index) => {
-        const holdsCurrent = group.items.some((item) => item.href && (item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`))));
+        const holdsCurrent = group.items.some((item) => isCurrent(item, pathname));
         const closed = foldable && !!group.eyebrow && !(sections[group.eyebrow] ?? holdsCurrent);
-        const waiting = group.items.reduce((sum, item) => sum + (item.countKey ? (counts?.[item.countKey] ?? 0) : 0), 0);
+        const waiting = group.items.reduce((sum, item) => sum + countOf(item, counts), 0);
         const listId = `nav-group-${index}`;
         return (
           <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
@@ -188,7 +215,7 @@ function NavRows({
             ) : null}
             <div id={listId} hidden={closed} className="flex flex-col gap-0.5">
               {group.items.map((item) => {
-                const count = item.countKey ? counts?.[item.countKey] : undefined;
+                const count = countOf(item, counts) || undefined;
                 const body = collapsed ? (
                   <span className="relative">
                     <item.icon aria-hidden />
@@ -213,7 +240,7 @@ function NavRows({
                     </ComingSoon>
                   );
                 }
-                const current = item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`));
+                const current = isCurrent(item, pathname);
                 const link = (
                   <Link
                     key={item.label}
