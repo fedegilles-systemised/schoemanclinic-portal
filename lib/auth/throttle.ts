@@ -27,7 +27,8 @@ type ThrottledAction =
   | "patient-message"
   | "ghl-webhook"
   | "ghl-inbox"
-  | "letter-draft";
+  | "letter-draft"
+  | "cloudrx";
 
 // A clinic shares one address, so the address limit is well above the account limits.
 const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; addressAndAccount: number; account: number }> = {
@@ -67,6 +68,8 @@ const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; 
   "ghl-webhook": { windowSeconds: 60 * 60, address: 3000, addressAndAccount: 3000, account: 3000 },
   // Each draft sends a consultation note to Anthropic and is paid for, so a stuck page or script must not repeat it.
   "letter-draft": { windowSeconds: 60 * 60, address: 60, addressAndAccount: 20, account: 20 },
+  // Each call reaches CloudRx: sends, checks, cancels and product searches.
+  cloudrx: { windowSeconds: 60 * 60, address: 300, addressAndAccount: 120, account: 120 },
   // An open inbox checks GoHighLevel each minute; this keeps several open tabs from using up its limits.
   "ghl-inbox": { windowSeconds: 60 * 60, address: 600, addressAndAccount: 90, account: 90 },
 };
