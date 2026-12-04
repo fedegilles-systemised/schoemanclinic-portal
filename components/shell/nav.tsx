@@ -118,7 +118,8 @@ const rowClass =
 
 /**
  * The navigation. `collapsed` shows icons only, each named in a tooltip with its count as a dot;
- * `foldable` lets each section (Today, Patients and so on) be folded away.
+ * `foldable` makes each section (Today, Patients and so on) a heading that opens and closes it: closed
+ * to start with, except the section holding the current page, and remembered once opened or closed.
  */
 function NavRows({
   kind,
@@ -134,7 +135,7 @@ function NavRows({
   foldable?: boolean;
 }) {
   const pathname = usePathname();
-  const { closedGroups, toggleGroup } = useSidebar();
+  const { sections, setSection } = useSidebar();
   // An item with a role list is hidden from everyone else, and a group left empty goes with it.
   const groups = NAV[kind]
     .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.some((role) => roles.includes(role))) }))
@@ -142,7 +143,8 @@ function NavRows({
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
       {groups.map((group, index) => {
-        const closed = foldable && !!group.eyebrow && closedGroups.includes(group.eyebrow);
+        const holdsCurrent = group.items.some((item) => item.href && (item.href === pathname || (item.href !== "/clinic" && item.href !== "/portal" && pathname.startsWith(`${item.href}/`))));
+        const closed = foldable && !!group.eyebrow && !(sections[group.eyebrow] ?? holdsCurrent);
         const listId = `nav-group-${index}`;
         return (
           <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
@@ -152,7 +154,7 @@ function NavRows({
               ) : foldable ? (
                 <button
                   type="button"
-                  onClick={() => toggleGroup(group.eyebrow!)}
+                  onClick={() => setSection(group.eyebrow!, closed)}
                   aria-expanded={!closed}
                   aria-controls={listId}
                   className="type-eyebrow flex items-center justify-between rounded-control px-3 pt-4.5 pb-2 text-left text-content-inverse-muted transition-colors duration-150 ease-out hover:text-content-inverse"

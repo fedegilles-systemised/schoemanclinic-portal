@@ -15,7 +15,7 @@ import type { NavCounts, PortalKind } from "./nav";
 import { NotificationsBell } from "./notifications-bell";
 import { PatientSwitcher, type SwitcherPatient } from "./patient-switcher";
 import { SidebarContent, type ShellUser } from "./sidebar-content";
-import { CLOSED_GROUPS_COOKIE, SIDEBAR_COOKIE } from "./sidebar-cookies";
+import { parseSections, SECTIONS_COOKIE, SIDEBAR_COOKIE, type SectionChoices } from "./sidebar-cookies";
 import { ShellGrid, SidebarProvider } from "./sidebar-state";
 import { Crumb } from "./crumb";
 import { SessionGuard } from "./session-guard";
@@ -47,18 +47,18 @@ async function AppShell({ kind, crumb, user, notifications, counts, locations, p
   const profileHref = kind === "patient" ? "/portal/profile" : "/clinic/profile";
   const jar = await cookies();
   const collapsed = jar.get(SIDEBAR_COOKIE)?.value === "collapsed";
-  let closedGroups: string[] = [];
+  let sections: SectionChoices = {};
   try {
-    closedGroups = decodeURIComponent(jar.get(CLOSED_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean).slice(0, 10);
+    sections = parseSections(decodeURIComponent(jar.get(SECTIONS_COOKIE)?.value ?? ""));
   } catch {
-    // A damaged cookie only loses which sections were folded.
+    // A damaged cookie only loses which sections were open.
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
       <SessionGuard kind={sessionKind} />
       {demo ? <DemoBanner className="sticky top-0 z-40" /> : null}
-      <SidebarProvider initialCollapsed={collapsed} initialClosedGroups={closedGroups}>
+      <SidebarProvider initialCollapsed={collapsed} initialSections={sections}>
         <ShellGrid>
           <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-surface-inverse shell:block">
             <SidebarContent kind={kind} counts={counts} roles={roles} />
