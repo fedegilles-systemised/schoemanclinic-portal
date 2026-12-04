@@ -540,7 +540,7 @@ Every form a patient sends (feedback, repeat requests and questions to the clini
 
 ## Integrations
 
-Clinic Hub connects to nine systems. Supabase and Resend are in place (Resend on a test domain); the others are agreed in the data model and wait to be built. Every exchange with an outside system will be logged: what moved, in which direction, when, and whether it worked.
+Clinic Hub connects to the systems below. Each row says whether that connection is built and what it still needs. Every exchange with an outside system will be logged: what moved, in which direction, when, and whether it worked.
 
 | System | Used for | Data direction | What is exchanged | Status |
 | --- | --- | --- | --- | --- |

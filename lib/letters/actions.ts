@@ -171,7 +171,7 @@ export async function draftLetterFromNote(patientId: string, letterId: string): 
   // Logged before anything is sent: which patient's note goes to Anthropic, by whom. Never the text.
   const supabase = await trackerClient();
   const logged = await supabase.rpc("log_letter_draft", { _letter: parsed.data.letterId, _model: DRAFT_MODEL });
-  if (logged.error) return { error: "Only the author can draft into their own letter." };
+  if (logged.error) return { error: logged.error.code === "42501" ? "Only the author can draft into their own letter." : "Drafting is not ready yet. Please try again later." };
   return draftLetter({
     firstName: input.patient.firstName,
     doctorName: fullName,
