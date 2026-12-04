@@ -54,7 +54,8 @@ export async function createChannel(_state: MessageFormState, formData: FormData
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_chat_channel", {
     _name: parsed.data.name,
-    _topic: parsed.data.topic || null,
+    // No topic goes to the database as null; the generated types cannot say so.
+    _topic: (parsed.data.topic || null) as string,
     _private: parsed.data.isPrivate,
     _members: parsed.data.members,
   });
@@ -116,7 +117,8 @@ export async function updateChannel(_state: MessageFormState, formData: FormData
   const archive = formData.get("archive") === "yes";
   const topic = archive ? null : text(formData, "topic").trim().slice(0, 250);
   const supabase = await createClient();
-  const { error } = await supabase.rpc("update_chat_channel", { _channel: channel.data, _topic: topic, _archive: archive });
+  // A null topic leaves it unchanged; the generated types cannot say so.
+  const { error } = await supabase.rpc("update_chat_channel", { _channel: channel.data, _topic: topic as string, _archive: archive });
   if (error) return { error: readable(error.message) };
   revalidatePath("/clinic/messages", "layout");
   if (archive) redirect("/clinic/messages");
@@ -160,7 +162,8 @@ export async function postMessage(_state: MessageFormState, formData: FormData):
   const { error } = await supabase.rpc("post_chat_message", {
     _channel: channel.data,
     _body: body,
-    _parent: parent?.success ? parent.data : null,
+    // A message that is not a reply goes to the database with no parent; the generated types cannot say so.
+    _parent: (parent?.success ? parent.data : null) as string,
     _mentions: mentions.success ? mentions.data : [],
     _files: uploaded,
   });

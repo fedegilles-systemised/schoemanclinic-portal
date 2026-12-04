@@ -175,6 +175,136 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chat_channels": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string,"dm_key": string | null,"id": string,"is_private": boolean,"kind": string,"name": string | null,"topic": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by": string,"dm_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind": string,"name"?: string | null,"topic"?: string | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string,"dm_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind"?: string,"name"?: string | null,"topic"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_channels_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_files": {
+                  Row: {
+                    "content_type": string,"created_at": string,"file_name": string,"id": string,"message_id": string,"size_bytes": number,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type": string,"created_at"?: string,"file_name": string,"id"?: string,"message_id": string,"size_bytes": number,"storage_path": string
+                  }
+                  Update: {
+                    "content_type"?: string,"created_at"?: string,"file_name"?: string,"id"?: string,"message_id"?: string,"size_bytes"?: number,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_files_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "chat_messages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_members": {
+                  Row: {
+                    "added_by": string | null,"channel_id": string,"joined_at": string,"last_read_at": string,"left_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"channel_id": string,"joined_at"?: string,"last_read_at"?: string,"left_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"channel_id"?: string,"joined_at"?: string,"last_read_at"?: string,"left_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_members_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_members_channel_id_fkey"
+      columns: ["channel_id"]
+isOneToOne: false
+      referencedRelation: "chat_channels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_messages": {
+                  Row: {
+                    "author_id": string,"body": string,"channel_id": string,"created_at": string,"edited_at": string | null,"id": string,"mentions": (string)[],"parent_id": string | null,"removed_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body": string,"channel_id": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"mentions"?: (string)[],"parent_id"?: string | null,"removed_at"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"channel_id"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"mentions"?: (string)[],"parent_id"?: string | null,"removed_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_messages_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_messages_channel_id_fkey"
+      columns: ["channel_id"]
+isOneToOne: false
+      referencedRelation: "chat_channels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_messages_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "chat_messages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_reactions": {
+                  Row: {
+                    "created_at": string,"message_id": string,"reaction": string,"removed_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"message_id": string,"reaction": string,"removed_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"message_id"?: string,"reaction"?: string,"removed_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_reactions_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "chat_messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_reactions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"clinical_notes": {
                   Row: {
                     "all_options_discussed": boolean,"appointment_id": string | null,"archived_at": string | null,"author_id": string,"body": string,"created_at": string,"customised_options_discussed": boolean,"id": string,"nice_options_discussed": boolean,"options_offered": string | null,"patient_id": string,"side_effects_discussed": boolean,"signed_at": string | null,"signed_by": string | null,"source": Database["public"]['Enums']["note_source"],"status": Database["public"]['Enums']["note_status"],"supersedes_id": string | null,"title": string,"updated_at": string,"version": number
@@ -372,136 +502,6 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "staff_profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_channels": {
-                  Row: {
-                    "archived_at": string | null,"created_at": string,"created_by": string,"dm_key": string | null,"id": string,"is_private": boolean,"kind": string,"name": string | null,"topic": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"created_by": string,"dm_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind": string,"name"?: string | null,"topic"?: string | null
-                  }
-                  Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string,"dm_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind"?: string,"name"?: string | null,"topic"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_channels_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_files": {
-                  Row: {
-                    "content_type": string,"created_at": string,"file_name": string,"id": string,"message_id": string,"size_bytes": number,"storage_path": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "content_type": string,"created_at"?: string,"file_name": string,"id"?: string,"message_id": string,"size_bytes": number,"storage_path": string
-                  }
-                  Update: {
-                    "content_type"?: string,"created_at"?: string,"file_name"?: string,"id"?: string,"message_id"?: string,"size_bytes"?: number,"storage_path"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_files_message_id_fkey"
-      columns: ["message_id"]
-isOneToOne: false
-      referencedRelation: "chat_messages"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_members": {
-                  Row: {
-                    "added_by": string | null,"channel_id": string,"joined_at": string,"last_read_at": string,"left_at": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "added_by"?: string | null,"channel_id": string,"joined_at"?: string,"last_read_at"?: string,"left_at"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "added_by"?: string | null,"channel_id"?: string,"joined_at"?: string,"last_read_at"?: string,"left_at"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_members_added_by_fkey"
-      columns: ["added_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "chat_members_channel_id_fkey"
-      columns: ["channel_id"]
-isOneToOne: false
-      referencedRelation: "chat_channels"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "chat_members_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_messages": {
-                  Row: {
-                    "author_id": string,"body": string,"channel_id": string,"created_at": string,"edited_at": string | null,"id": string,"mentions": string[],"parent_id": string | null,"removed_at": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "author_id": string,"body": string,"channel_id": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"mentions"?: string[],"parent_id"?: string | null,"removed_at"?: string | null
-                  }
-                  Update: {
-                    "author_id"?: string,"body"?: string,"channel_id"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"mentions"?: string[],"parent_id"?: string | null,"removed_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_messages_author_id_fkey"
-      columns: ["author_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "chat_messages_channel_id_fkey"
-      columns: ["channel_id"]
-isOneToOne: false
-      referencedRelation: "chat_channels"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "chat_messages_parent_id_fkey"
-      columns: ["parent_id"]
-isOneToOne: false
-      referencedRelation: "chat_messages"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_reactions": {
-                  Row: {
-                    "created_at": string,"message_id": string,"reaction": string,"removed_at": string | null,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"message_id": string,"reaction": string,"removed_at"?: string | null,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"message_id"?: string,"reaction"?: string,"removed_at"?: string | null,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_reactions_message_id_fkey"
-      columns: ["message_id"]
-isOneToOne: false
-      referencedRelation: "chat_messages"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "chat_reactions_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1957,6 +1957,9 @@ isOneToOne: false
               "action": string,"actor_name": string,"actor_role": Database["public"]['Enums']["app_role"],"created_at": string,"entity": string,"id": number,"patient_name": string,"patient_ref": string
             }[]
                            },
+"add_chat_members":
+{ Args: { "_channel": string,"_people": (string)[] }; Returns: undefined
+                           },
 "appointments_missing_bloods":
 { Args: Record<PropertyKey, never>; Returns: {
               "appointment_id": string,"patient_id": string,"patient_name": string,"starts_at": string
@@ -2000,44 +2003,6 @@ isOneToOne: false
 "clear_entered_lab_details":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"add_chat_members":
-{ Args: { "_channel": string,"_people": string[] }; Returns: undefined
-                           },
-"create_chat_channel":
-{ Args: { "_members": string[],"_name": string,"_private": boolean,"_topic": string | null }; Returns: string
-                           },
-"edit_chat_message":
-{ Args: { "_body": string,"_message": string }; Returns: undefined
-                           },
-"join_chat_channel":
-{ Args: { "_channel": string }; Returns: undefined
-                           },
-"leave_chat_channel":
-{ Args: { "_channel": string }; Returns: undefined
-                           },
-"mark_chat_read":
-{ Args: { "_channel": string }; Returns: undefined
-                           },
-"my_chat_conversations":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "channel_id": string,"is_private": boolean,"kind": string,"last_message_at": string | null,"name": string | null,"people": string | null,"topic": string | null,"unread": number
-            }[]
-                           },
-"open_direct_message":
-{ Args: { "_people": string[] }; Returns: string
-                           },
-"post_chat_message":
-{ Args: { "_body": string,"_channel": string,"_files": Json | null,"_mentions": string[] | null,"_parent": string | null }; Returns: string
-                           },
-"remove_chat_message":
-{ Args: { "_message": string }; Returns: undefined
-                           },
-"toggle_chat_reaction":
-{ Args: { "_message": string,"_reaction": string }; Returns: undefined
-                           },
-"update_chat_channel":
-{ Args: { "_archive": boolean,"_channel": string,"_topic": string | null }; Returns: undefined
-                           },
 "clinic_diary":
 { Args: { "_from": string,"_to": string }; Returns: {
               "booked_online": boolean,"can_open": boolean,"clinic_ref": string,"clinician_id": string,"duration_min": number,"id": string,"location_id": string,"new_patient": boolean,"patient_id": string,"patient_name": string,"source": Database["public"]['Enums']["appt_source"],"starts_at": string,"status": Database["public"]['Enums']["appt_status"],"type": string
@@ -2059,6 +2024,9 @@ isOneToOne: false
                            },
 "confirm_signaturerx_send":
 { Args: { "_id": string,"_srx_id": string }; Returns: undefined
+                           },
+"create_chat_channel":
+{ Args: { "_members": (string)[],"_name": string,"_private": boolean,"_topic": string }; Returns: string
                            },
 "create_invitation":
 { Args: { "_can_act"?: boolean,"_confirm_email_mismatch"?: boolean,"_email": string,"_full_name"?: string,"_inviter": string,"_job_title"?: string,"_kind": Database["public"]['Enums']["invitation_kind"],"_new_patient"?: Json,"_patient_id"?: string,"_relationship"?: Database["public"]['Enums']["guardian_relationship"],"_role"?: Database["public"]['Enums']["app_role"],"_token_hash": string }; Returns: string
@@ -2089,6 +2057,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "feedback_id": string,"patient_id": string
             }[]
+                           },
+"edit_chat_message":
+{ Args: { "_body": string,"_message": string }; Returns: undefined
                            },
 "enter_report":
 { Args: { "_document_id"?: string,"_import_id"?: string,"_items": Json,"_lab_name"?: string,"_patient": string,"_sample_date": string }; Returns: string
@@ -2139,6 +2110,9 @@ isOneToOne: false
 "has_my_signaturerx_code":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"join_chat_channel":
+{ Args: { "_channel": string }; Returns: undefined
+                           },
 "lab_order_notes":
 { Args: { "_order": string }; Returns: string
                            },
@@ -2146,6 +2120,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "for_patient": string,"order_id": string
             }[]
+                           },
+"leave_chat_channel":
+{ Args: { "_channel": string }; Returns: undefined
                            },
 "log_feedback_export":
 { Args: { "_rows": number,"_set": string }; Returns: undefined
@@ -2158,6 +2135,9 @@ isOneToOne: false
                            },
 "mark_appointment_no_show":
 { Args: { "_appointment": string }; Returns: undefined
+                           },
+"mark_chat_read":
+{ Args: { "_channel": string }; Returns: undefined
                            },
 "mark_google_revocation":
 { Args: { "_id": string,"_revoked": boolean }; Returns: undefined
@@ -2183,6 +2163,11 @@ isOneToOne: false
 "move_appointment":
 { Args: { "_appointment": string,"_location"?: string,"_staff": string,"_starts_at": string }; Returns: undefined
                            },
+"my_chat_conversations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "channel_id": string,"is_private": boolean,"kind": string,"last_message_at": string,"name": string,"people": string,"topic": string,"unread": number
+            }[]
+                           },
 "my_registration":
 { Args: { "_patient"?: string }; Returns: {
               "address_line1": string,"address_line2": string,"city": string,"country": string,"date_of_birth": string,"email": string,"first_name": string,"gender": string,"is_own": boolean,"last_name": string,"may_complete": boolean,"needed": boolean,"patient_id": string,"phone": string,"postcode": string,"sex": string
@@ -2198,6 +2183,9 @@ isOneToOne: false
               "ends_at": string,"starts_at": string
             }[]
                            },
+"open_direct_message":
+{ Args: { "_people": (string)[] }; Returns: string
+                           },
 "order_follow_ups":
 { Args: Record<PropertyKey, never>; Returns: {
               "lapsed_at": string,"next_appointment": string,"order_id": string,"order_ref": string,"patient_id": string,"patient_name": string
@@ -2207,6 +2195,9 @@ isOneToOne: false
 { Args: { "_patient": string }; Returns: {
               "clinic_ref": string,"patient_id": string,"reason": string
             }[]
+                           },
+"post_chat_message":
+{ Args: { "_body": string,"_channel": string,"_files": Json,"_mentions": (string)[],"_parent": string }; Returns: string
                            },
 "queue_feedback":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2268,6 +2259,9 @@ isOneToOne: false
                            },
 "release_report":
 { Args: { "_action_note"?: string,"_comment"?: string,"_outcome"?: string,"_report": string }; Returns: undefined
+                           },
+"remove_chat_message":
+{ Args: { "_message": string }; Returns: undefined
                            },
 "remove_google_calendar_connection":
 { Args: { "_user": string }; Returns: undefined
@@ -2334,6 +2328,9 @@ isOneToOne: false
 "submit_registration":
 { Args: { "_d": Json }; Returns: string
                            },
+"toggle_chat_reaction":
+{ Args: { "_message": string,"_reaction": string }; Returns: undefined
+                           },
 "unchecked_online_patients":
 { Args: Record<PropertyKey, never>; Returns: {
               "for_patient": string
@@ -2349,6 +2346,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "for_patient": string,"order_id": string,"reminder": number
             }[]
+                           },
+"update_chat_channel":
+{ Args: { "_archive": boolean,"_channel": string,"_topic": string }; Returns: undefined
                            },
 "update_wearable_tokens":
 { Args: { "_access_encrypted": string,"_connection": string,"_expires_at": string,"_refresh_encrypted": string }; Returns: undefined
