@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 /*
  * Tables, columns and functions from migrations newer than lib/database.types.ts
  * (20261208120000_post_consult_tracker.sql, 20261209120000_letters_to_gps.sql and
- * 20261210120000_document_signatures.sql), typed here until
+ * 20261210120000_document_signatures.sql and 20261212120000_cloudrx.sql), typed here until
  * the types are next generated with `pnpm db:types`. Then delete this file and use createClient()
  * from lib/supabase/server.ts directly. It is the same session client: row-level security applies.
  */
@@ -52,6 +52,25 @@ type SignatureRow = {
   certificate_document_id: string | null;
   withdrawn_at: string | null;
 };
+type CloudRxOrderRow = {
+  id: string;
+  repeat_request_id: string;
+  patient_id: string;
+  clinic_order_id: string;
+  cloudrx_order_id: number | null;
+  status: string;
+  items: unknown;
+  courier_code: string;
+  payment_type: string;
+  tracking_id: string | null;
+  dispatched_at: string | null;
+  last_error: string | null;
+  cancel_reason: string | null;
+  sent_by: string;
+  sent_at: string;
+  last_checked_at: string | null;
+  cancelled_at: string | null;
+};
 type GpColumns = { gp_practice: string | null; gp_address: string | null; gp_email: string | null; gp_letters_consent: boolean };
 
 type PendingDatabase = Omit<Database, "public"> & {
@@ -72,6 +91,7 @@ type PendingDatabase = Omit<Database, "public"> & {
       appointment_actions: { Row: ActionRow; Insert: never; Update: never; Relationships: [] };
       letter_deliveries: { Row: DeliveryRow; Insert: never; Update: never; Relationships: [] };
       document_signatures: { Row: SignatureRow; Insert: never; Update: never; Relationships: [] };
+      cloudrx_orders: { Row: CloudRxOrderRow; Insert: never; Update: never; Relationships: [] };
     };
     Functions: Pub["Functions"] & {
       set_appointment_action: { Args: { _appointment: string; _kind: string; _status: string; _note: string }; Returns: undefined };
@@ -82,6 +102,12 @@ type PendingDatabase = Omit<Database, "public"> & {
       sign_document: { Args: { _request: string; _name: string }; Returns: undefined };
       withdraw_signature: { Args: { _request: string }; Returns: undefined };
       file_signature_record: { Args: { _request: string; _path: string; _title: string }; Returns: string };
+      can_send_to_cloudrx: { Args: { _request: string }; Returns: boolean };
+      start_cloudrx_send: { Args: { _request: string; _by: string; _items: unknown; _courier: string; _payment: string }; Returns: { order_row_id: string; clinic_order_id: string }[] };
+      finish_cloudrx_send: { Args: { _id: string; _order: number }; Returns: undefined };
+      fail_cloudrx_send: { Args: { _id: string; _reason: string }; Returns: undefined };
+      refresh_cloudrx_order: { Args: { _id: string; _status: string; _tracking: string; _dispatched: string | null; _cancel_reason: string }; Returns: undefined };
+      cancel_cloudrx_order: { Args: { _id: string; _reason: string; _by: string }; Returns: undefined };
     };
   };
 };

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
+import { CloudRxSection } from "@/components/cloudrx/section";
 import { PharmacySection } from "@/components/pharmacy/section";
 import { DecisionForm, RefundRepeatButton, WithdrawRequestButton } from "@/components/prescriptions/forms";
 import { RequestAnswers, RequestStagePill } from "@/components/prescriptions/parts";
@@ -128,6 +129,15 @@ export default async function ClinicRepeatRequestPage({ params, searchParams }: 
         canResolve={user.roles.includes("doctor") || user.isAdmin}
         approved={request.status === "approved" && request.cancelledAt === null}
         names={Object.fromEntries(names)}
+      />
+      <CloudRxSection
+        requestId={request.id}
+        patientId={request.patientId}
+        itemNames={request.items.map((item) => item.name)}
+        userId={user.id}
+        isDoctor={user.roles.includes("doctor")}
+        canCheck={canDecide}
+        approved={request.status === "approved" && request.cancelledAt === null}
       />
       <PharmacySection requestId={request.id} itemNames={request.items.map((item) => item.name)} userId={user.id} isDoctor={user.roles.includes("doctor")} approved={request.status === "approved" && request.cancelledAt === null} />
       {request.stage === "unpaid" && canDecide ? <WithdrawRequestButton requestId={request.id} byClinic /> : null}
