@@ -754,13 +754,16 @@ export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { refer
  * A message a team member writes to a patient from Clinic Hub, sent through GoHighLevel. The text is
  * theirs, set out in the clinic's email page; nothing is added to it but the sign-off.
  */
-export function patientMessageEmail({ siteUrl, subject, body }: Base & { subject: string; body: string }): EmailContent {
+/** A message written by the clinic team. `toPatient` false for someone in GoHighLevel who is not a patient, such as a lead. */
+export function patientMessageEmail({ siteUrl, subject, body, toPatient = true }: Base & { subject: string; body: string; toPatient?: boolean }): EmailContent {
   const paragraphs = body
     .trim()
     .split(/\n{2,}/)
     .map((block) => paragraph(escapeHtml(block).replace(/\n/g, "<br />")))
     .join("");
-  const reason = "You are receiving this email because you are a patient of The Schoeman Clinic.";
+  const reason = toPatient
+    ? "You are receiving this email because you are a patient of The Schoeman Clinic."
+    : "You are receiving this email because you have been in touch with The Schoeman Clinic.";
   return {
     subject,
     html: renderEmail({

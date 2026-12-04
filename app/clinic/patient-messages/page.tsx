@@ -10,7 +10,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getPatientInbox, getUnmatchedSenders } from "@/lib/data/patient-messages";
+import { getContactInbox, getPatientInbox } from "@/lib/data/patient-messages";
 import { isGhlConfigured } from "@/lib/env";
 import { formatDate, formatTime, londonDate } from "@/lib/format";
 import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
@@ -18,24 +18,26 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Patient messages · The Schoeman Clinic" };
 
-/** Every patient's emails and WhatsApps with the clinic, newest conversation first. */
+/** Every conversation the clinic has in GoHighLevel, newest first: patients, and for PAs and admins everyone else too. */
 export default async function PatientMessagesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.isSuspended || !user.isStaff) redirect("/clinic");
-  const seesUnmatched = user.roles.some((r) => r === "pa" || r === "admin");
-  const [inbox, unmatched] = await Promise.all([getPatientInbox(), seesUnmatched ? getUnmatchedSenders() : Promise.resolve([])]);
+  // PAs and admins also see everyone in GoHighLevel who is not linked to a patient, such as leads.
+  const seesContacts = user.roles.some((r) => r === "pa" || r === "admin");
+  const [patients, contacts] = await Promise.all([getPatientInbox(), seesContacts ? getContactInbox() : Promise.resolve([])]);
+  const inbox = [
+    ...patients.map((r) => ({ key: r.patientId, href: `/clinic/patient-messages/${r.patientId}`, name: r.patientName, detail: r.clinicRef, contact: false, lastAt: r.lastAt, lastChannel: r.lastChannel, lastDirection: r.lastDirection, preview: r.preview, unread: r.unread })),
+    ...contacts.map((r) => ({ key: r.contactId, href: `/clinic/patient-messages/contact/${r.contactId}`, name: r.label, detail: null, contact: true, lastAt: r.lastAt, lastChannel: r.lastChannel, lastDirection: r.lastDirection, preview: r.preview, unread: 0 })),
+  ].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
   const today = londonDate();
 
   return (
     <>
-      <PageHeader eyebrow="Patients" title="Patient messages" description="Every conversation with patients in GoHighLevel, on every channel, kept in step both ways. Reply here by email or WhatsApp; other channels are answered in GoHighLevel.">
-        {seesUnmatched ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/clinic/patient-messages/unmatched">
-              Other contacts
-              {unmatched.length > 0 ? <Badge className="ml-1">{unmatched.length}</Badge> : null}
-            </Link>
+      <PageHeader eyebrow="Patients" title="Patient messages" description={seesContacts ? "Every conversation in GoHighLevel, patients and other contacts, on every channel, kept in step both ways. Open anyone to read and reply by email or WhatsApp; other channels are answered in GoHighLevel." : "Every conversation with patients in GoHighLevel, on every channel, kept in step both ways. Reply here by email or WhatsApp; other channels are answered in GoHighLevel."}>
+        {seesContacts ? (
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/clinic/patient-messages/unmatched">See dismissed contacts</Link>
           </Button>
         ) : null}
       </PageHeader>
@@ -47,15 +49,15 @@ export default async function PatientMessagesPage() {
         </Card>
       ) : null}
       {inbox.length === 0 ? (
-        <EmptyState>No patient messages yet. They appear here as patients reply, and when you open a patient&apos;s messages.</EmptyState>
+        <EmptyState>No messages yet. They appear here as people reply, and when you open a patient&apos;s messages.</EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-surface-border overflow-hidden rounded-card border border-surface-border bg-surface-raised">
           {inbox.map((row) => {
             const Icon = CHANNEL_ICONS[row.lastChannel];
             return (
-              <li key={row.patientId}>
+              <li key={row.key}>
                 <Link
-                  href={`/clinic/patient-messages/${row.patientId}`}
+                  href={row.href}
                   prefetch={false}
                   className="flex items-center gap-4 px-5 py-4 text-content no-underline transition-colors duration-150 ease-out hover:bg-surface-sunken"
                 >
@@ -63,8 +65,9 @@ export default async function PatientMessagesPage() {
                   <span className="sr-only">{CHANNEL_LABELS[row.lastChannel]}: </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className={cn("type-value", row.unread > 0 && "font-semibold")}>{row.patientName}</span>
-                      <span className="type-small text-content-muted">{row.clinicRef}</span>
+                      <span className={cn("type-value", row.unread > 0 && "font-semibold")}>{row.name}</span>
+                      {row.detail ? <span className="type-small text-content-muted">{row.detail}</span> : null}
+                      {row.contact ? <Badge variant="outline">Contact</Badge> : null}
                     </div>
                     <p className="type-small truncate text-content-muted">
                       {row.lastDirection === "outbound" ? "Clinic: " : ""}
