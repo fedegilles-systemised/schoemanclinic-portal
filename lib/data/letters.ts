@@ -258,10 +258,10 @@ export async function getSupplementLines(patientId: string): Promise<string> {
     .slice(0, 20000);
 }
 
-export type GpSending = { at: string; to: string; outcome: "sent" | "failed" | "sending" };
+export type GpSending = { at: string; to: string; email: string; outcome: "sent" | "failed" | "sending" };
 
 /** Where a letter may go to the GP (null if it may not) and every time it was sent there. */
-export async function getGpSending(patientId: string, letterId: string): Promise<{ gp: string | null; sendings: GpSending[] }> {
+export async function getGpSending(patientId: string, letterId: string): Promise<{ gp: string | null; gpEmail: string | null; sendings: GpSending[] }> {
   const supabase = await pendingClient();
   const [patient, deliveries] = await Promise.all([
     supabase.from("patient_profiles").select("gp_practice, gp_email, gp_letters_consent").eq("id", patientId).maybeSingle(),
@@ -270,9 +270,11 @@ export async function getGpSending(patientId: string, letterId: string): Promise
   const p = patient.data;
   return {
     gp: p?.gp_letters_consent && p.gp_email ? [p.gp_practice, p.gp_email].filter(Boolean).join(", ") : null,
+    gpEmail: p?.gp_letters_consent ? p.gp_email : null,
     sendings: (deliveries.data ?? []).map((d) => ({
       at: d.sent_at ?? d.failed_at ?? d.created_at,
       to: [d.recipient_name, d.recipient_email].filter(Boolean).join(", "),
+      email: d.recipient_email,
       outcome: d.sent_at ? "sent" : d.failed_at ? "failed" : "sending",
     })),
   };

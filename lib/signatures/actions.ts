@@ -19,6 +19,14 @@ import { pendingAdmin, pendingClient } from "@/lib/supabase/pending";
 
 export type SignatureFormState = { error?: string; saved?: string };
 
+/** The PDF writer prints Latin-1 only: accents are kept where it can, anything else becomes a question mark. */
+function printable(text: string): string {
+  return [...text.normalize("NFC")]
+    .map((ch) => (ch.charCodeAt(0) <= 0xff ? ch : ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "")))
+    .join("")
+    .replace(/[^\u0000-\u00ff]/g, "?");
+}
+
 const GENERIC_FAILURE = "That did not work. Please try again.";
 const ASKERS = ["doctor", "nurse", "pa"] as const;
 
@@ -49,7 +57,7 @@ export async function requestSignature(_state: SignatureFormState, formData: For
   let told = false;
   try {
     const siteUrl = getSiteUrl();
-    const patient = await createAdminClient().from("patient_profiles").select("first_name").eq("id", parsed.data.patientId).maybeSingle();
+    const patient = await supabase.from("patient_profiles").select("first_name").eq("id", parsed.data.patientId).maybeSingle();
     const delivery = await notifyPatient(parsed.data.patientId, {
       topic: "messages",
       notice: { title: "A document to sign", body: "The clinic has asked you to read and sign a document.", link: "/portal/documents" },
@@ -94,14 +102,24 @@ export async function signDocument(_state: SignatureFormState, formData: FormDat
   const request = await getSignature(patient.id, parsed.data.requestId);
   if (!request) return { error: "That request could not be found." };
 
+  // The file must still be the one the clinic asked about: its fingerprint is checked again now.
+  const admin = createAdminClient();
+  const typed = pendingAdmin(admin);
+  const asked = await typed.from("document_signatures").select("document_sha256, document_id").eq("id", parsed.data.requestId).single();
+  const file = asked.data ? await admin.from("documents").select("storage_path").eq("id", asked.data.document_id).single() : null;
+  const bytes = file?.data ? await admin.storage.from("documents").download(file.data.storage_path) : null;
+  if (!asked.data || !bytes?.data) return { error: "This document is no longer available. Please contact the clinic." };
+  if (createHash("sha256").update(Buffer.from(await bytes.data.arrayBuffer())).digest("hex") !== asked.data.document_sha256) {
+    return { error: "This document has changed since the clinic asked you to sign it. Please contact the clinic." };
+  }
+
   const supabase = await pendingClient();
   const { error } = await supabase.rpc("sign_document", { _request: parsed.data.requestId, _name: parsed.data.name });
   if (error) return { error: friendly(error) };
 
   // The signature record: written by the server, filed among the patient's documents.
+  let filed = false;
   try {
-    const admin = createAdminClient();
-    const typed = pendingAdmin(admin);
     const row = await typed.from("document_signatures").select("signed_at, signer_name, signer_role, document_sha256").eq("id", parsed.data.requestId).single();
     if (row.error || !row.data.signed_at) throw new Error("Signature not found");
     const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "long", timeZone: "Europe/London" }).format(new Date(row.data.signed_at));
@@ -109,8 +127,8 @@ export async function signDocument(_state: SignatureFormState, formData: FormDat
       [
         { text: "The Schoeman Clinic", bold: true, size: 16 },
         { text: "Signature record", bold: true, size: 13, gap: 16 },
-        { text: `Document: ${request.documentTitle}`, gap: 12 },
-        { text: `Signed by: ${row.data.signer_name}${row.data.signer_role === "guardian" ? ", as guardian" : ""}`, gap: 6 },
+        { text: `Document: ${printable(request.documentTitle)}`, gap: 12 },
+        { text: `Signed by: ${printable(row.data.signer_name ?? "")}${row.data.signer_role === "guardian" ? ", as guardian" : ""}`, gap: 6 },
         { text: `Signed on: ${when}`, gap: 6 },
         { text: "How: signed in to the clinic's patient portal, typed their full name and confirmed they had read the document.", gap: 6 },
         { text: `Fingerprint of the document (SHA-256): ${row.data.document_sha256}`, gap: 12 },
@@ -126,11 +144,12 @@ export async function signDocument(_state: SignatureFormState, formData: FormDat
       .select("id")
       .single();
     if (doc.error) throw new Error("Document row failed");
-    await typed.from("document_signatures").update({ certificate_document_id: doc.data.id }).eq("id", parsed.data.requestId);
+    const linked = await typed.from("document_signatures").update({ certificate_document_id: doc.data.id }).eq("id", parsed.data.requestId).is("certificate_document_id", null);
+    filed = !linked.error;
   } catch {
     // The signature itself is recorded; the team can see it on the record even without the PDF.
     console.error("Signature record PDF not filed.");
   }
   revalidatePath("/portal/documents");
-  redirect("/portal/documents?signed=1");
+  redirect(filed ? "/portal/documents?signed=1" : "/portal/documents?signed=2");
 }

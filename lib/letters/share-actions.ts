@@ -94,6 +94,10 @@ export async function sendLetterToGp(_state: ShareLetterState, formData: FormDat
   const { patientId, letterId } = parsed.data;
   const letter = await getLetter(patientId, letterId);
   if (!letter || letter.status !== "signed") return { error: "Only a signed letter can be sent." };
+  // The GP never hears about results before the patient: the same rule as sharing with the patient.
+  if (writesAboutResults(letter.content) && (await hasUnreleasedReport(patientId))) {
+    return { error: "This letter writes about results, and a report for this patient is not released yet. Release it first." };
+  }
 
   let pdf: Buffer;
   try {

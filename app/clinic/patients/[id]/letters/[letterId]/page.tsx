@@ -108,7 +108,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                 </p>
               ))}
               {gpSending.gp ? (
-                gpSending.sendings.some((s) => s.outcome !== "failed") ? null : <SendToGpForm patientId={record.id} letterId={letter.id} gp={gpSending.gp} />
+                gpSending.sendings.some((s) => s.outcome !== "failed" && s.email.toLowerCase() === gpSending.gpEmail?.toLowerCase()) ? null : <SendToGpForm patientId={record.id} letterId={letter.id} gp={gpSending.gp} />
               ) : (
                 <p className="type-small text-content-muted">To send letters to their GP, a PA adds the GP&apos;s email and the patient&apos;s agreement under their contact details.</p>
               )}

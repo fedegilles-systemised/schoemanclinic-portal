@@ -41,7 +41,11 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       {signed ? (
         <div className="mb-6">
           <Alert variant="success">
-            <AlertDescription>Thank you. Your signature is recorded, and a copy of the signature record is in your documents.</AlertDescription>
+            <AlertDescription>
+              {signed === "2"
+                ? "Thank you. Your signature is recorded. The clinic will add the signature record to your documents."
+                : "Thank you. Your signature is recorded, and a copy of the signature record is in your documents."}
+            </AlertDescription>
           </Alert>
         </div>
       ) : null}

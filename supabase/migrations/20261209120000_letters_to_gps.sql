@@ -63,9 +63,10 @@ revoke all on function private.letter_signed_follow_up() from public, anon, auth
 alter table public.patient_profiles
   add column gp_practice text check (char_length(gp_practice) <= 200),
   add column gp_address text check (char_length(gp_address) <= 500),
-  add column gp_email text check (char_length(gp_email) <= 254 and gp_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  -- NHS mail only, so a typo cannot send a letter to a stranger's private address.
+  add column gp_email text check (char_length(gp_email) <= 254 and gp_email ~* '^[^@\s]+@nhs\.net$'),
   add column gp_letters_consent boolean not null default false;
-comment on column public.patient_profiles.gp_email is 'The GP practice''s email for letters, usually an nhs.net address.';
+comment on column public.patient_profiles.gp_email is 'The GP practice''s nhs.net email for letters.';
 comment on column public.patient_profiles.gp_letters_consent is 'The patient agrees that the clinic sends their letters to this GP. Recorded by a PA.';
 
 grant update (gp_practice, gp_address, gp_email, gp_letters_consent) on public.patient_profiles to authenticated;
@@ -122,7 +123,7 @@ begin
   if not found or not private.in_scope(l.patient_id) then
     raise exception 'You cannot send this letter.' using errcode = '42501';
   end if;
-  if l.status <> 'signed' then
+  if l.status <> 'signed' or l.archived_at is not null then
     raise exception 'Only a signed letter can be sent.' using errcode = '22023';
   end if;
   select * into p from public.patient_profiles where id = l.patient_id and archived_at is null;
@@ -135,11 +136,13 @@ begin
   if p.gp_email is null then
     raise exception 'There is no GP email on the patient''s record.' using errcode = '22023';
   end if;
+  -- Once per address: a letter sent to a wrong address can go again once the address is corrected.
   if exists (
     select 1 from public.letter_deliveries d
-    where d.letter_id = _letter and d.failed_at is null and (d.sent_at is not null or d.created_at > now() - interval '5 minutes')
+    where d.letter_id = _letter and lower(d.recipient_email) = lower(p.gp_email) and d.failed_at is null
+      and (d.sent_at is not null or d.created_at > now() - interval '5 minutes')
   ) then
-    raise exception 'This letter has already been sent to the GP.' using errcode = '23505';
+    raise exception 'This letter has already been sent to this GP address.' using errcode = '23505';
   end if;
   insert into public.letter_deliveries (letter_id, patient_id, recipient_name, recipient_email, sent_by)
   values (_letter, l.patient_id, p.gp_practice, p.gp_email, staff)

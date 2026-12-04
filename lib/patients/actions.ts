@@ -94,7 +94,7 @@ const contactSchema = z.object({
     .string()
     .trim()
     .max(254, "Use 254 characters or fewer for the GP's email address.")
-    .refine((value) => value === "" || z.email().safeParse(value).success, "Enter a valid email address for the GP."),
+    .refine((value) => value === "" || (z.email().safeParse(value).success && /@nhs\.net$/i.test(value)), "Enter the practice's nhs.net email address."),
   gpConsent: z.boolean(),
   // Sex at birth: it decides which panels and prescriptions a patient gets, so it is chosen, never typed.
   sex: z.enum(["", "F", "M"], { message: "Choose female, male or leave it unrecorded." }),

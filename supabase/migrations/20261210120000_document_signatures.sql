@@ -62,8 +62,9 @@ begin
   if not found or d.patient_id is null or not private.in_scope(d.patient_id) then
     raise exception 'You cannot open this document.' using errcode = '42501';
   end if;
-  if d.archived_at is not null or d.file_removed_at is not null or lower(d.storage_path) not like '%.pdf' then
-    raise exception 'Only a PDF on the record can be signed.' using errcode = '22023';
+  if d.archived_at is not null or d.file_removed_at is not null or lower(d.storage_path) not like '%.pdf'
+    or d.kind not in ('letter', 'referral', 'other') then
+    raise exception 'Only a letter, referral or other PDF on the record can be signed.' using errcode = '22023';
   end if;
   if _sha256 is null or _sha256 !~ '^[0-9a-f]{64}$' then
     raise exception 'The file could not be read.' using errcode = '22023';
@@ -103,6 +104,12 @@ begin
   end if;
   if s.withdrawn_at is not null then
     raise exception 'The clinic withdrew this request.' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.documents d
+    where d.id = s.document_id and d.archived_at is null and d.file_removed_at is null and d.shared_with_patient
+  ) then
+    raise exception 'This document is no longer available. Please contact the clinic.' using errcode = '22023';
   end if;
   if _name is null or char_length(btrim(_name)) not between 2 and 200 then
     raise exception 'Type your full name to sign.' using errcode = '22023';

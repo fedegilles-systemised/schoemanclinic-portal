@@ -62,7 +62,7 @@ export function PatientContactForm({ patientId, contact }: { patientId: string; 
           <Field id="contact-gp-practice" label="GP practice">
             <Input id="contact-gp-practice" name="gpPractice" defaultValue={contact.gpPractice} maxLength={200} autoComplete="off" />
           </Field>
-          <Field id="contact-gp-email" label="GP practice email, for letters">
+          <Field id="contact-gp-email" label="GP practice nhs.net email, for letters">
             <Input id="contact-gp-email" name="gpEmail" type="email" defaultValue={contact.gpEmail} maxLength={254} autoComplete="off" />
           </Field>
           <Field id="contact-gp-address" label="GP practice address">
