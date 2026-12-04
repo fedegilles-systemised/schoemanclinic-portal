@@ -49,7 +49,9 @@ create table public.chat_channels (
 );
 comment on table public.chat_channels is 'A team channel (open or private) or a direct message between staff. Archived, never deleted.';
 comment on column public.chat_channels.dm_key is 'For a direct message: its members'' ids in order, so the same people reopen the same conversation.';
-create unique index chat_channels_name_key on public.chat_channels (name) where kind = 'channel' and archived_at is null;
+-- Open channel names are unique. Private channels are not checked against anything, so a name
+-- cannot reveal that a private channel exists.
+create unique index chat_channels_name_key on public.chat_channels (name) where kind = 'channel' and not is_private and archived_at is null;
 create index chat_channels_created_by_idx on public.chat_channels (created_by);
 
 create table public.chat_members (
@@ -172,6 +174,17 @@ as $$
   select m.channel_id from public.chat_messages m where m.id = _message;
 $$;
 
+-- A removed message's files are no longer shown to anyone; the rows and objects are kept.
+create function private.chat_message_live(_message uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.chat_messages m where m.id = _message and m.removed_at is null);
+$$;
+
 alter table public.chat_channels enable row level security;
 alter table public.chat_channels force row level security;
 alter table public.chat_members enable row level security;
@@ -185,7 +198,8 @@ alter table public.chat_files force row level security;
 
 revoke all on table public.chat_channels, public.chat_members, public.chat_messages, public.chat_reactions, public.chat_files
   from public, anon, authenticated;
-revoke delete, truncate on public.chat_channels, public.chat_members, public.chat_messages, public.chat_reactions, public.chat_files
+-- No server code needs the chat tables: the service role gets nothing.
+revoke all on public.chat_channels, public.chat_members, public.chat_messages, public.chat_reactions, public.chat_files
   from service_role;
 grant select on public.chat_channels, public.chat_members, public.chat_messages, public.chat_reactions, public.chat_files to authenticated;
 
@@ -201,9 +215,9 @@ create policy "Staff read messages in conversations they can see" on public.chat
 create policy "Staff read reactions in conversations they can see" on public.chat_reactions
   for select to authenticated
   using (private.chat_can_see(private.chat_message_channel(message_id)));
-create policy "Staff read files in conversations they can see" on public.chat_files
+create policy "Staff read files of messages not removed, in conversations they can see" on public.chat_files
   for select to authenticated
-  using (private.chat_can_see(private.chat_message_channel(message_id)));
+  using (private.chat_can_see(private.chat_message_channel(message_id)) and private.chat_message_live(message_id));
 
 -- Writes -----------------------------------------------------------------------------------------------------
 
@@ -260,7 +274,8 @@ begin
   if clean !~ '^[a-z0-9][a-z0-9-]{0,39}$' then
     raise exception 'Use letters, numbers and dashes for the name, up to 40.' using errcode = '22023';
   end if;
-  if exists (select 1 from public.chat_channels c where c.kind = 'channel' and c.name = clean and c.archived_at is null) then
+  if not coalesce(_private, false)
+    and exists (select 1 from public.chat_channels c where c.kind = 'channel' and not c.is_private and c.name = clean and c.archived_at is null) then
     raise exception 'There is already a channel called %.', clean using errcode = '23505';
   end if;
   insert into public.chat_channels (kind, name, topic, is_private, created_by)
@@ -362,7 +377,8 @@ begin
 end;
 $$;
 
--- A member renames a channel, changes its topic or archives it.
+-- A member changes a channel's topic. Archiving, which cannot be undone in the app, is for the person
+-- who made the channel, or an admin.
 create function private.update_chat_channel(_channel uuid, _topic text, _archive boolean)
 returns void
 language plpgsql
@@ -375,6 +391,11 @@ begin
   if not private.chat_is_member(_channel)
     or not exists (select 1 from public.chat_channels c where c.id = _channel and c.kind = 'channel' and c.archived_at is null) then
     raise exception 'Only members of a channel can change it.' using errcode = '42501';
+  end if;
+  if coalesce(_archive, false) and not (
+    exists (select 1 from public.chat_channels c where c.id = _channel and c.created_by = me) or private.has_role('admin')
+  ) then
+    raise exception 'Only the person who made the channel, or an admin, can archive it.' using errcode = '42501';
   end if;
   if _topic is not null and char_length(btrim(_topic)) > 250 then
     raise exception 'Use 250 characters or fewer for the topic.' using errcode = '22023';
@@ -538,8 +559,10 @@ as $$
 declare
   me uuid := private.chat_require_user();
 begin
-  update public.chat_members set last_read_at = now()
-  where channel_id = _channel and user_id = me and left_at is null;
+  -- Written only when something newer has arrived, so an open tab does not write on every check.
+  update public.chat_members m set last_read_at = now()
+  where m.channel_id = _channel and m.user_id = me and m.left_at is null
+    and exists (select 1 from public.chat_messages x where x.channel_id = _channel and x.created_at > m.last_read_at);
 end;
 $$;
 
@@ -618,7 +641,7 @@ as $$ select * from private.my_chat_conversations(); $$;
 
 revoke all on function
   private.is_chat_user(uuid), private.chat_is_member(uuid), private.chat_can_see(uuid), private.chat_message_channel(uuid),
-  private.chat_require_user(), private.chat_check_people(uuid[], uuid),
+  private.chat_message_live(uuid), private.chat_require_user(), private.chat_check_people(uuid[], uuid),
   private.create_chat_channel(text, text, boolean, uuid[]), public.create_chat_channel(text, text, boolean, uuid[]),
   private.open_direct_message(uuid[]), public.open_direct_message(uuid[]),
   private.join_chat_channel(uuid), public.join_chat_channel(uuid),
@@ -634,7 +657,8 @@ revoke all on function
   from public, anon, authenticated;
 
 -- Row-level security and the storage policy call these for signed-in people.
-grant execute on function private.is_chat_user(uuid), private.chat_is_member(uuid), private.chat_can_see(uuid), private.chat_message_channel(uuid)
+grant execute on function private.is_chat_user(uuid), private.chat_is_member(uuid), private.chat_can_see(uuid), private.chat_message_channel(uuid),
+  private.chat_message_live(uuid)
   to authenticated;
 grant execute on function
   private.chat_require_user(), private.chat_check_people(uuid[], uuid),
@@ -668,7 +692,7 @@ as $$
   select exists (
     select 1 from public.chat_files f
     join public.chat_messages m on m.id = f.message_id
-    where f.storage_path = _name and private.chat_can_see(m.channel_id)
+    where f.storage_path = _name and m.removed_at is null and private.chat_can_see(m.channel_id)
   );
 $$;
 revoke all on function private.can_read_chat_object(text) from public, anon, authenticated;
@@ -686,10 +710,21 @@ create policy "Members upload files into their conversations" on storage.objects
     and private.chat_is_member(private.try_uuid(split_part(name, '/', 1)))
   );
 
--- Every member of the staff starts in #general, an open channel for the whole team.
-insert into public.chat_channels (kind, name, topic, is_private, created_by)
-select 'channel', 'general', 'The whole team', false, p.id
-from public.profiles p
-join public.user_roles r on r.user_id = p.id and r.role = 'admin'
-order by p.created_at
-limit 1;
+-- #general, an open channel for the whole team, with every current staff member in it. Made by the
+-- first admin (or, failing one, the first staff member); a database with no staff yet gets none.
+with maker as (
+  select p.id
+  from public.profiles p
+  join public.user_roles r on r.user_id = p.id and r.role <> 'patient'
+  where private.is_chat_user(p.id)
+  order by (r.role = 'admin') desc, p.created_at
+  limit 1
+), made as (
+  insert into public.chat_channels (kind, name, topic, is_private, created_by)
+  select 'channel', 'general', 'The whole team', false, id from maker
+  returning id, created_by
+)
+insert into public.chat_members (channel_id, user_id, added_by)
+select made.id, p.id, made.created_by
+from made, public.profiles p
+where private.is_chat_user(p.id);

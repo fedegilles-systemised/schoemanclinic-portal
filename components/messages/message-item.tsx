@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ChatMessage } from "@/lib/data/messages";
 import { formatDate, formatTime, initials } from "@/lib/format";
 import { editMessage, removeMessage, toggleReaction } from "@/lib/messages/actions";
-import { REACTIONS, type ReactionKey } from "@/lib/messages/constants";
+import { MAX_MESSAGE_LENGTH, REACTIONS, type ReactionKey } from "@/lib/messages/constants";
 import { cn } from "@/lib/utils";
 
 export const REACTION_ICONS: Record<ReactionKey, LucideIcon> = {
@@ -87,7 +87,7 @@ function MessageItem({
               run(() => editMessage(message.id, draft), () => setEditing(false));
             }}
           >
-            <Textarea aria-label="Edit message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={4000} />
+            <Textarea aria-label="Edit message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={MAX_MESSAGE_LENGTH} />
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={pending}>
                 Save
@@ -106,7 +106,6 @@ function MessageItem({
             {message.files.map((file) =>
               file.type.startsWith("image/") ? (
                 <a key={file.id} href={`/clinic/messages/files/${file.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-card border border-surface-border">
-                  {/* A stable, cached address: the image is fetched once, not on every refresh. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/clinic/messages/files/${file.id}`} alt={file.name} loading="lazy" className="max-h-56 max-w-72 object-contain" />
                 </a>
@@ -142,7 +141,7 @@ function MessageItem({
                   aria-pressed={r.mine}
                   className={cn(
                     "type-small inline-flex h-pill items-center gap-1 rounded-pill border px-2 tabular-nums transition-colors duration-150 ease-out [&_svg]:size-3.5",
-                    r.mine ? "border-secondary-border bg-accent-subtle text-content" : "border-surface-border bg-surface-raised text-content-muted hover:border-secondary-border",
+                    r.mine ? "border-secondary-border bg-surface-selected font-semibold text-content" : "border-surface-border bg-surface-raised text-content-muted hover:border-secondary-border",
                   )}
                 >
                   <Icon aria-hidden />
@@ -167,7 +166,7 @@ function MessageItem({
       </div>
 
       {canAct && !message.removed && !editing ? (
-        <div className="absolute top-1.5 right-2 flex items-center gap-0.5 rounded-card border border-surface-border bg-surface-raised opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="absolute top-1.5 right-2 flex items-center gap-0.5 rounded-card border border-surface-border bg-surface-raised opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="ghost" aria-label="Add a reaction" className="size-control-sm">

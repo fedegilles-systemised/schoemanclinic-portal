@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { z } from "zod";
 
 import { CLINIC_REF_PATTERN, REACTIONS, type ReactionKey } from "@/lib/messages/constants";
 import { createClient } from "@/lib/supabase/server";
@@ -213,6 +214,8 @@ export async function getMessages(channelId: string, userId: string, limit = 100
 
 /** A thread: its first message and the replies, oldest first. */
 export async function getThread(channelId: string, parentId: string, userId: string): Promise<ChatMessage[]> {
+  // The ids go into a filter string, so they must be UUIDs.
+  if (!z.uuid().safeParse(channelId).success || !z.uuid().safeParse(parentId).success) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("chat_messages")

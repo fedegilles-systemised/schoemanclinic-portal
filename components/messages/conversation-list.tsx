@@ -50,7 +50,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
           name="q"
           aria-label="Search messages"
           placeholder="Search messages"
-          className="type-table h-control-sm w-full rounded-card border border-surface-border bg-surface-raised pr-3 pl-9 text-content placeholder:text-content-muted focus:border-secondary-border focus:outline-none"
+          className="type-table h-control-sm w-full rounded-card border border-surface-border bg-surface-raised pr-3 pl-9 text-content placeholder:text-content-muted focus:border-secondary-border"
         />
       </form>
 

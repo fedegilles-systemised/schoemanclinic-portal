@@ -148,7 +148,7 @@ function Composer({
             if (!pending && !tooBig && (body.trim() || files.length > 0)) formRef.current?.requestSubmit();
           }
         }}
-        className="type-body block max-h-48 min-h-16 w-full resize-y bg-transparent px-3.5 pt-3 text-content placeholder:text-content-muted focus:outline-none"
+        className="type-body block max-h-48 min-h-16 w-full resize-y bg-transparent px-3.5 pt-3 text-content placeholder:text-content-muted"
       />
 
       {files.length > 0 ? (

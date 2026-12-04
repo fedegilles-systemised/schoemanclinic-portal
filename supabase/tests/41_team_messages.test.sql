@@ -99,6 +99,27 @@ select pg_temp.become('a0000000-0000-4000-8000-000000000006');
 select ok(not private.can_read_chat_object((select id from ids where name = 'dm')::text || '/0e000000-0000-4000-8000-000000000001.pdf'), 'an admin outside it does not');
 reset role;
 
+-- A removed message's files are no longer readable by anyone.
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select lives_ok($$ select public.remove_chat_message((select message_id from public.chat_files where storage_path like (select id from ids where name = 'dm')::text || '/%')) $$, 'the message with the file is removed');
+reset role;
+select pg_temp.become('a0000000-0000-4000-8000-000000000001');
+select ok(not private.can_read_chat_object((select id from ids where name = 'dm')::text || '/0e000000-0000-4000-8000-000000000001.pdf'), 'its file can no longer be read');
+select is((select count(*)::int from public.chat_files), 0, 'nor listed');
+reset role;
+
+-- Leaving a private channel ends access at once; archiving is for its maker or an admin.
+select pg_temp.become('a0000000-0000-4000-8000-000000000001');
+select throws_ok($$ select public.update_chat_channel((select id from ids where name = 'private'), null, true) $$, '42501', null, 'a member who did not make a channel cannot archive it');
+select lives_ok($$ select public.leave_chat_channel((select id from ids where name = 'private')) $$, 'leaving a private channel');
+select is((select count(*)::int from public.chat_messages where channel_id = (select id from ids where name = 'private')), 0, 'its messages are gone from view');
+reset role;
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select lives_ok($$ select public.create_chat_channel('doctors-only', null, true, '{}') $$, 'a private channel name reveals nothing about other private channels');
+select lives_ok($$ select public.update_chat_channel((select id from ids where name = 'private'), null, true) $$, 'the maker archives the channel');
+reset role;
+select ok(not has_table_privilege('service_role', 'public.chat_messages', 'select'), 'the service role cannot read messages');
+
 select ok(not has_function_privilege('anon', 'public.post_chat_message(uuid, text, uuid, uuid[], jsonb)', 'execute'), 'nobody signed out can post');
 
 select * from finish();

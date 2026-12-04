@@ -26,7 +26,7 @@ function PeoplePicker({ people, name, legend }: { people: ChatPerson[]; name: st
             className="type-table flex cursor-pointer items-center gap-3 border-b border-surface-border px-3 py-2.5 text-content last:border-b-0 hover:bg-surface-sunken"
             hidden={!shown.includes(person)}
           >
-            <input type="checkbox" name={name} value={person.id} className="size-4 accent-primary" />
+            <input type="checkbox" name={name} value={person.id} className="size-4 accent-secondary" />
             {person.name}
           </label>
         ))}
@@ -57,7 +57,7 @@ function NewChannelForm({ people }: { people: ChatPerson[] }) {
         <Input id="channel-topic" name="topic" maxLength={250} />
       </div>
       <label className="type-table flex items-start gap-3 text-content">
-        <input type="checkbox" name="private" className="mt-1 size-4 accent-primary" />
+        <input type="checkbox" name="private" className="mt-1 size-4 accent-secondary" />
         <span>
           Private channel
           <span className="type-small block text-content-muted">Only the people in it can see it or read it. Admins included.</span>
