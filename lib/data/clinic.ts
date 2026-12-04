@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getUnreadMessageCount } from "@/lib/data/messages";
 import type { Database } from "@/lib/database.types";
 import { addDays, daysBetween, londonDate, londonDayStart } from "@/lib/format";
 import { isOutOfRange } from "@/lib/results";
@@ -203,13 +204,14 @@ export async function getClinicHome(locationId: string | null): Promise<ClinicHo
 }
 
 /** Counts for the sidebar. */
-export async function getClinicNavCounts(): Promise<{ review: number; imports: number }> {
+export async function getClinicNavCounts(): Promise<{ review: number; imports: number; messages: number }> {
   const supabase = await createClient();
-  const [review, imports] = await Promise.all([
+  const [review, imports, messages] = await Promise.all([
     supabase.from("lab_reports").select("id", { count: "exact", head: true }).eq("status", "awaiting_review"),
     supabase.from("result_imports").select("id", { count: "exact", head: true }).in("status", ["needs_match", "matched"]),
+    getUnreadMessageCount(),
   ]);
-  return { review: review.count ?? 0, imports: imports.count ?? 0 };
+  return { review: review.count ?? 0, imports: imports.count ?? 0, messages };
 }
 
 export type MissingBloods = { appointmentId: string; patientId: string; patientName: string; startsAt: string };
