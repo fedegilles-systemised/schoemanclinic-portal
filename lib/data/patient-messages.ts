@@ -60,7 +60,8 @@ export async function getUnreadPatientMessageCount(): Promise<number> {
       // Contacts who are not patients, for PAs and admins: the database answers 0 for anyone else.
       pendingClient().then((supabase) => supabase.rpc("contact_unread_count", {} as Record<PropertyKey, never>)),
     ]);
-    return patients.reduce((sum, r) => sum + r.unread, 0) + (contacts.data ?? 0);
+    // Conversations with something unread, as the Unread button counts them.
+    return patients.filter((r) => r.unread > 0).length + (contacts.data ?? 0);
   } catch {
     return 0;
   }

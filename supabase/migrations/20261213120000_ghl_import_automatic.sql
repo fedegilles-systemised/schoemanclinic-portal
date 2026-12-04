@@ -185,8 +185,11 @@ begin
   if not exists (select 1 from public.user_roles r where r.user_id = _user and r.role <> 'patient') then
     raise exception 'That is not a member of the team.' using errcode = '22023';
   end if;
+  if exists (select 1 from public.profiles p where p.id = _user and p.status = 'invited') then
+    raise exception 'They have not accepted their invitation yet. Withdraw the invitation instead.' using errcode = '22023';
+  end if;
   update public.profiles set status = case when _suspended then 'suspended' else 'active' end::public.account_status
-  where id = _user and status <> 'invited';
+  where id = _user;
 end;
 $$;
 create function public.set_team_member_suspended(_user uuid, _suspended boolean)
