@@ -84,3 +84,27 @@ returns void language sql security invoker set search_path = ''
 as $$ select private.mark_contact_messages_read(_contact); $$;
 revoke all on function private.mark_contact_messages_read(text), public.mark_contact_messages_read(text) from public, anon, authenticated;
 grant execute on function private.mark_contact_messages_read(text), public.mark_contact_messages_read(text) to authenticated;
+
+-- For the sidebar: how many contacts (not patients) have written in the last 30 days since this PA
+-- or admin last opened them. Older history, such as the imported years, is not counted as unread.
+create function private.contact_unread_count()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when (select private.has_role('pa')) or (select private.has_role('admin')) then
+    (select count(distinct m.ghl_contact_id)::integer
+     from public.patient_messages m
+     left join public.contact_message_reads r on r.ghl_contact_id = m.ghl_contact_id and r.user_id = (select auth.uid())
+     where m.patient_id is null and m.archived_at is null and m.direction = 'inbound' and m.channel <> 'call'
+       and m.sent_at > now() - interval '30 days'
+       and m.sent_at > coalesce(r.read_at, '-infinity'::timestamptz))
+  else 0 end;
+$$;
+create function public.contact_unread_count()
+returns integer language sql stable security invoker set search_path = ''
+as $$ select private.contact_unread_count(); $$;
+revoke all on function private.contact_unread_count(), public.contact_unread_count() from public, anon, authenticated;
+grant execute on function private.contact_unread_count(), public.contact_unread_count() to authenticated;

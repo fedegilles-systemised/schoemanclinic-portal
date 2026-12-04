@@ -110,6 +110,7 @@ type PendingDatabase = Omit<Database, "public"> & {
       fail_cloudrx_send: { Args: { _id: string; _reason: string }; Returns: undefined };
       refresh_cloudrx_order: { Args: { _id: string; _status: string; _tracking: string; _dispatched: string | null; _cancel_reason: string }; Returns: undefined };
       cancel_cloudrx_order: { Args: { _id: string; _reason: string; _by: string }; Returns: undefined };
+      contact_unread_count: { Args: Record<PropertyKey, never>; Returns: number };
       mark_contact_messages_read: { Args: { _contact: string }; Returns: undefined };
       ghl_import_state: { Args: Record<PropertyKey, never>; Returns: { cursor_ms: number | null; finished_at: string | null }[] };
       save_ghl_import: { Args: { _cursor_ms: number | null; _finished: boolean }; Returns: undefined };

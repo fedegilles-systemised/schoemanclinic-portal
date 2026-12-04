@@ -47,7 +47,7 @@ type NavItem = {
   /** Set only for screens that exist. The rest show as disabled with "Coming soon". */
   href?: string;
   /** The counts shown on the item, added together. */
-  countKeys?: readonly ("review" | "imports" | "messages" | "patientMessages")[];
+  countKeys?: readonly ("review" | "imports" | "messages" | "patientMessages" | "questions")[];
   /** Other pages on which the item shows as current (a page it links to from its own). */
   alsoCurrent?: readonly string[];
   /** Shown only to people who hold one of these roles. Everyone sees an item with none set. */
@@ -57,7 +57,7 @@ type NavItem = {
 type NavGroup = { eyebrow?: string; items: NavItem[] };
 
 export type PortalKind = "patient" | "clinic";
-export type NavCounts = { review: number; imports: number; messages?: number; patientMessages?: number };
+export type NavCounts = { review: number; imports: number; messages?: number; patientMessages?: number; questions?: number };
 
 const NAV: Record<PortalKind, NavGroup[]> = {
   patient: [
@@ -103,7 +103,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       items: [
         { label: "Patient messages", icon: Mail, href: "/clinic/patient-messages", countKeys: ["patientMessages"] },
         { label: "Team messages", icon: MessagesSquare, href: "/clinic/messages", countKeys: ["messages"] },
-        { label: "Questions", icon: MessageSquare, href: "/clinic/questions" },
+        { label: "Questions", icon: MessageSquare, href: "/clinic/questions", countKeys: ["questions"] },
       ],
     },
     {

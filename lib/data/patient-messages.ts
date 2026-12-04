@@ -55,7 +55,12 @@ export async function getPatientInbox(): Promise<InboxRow[]> {
 
 export async function getUnreadPatientMessageCount(): Promise<number> {
   try {
-    return (await getPatientInbox()).reduce((sum, r) => sum + r.unread, 0);
+    const [patients, contacts] = await Promise.all([
+      getPatientInbox(),
+      // Contacts who are not patients, for PAs and admins: the database answers 0 for anyone else.
+      pendingClient().then((supabase) => supabase.rpc("contact_unread_count", {} as Record<PropertyKey, never>)),
+    ]);
+    return patients.reduce((sum, r) => sum + r.unread, 0) + (contacts.data ?? 0);
   } catch {
     return 0;
   }
@@ -156,7 +161,9 @@ export async function getContactInbox(): Promise<ContactInboxRow[]> {
   const rows = new Map<string, ContactInboxRow>();
   for (const m of data) {
     // Written messages from them since this person last opened the conversation.
-    const isUnread = m.direction === "inbound" && m.channel !== "call" && Date.parse(m.sent_at) > (readAt.get(m.ghl_contact_id) ?? 0);
+    // Only the last 30 days count, so the imported history is not thousands of unread conversations.
+    const isUnread =
+      m.direction === "inbound" && m.channel !== "call" && Date.parse(m.sent_at) > Math.max(readAt.get(m.ghl_contact_id) ?? 0, Date.now() - 30 * 86_400_000);
     const row = rows.get(m.ghl_contact_id);
     if (row) {
       if (row.label === "Unknown contact" && m.sender_label) row.label = m.sender_label;

@@ -59,7 +59,7 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
   cookieStore.set(SIDEBAR_COOKIE, "collapsed", { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   cookieStore.delete(SECTIONS_COOKIE);
   const returnPath = parseReturnPath(formData.get("next"));
-  redirect(returnPath && user.isAdmin ? returnPath : home);
+  redirect(returnPath && user.isStaff ? returnPath : home);
 }
 
 export async function requestPasswordReset(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -107,5 +107,8 @@ export async function signOut(): Promise<void> {
   cookieStore.delete(LAST_SEEN_COOKIE);
   cookieStore.delete(SESSION_KIND_COOKIE);
   cookieStore.delete(PORTAL_PATIENT_COOKIE);
+  // A shared computer: the next person starts with the sidebar as everyone does.
+  cookieStore.delete(SIDEBAR_COOKIE);
+  cookieStore.delete(SECTIONS_COOKIE);
   redirect("/login");
 }
