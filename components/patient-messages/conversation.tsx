@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Mail, MessageCircle, SendHorizontal } from "lucide-react";
 
+import { CHANNEL_ICONS } from "@/components/patient-messages/channel-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { PatientMessage } from "@/lib/data/patient-messages";
 import { formatLongDate, formatTime } from "@/lib/format";
 import { refreshPatientConversation, sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
+import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 15_000;
@@ -20,7 +22,7 @@ function dayOf(iso: string): string {
 
 function Bubble({ message }: { message: PatientMessage }) {
   const outbound = message.direction === "outbound";
-  const Icon = message.channel === "email" ? Mail : MessageCircle;
+  const Icon = CHANNEL_ICONS[message.channel];
   return (
     <div className={cn("flex", outbound ? "justify-end" : "justify-start")}>
       <article
@@ -31,12 +33,12 @@ function Bubble({ message }: { message: PatientMessage }) {
       >
         <div className="type-small mb-1 flex flex-wrap items-center gap-x-2 text-content-muted">
           <Icon aria-hidden className="size-3.5" />
-          <span>{message.channel === "email" ? "Email" : "WhatsApp"}</span>
+          <span>{CHANNEL_LABELS[message.channel]}</span>
           <span>{outbound ? (message.sentByName ? `from ${message.sentByName}` : "from the clinic") : "from the patient"}</span>
           <time dateTime={message.sentAt}>{formatTime(message.sentAt)}</time>
         </div>
         {message.subject ? <p className="type-value mb-1 text-content">{message.subject}</p> : null}
-        <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || "(no text)"}</p>
+        <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || (message.channel === "call" ? (outbound ? "Call from the clinic" : "Call from the patient") : "(no text)")}</p>
       </article>
     </div>
   );

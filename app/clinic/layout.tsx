@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 
+import { GhlMirror } from "@/components/patient-messages/ghl-mirror";
 import { AppShell } from "@/components/shell/app-shell";
 import { getCurrentUser, homePathFor } from "@/lib/auth/session";
 import { getClinicNavCounts } from "@/lib/data/clinic";
 import { getAvatarUrl } from "@/lib/data/profile";
 import { getLocations, getNotifications } from "@/lib/data/shell";
+
+// Keeping in step with GoHighLevel (GhlMirror) can take most of a minute on a first fetch.
+export const maxDuration = 60;
 
 const ROLE_LABELS = { doctor: "Doctor", pa: "PA", health_coach: "Longevity coach", nurse: "Nurse", admin: "Admin", patient: "Patient" } as const;
 
@@ -35,6 +39,7 @@ export default async function ClinicLayout({ children }: { children: React.React
       locations={locations}
       switchTo={user.hasPatientView ? { href: "/portal", label: "Patient view" } : undefined}
     >
+      <GhlMirror />
       {children}
     </AppShell>
   );

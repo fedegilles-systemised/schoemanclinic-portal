@@ -4,26 +4,26 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import { CLOSED_GROUPS_COOKIE, SIDEBAR_COOKIE } from "./sidebar-cookies";
-
+import { formatSections, SECTIONS_COOKIE, SIDEBAR_COOKIE, type SectionChoices } from "./sidebar-cookies";
 
 type SidebarState = {
   collapsed: boolean;
   toggle: () => void;
-  closedGroups: string[];
-  toggleGroup: (eyebrow: string) => void;
+  /** Sections opened or closed by hand. The rest start closed, except the one holding the current page. */
+  sections: SectionChoices;
+  setSection: (eyebrow: string, open: boolean) => void;
 };
 
-const SidebarContext = React.createContext<SidebarState>({ collapsed: false, toggle: () => {}, closedGroups: [], toggleGroup: () => {} });
+const SidebarContext = React.createContext<SidebarState>({ collapsed: false, toggle: () => {}, sections: {}, setSection: () => {} });
 
 function remember(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=31536000; samesite=lax`;
 }
 
-/** Whether the sidebar is a slim strip of icons, and which sections are folded away. */
-function SidebarProvider({ initialCollapsed, initialClosedGroups, children }: { initialCollapsed: boolean; initialClosedGroups: string[]; children: React.ReactNode }) {
+/** Whether the sidebar is a slim strip of icons, and which sections are open. */
+function SidebarProvider({ initialCollapsed, initialSections, children }: { initialCollapsed: boolean; initialSections: SectionChoices; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(initialCollapsed);
-  const [closedGroups, setClosedGroups] = React.useState(initialClosedGroups);
+  const [sections, setSections] = React.useState(initialSections);
   const value = React.useMemo<SidebarState>(
     () => ({
       collapsed,
@@ -32,15 +32,15 @@ function SidebarProvider({ initialCollapsed, initialClosedGroups, children }: { 
           remember(SIDEBAR_COOKIE, was ? "open" : "collapsed");
           return !was;
         }),
-      closedGroups,
-      toggleGroup: (eyebrow) =>
-        setClosedGroups((list) => {
-          const next = list.includes(eyebrow) ? list.filter((g) => g !== eyebrow) : [...list, eyebrow];
-          remember(CLOSED_GROUPS_COOKIE, next.join(","));
+      sections,
+      setSection: (eyebrow, open) =>
+        setSections((was) => {
+          const next = { ...was, [eyebrow]: open };
+          remember(SECTIONS_COOKIE, formatSections(next));
           return next;
         }),
     }),
-    [collapsed, closedGroups],
+    [collapsed, sections],
   );
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }

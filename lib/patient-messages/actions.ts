@@ -9,8 +9,8 @@ import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { getPatientMessages, type PatientMessage } from "@/lib/data/patient-messages";
 import { patientMessageEmail } from "@/lib/email/templates/app";
 import { getSiteUrl, isGhlConfigured } from "@/lib/env";
-import { recentConversationContacts, sendEmail, sendWhatsApp } from "@/lib/ghl/client";
-import { contactForPatient, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
+import { sendEmail, sendWhatsApp } from "@/lib/ghl/client";
+import { contactForPatient, importStep, mirrorRecent, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -128,25 +128,39 @@ export async function refreshPatientConversation(patientId: string): Promise<Pat
 }
 
 /**
- * The inbox: fetches the conversations most recently active in GoHighLevel for contacts that are
- * patients, so messages sent from GoHighLevel itself appear too. Returns how many were new.
+ * Keeps Clinic Hub in step with GoHighLevel while the team is using it: every contact whose
+ * conversation changed in GoHighLevel is fetched, so messages sent from GoHighLevel itself, and on
+ * every channel, appear too. Returns how many messages were new.
  */
-export async function refreshPatientInbox(): Promise<number> {
+export async function mirrorFromGhl(): Promise<number> {
   const user = await requireStaff();
   if (!isGhlConfigured()) return 0;
   if (!(await allowAuthAttempt("ghl-inbox", user.email))) return 0;
   try {
-    const contacts = await recentConversationContacts(15);
-    const admin = createAdminClient();
-    const { data: linked } = await admin.from("patient_profiles").select("ghl_contact_id").in("ghl_contact_id", contacts);
-    let added = 0;
-    for (const row of linked ?? []) {
-      if (row.ghl_contact_id) added += (await syncContact(row.ghl_contact_id)) ?? 0;
-    }
-    if (added > 0) revalidatePath("/clinic/patient-messages");
+    const added = await mirrorRecent();
+    if (added > 0) revalidatePath("/clinic/patient-messages", "layout");
     return added;
   } catch {
     return 0;
+  }
+}
+
+export type ImportStep = { next: number | null; contacts: number; added: number; error?: string };
+
+/**
+ * One step of copying everything GoHighLevel holds, for an admin: run again with `next` until it
+ * comes back null. Contacts already fetched are skipped, so it can be stopped and started again.
+ */
+export async function importFromGhl(before: number | null): Promise<ImportStep> {
+  const user = await requireStaff();
+  if (!user.isAdmin) return { next: null, contacts: 0, added: 0, error: "Only an admin can run the import." };
+  if (!isGhlConfigured()) return { next: null, contacts: 0, added: 0, error: "GoHighLevel is not connected." };
+  try {
+    const step = await importStep(typeof before === "number" && Number.isFinite(before) ? before : null);
+    if (step.added > 0) revalidatePath("/clinic/patient-messages", "layout");
+    return step;
+  } catch {
+    return { next: before, contacts: 0, added: 0, error: "GoHighLevel could not be reached. Try again in a minute; it carries on where it stopped." };
   }
 }
 
@@ -164,7 +178,7 @@ export async function linkUnmatchedSender(_state: LinkState, formData: FormData)
   redirect(`/clinic/patient-messages/${patient.data}`);
 }
 
-/** A PA or admin undoes a wrong GoHighLevel link; the contact's messages go back to Unmatched. */
+/** A PA or admin undoes a wrong GoHighLevel link; the contact's messages go back to Other contacts. */
 export async function unlinkPatientContact(formData: FormData): Promise<void> {
   await requireStaff();
   const patient = z.uuid().safeParse(formData.get("patient"));
@@ -181,5 +195,15 @@ export async function dismissUnmatchedSender(formData: FormData): Promise<void> 
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(contact)) return;
   const supabase = await createClient();
   await supabase.rpc("dismiss_unmatched_contact", { _contact: contact });
+  revalidatePath("/clinic/patient-messages", "layout");
+}
+
+/** A PA or admin brings back a contact dismissed by mistake, with all their messages. */
+export async function restoreDismissedSender(formData: FormData): Promise<void> {
+  await requireStaff();
+  const contact = String(formData.get("contact") ?? "");
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(contact)) return;
+  const supabase = await createClient();
+  await supabase.rpc("restore_dismissed_contact", { _contact: contact });
   revalidatePath("/clinic/patient-messages", "layout");
 }

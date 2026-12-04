@@ -2052,6 +2052,9 @@ isOneToOne: false
 "check_identity":
 { Args: { "_patient": string }; Returns: undefined
                            },
+"claim_ghl_mirror_run":
+{ Args: { "_gap_seconds": number }; Returns: boolean
+                           },
 "clear_entered_lab_details":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2160,6 +2163,11 @@ isOneToOne: false
 "get_staff_directory":
 { Args: Record<PropertyKey, never>; Returns: {
               "avatar_path": string,"clinical_role": Database["public"]['Enums']["staff_role"],"full_name": string,"job_title": string,"profile_id": string,"staff_id": string
+            }[]
+                           },
+"ghl_sync_times":
+{ Args: { "_contacts": (string)[] }; Returns: {
+              "backfill": Json,"complete": boolean,"ghl_contact_id": string,"synced_at": string
             }[]
                            },
 "ghl_synced_at":
@@ -2353,8 +2361,14 @@ isOneToOne: false
 "resend_invitation":
 { Args: { "_invitation": string,"_inviter": string,"_token_hash": string }; Returns: string
                            },
+"restore_dismissed_contact":
+{ Args: { "_contact": string }; Returns: undefined
+                           },
 "revoke_invitation":
 { Args: { "_invitation": string,"_inviter": string }; Returns: undefined
+                           },
+"save_ghl_backfill":
+{ Args: { "_backfill": Json,"_complete": boolean,"_contact": string }; Returns: undefined
                            },
 "save_google_calendar_connection":
 { Args: { "_google_email": string,"_refresh_token_encrypted": string,"_scope": string,"_user": string }; Returns: undefined
