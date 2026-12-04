@@ -137,7 +137,8 @@ We made these choices to keep moving. Each is built as described. If one is wron
 
 - Load the clinic's real list of panels, prices, tubes and preparation.
 - Run the whole bloods loop with test payments, from order to released result, with the clinic's own team (the test run below).
-- Clear the test data, so that only real patients remain.
+- Clear the test data, so that only real patients remain. Some messages go out without a switch once the site is live (prescription run-out reminders, feedback surveys and unpaid-order reminders), so this comes first.
+- Set the site's two remaining safeguards: the secret the daily jobs need (without it no reminders or catch-ups run) and the check on the public booking page that stops automated bookings.
 - Train the doctors and the administration team, and agree a quiet weekend for the switch.
 - Make the final security check before real patients use it.
 
@@ -278,6 +279,24 @@ Each provider asks an organisation to register an application. Register one in t
 
 Open the sign-in page and choose **Forgot password**. A link arrives at your address.
 
-### H. CloudRx's partner portal
+### H. CloudRx
 
-Sign in at portal.cloudrx.co.uk with the clinic's account. Request sandbox access and choose the client ID "schoeman-clinic" (it stays the same when you go live). When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Then share the password manager entry with us, and we connect Clinic Hub. Ask Andy at Molecule whether each doctor needs their own code.
+Sandbox access is requested in CloudRx's partner portal under the clinic's account. When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Change the portal password first if it was ever sent by email.
+
+Reply to Andy Pal at Molecule on the existing thread:
+
+> Hi Andy,
+>
+> Thank you for the API document. We have requested sandbox access in the partner portal under the clinic's account, and the integration on our side is built and ready to test as soon as it is approved.
+>
+> A few questions so we set it up correctly:
+>
+> 1. Is our clinic code TSC80RR, the one you gave us for Semble, or is there a separate code for the API?
+> 2. Should our orders use Patient Pay (CloudRx sends the patient a payment link) or Account (CloudRx invoices the clinic)? Our onboarding form says Patient Pay.
+> 3. Does each prescribing doctor need their own code or credential, or is one clinic login with each doctor's name and GMC number on the order enough?
+> 4. Can you confirm in writing that an order sent through the API, with the prescriber's name and GMC number, is accepted as the prescription, and whether you need anything else from the prescriber?
+> 5. How should the £30 prescriber fee be handled with API orders?
+> 6. Could you send your data processing agreement for the patient details we share with you?
+>
+> Many thanks,
+> George
