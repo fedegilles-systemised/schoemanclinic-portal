@@ -126,7 +126,11 @@ export default async function CalendarPage({
   if (!isGoogleConfigured()) {
     return (
       <>
-        <PageHeader eyebrow="Calendar" title="Your " accent="calendar" />
+        <Link href="/clinic/booking" prefetch={false} className="type-small mb-3 inline-flex items-center gap-1">
+          <ChevronLeft aria-hidden className="size-4" />
+          Booking settings
+        </Link>
+        <PageHeader eyebrow="Booking settings" title="Your " accent="calendar" />
         <EmptyState>Google Calendar is not set up for the clinic yet. The Google keys need adding to the site.</EmptyState>
       </>
     );
@@ -143,7 +147,11 @@ export default async function CalendarPage({
   if (!connection) {
     return (
       <>
-        <PageHeader eyebrow="Calendar" title="Your " accent="calendar" />
+        <Link href="/clinic/booking" prefetch={false} className="type-small mb-3 inline-flex items-center gap-1">
+          <ChevronLeft aria-hidden className="size-4" />
+          Booking settings
+        </Link>
+        <PageHeader eyebrow="Booking settings" title="Your " accent="calendar" />
         {banner ? <Notice tone={banner.tone}>{banner.text}</Notice> : null}
         <Card className="max-w-2xl">
           <CardHeader>
@@ -195,8 +203,12 @@ export default async function CalendarPage({
 
   return (
     <>
+      <Link href="/clinic/booking" prefetch={false} className="type-small mb-3 inline-flex items-center gap-1">
+        <ChevronLeft aria-hidden className="size-4" />
+        Booking settings
+      </Link>
       <PageHeader
-        eyebrow="Calendar"
+        eyebrow="Booking settings"
         title="Your "
         accent="calendar"
         description={`Synced with Google Calendar (${connection.google_email}). Times are London time.`}

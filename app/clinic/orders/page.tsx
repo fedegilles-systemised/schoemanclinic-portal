@@ -34,7 +34,7 @@ export default async function ClinicOrdersPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader
-        eyebrow="Blood tests"
+        eyebrow="Clinical"
         title="Lab "
         accent="orders"
         description="Order from a patient's record. The patient pays, then gets their barcode and how to prepare. Record the sample once it is taken; results arrive by the lab or by PDF import."

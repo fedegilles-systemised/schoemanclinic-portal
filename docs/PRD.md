@@ -83,7 +83,7 @@ Status is "done" only where the screen and data path exist in code. Current stat
 | Foundation | Next.js and Supabase scaffold, design tokens, restyled components | done [2026-11] |
 | Both | Sign-in (email and password, forgot and update password, no sign-up) | done [2026-11] |
 | Both | Role routing (patient and guardian to `/portal`, clinic staff to `/clinic`) | done [2026-11] |
-| Both | App shell (navigation, user menu, notifications bell) | done [2026-11]; unbuilt nav items disabled |
+| Both | App shell (navigation, user menu, notifications bell) | done [2026-11]; unbuilt nav items disabled. [2026-12] Sidebars regrouped (section 7, simpler sidebars) |
 | Patient | Home dashboard `/portal` | done [2026-11]; real data, all action buttons disabled |
 | Clinic | Dashboard `/clinic` | done [2026-11]; real data, all action buttons disabled |
 | Both | Profile `/portal/profile` and `/clinic/profile`: tabs by role (see "What each role can configure" below). Photo, name and phone, notification choices, sign-in security, and the clinic's read-only record or work profile | done [2026-11]; locally verified, tablet widths and dark mode not checked |
@@ -318,6 +318,15 @@ Residue of answered questions, still to settle with the clinic but not on the kn
 - [2026-11] **SignatureRx.** Was left for now by the owner; the first version is now built on `signaturerx` and off by default (section 5). When to switch it on is the owner's call once the PIN form's security review is done and SignatureRx has answered the questions above. (The repeat prescription payment alerts, also left earlier, are now built.)
 
 ## 7. Decisions
+
+### Requested on 4 December 2026: simpler sidebars [2026-12]
+
+George's request, recorded in `content/knowledge-base.md` ("How the menus are organised"). Built on `feat/simpler-sidebar` (commit `ee9d3a1`, `components/shell/nav.tsx`). Which roles see each item is unchanged; nothing was removed.
+
+- **Clinic sidebar.** Always shown, no heading: Dashboard, Diary, Patients. Inbox: Patient messages, Team messages, Questions. Clinical: Results, Lab orders, Prescriptions, Safeguarding, Feedback. Admin: Team and settings, Booking settings, Panels and fees, Results sign-offs, Education, Activity, BrightHR. Built.
+- **Import queue is no longer its own item.** It is a section of the Results page, and its count is added to the Results count. Built.
+- **My calendar is reached from Booking settings**, as is Late cancellations; Booking settings shows as current on either page. Built.
+- **Patient and guardian sidebar.** Home; My health (My results, Lab orders, Upload results, Wearables, Education); Care (Appointments, Prescriptions, Ask the clinic); Documents (Forms, Letters and documents, Privacy and consent). Built. Upload results is still a disabled "Coming soon" item.
 
 ### Decided on 4 December 2026: no matching of GoHighLevel contacts [2026-12]
 
@@ -613,6 +622,11 @@ From `content/knowledge-base.md`. "Built" is checked against this branch's code;
 - [2026-11] 12 November: "Patient names visible to every clinician in the diary" (George's interim default). Replaced the same day: admins and PAs see everyone; doctors, nurses and health coaches see their own bookings ([2026-11] nurses and health coaches confirmed by the clinic the same day).
 
 ## Findings
+
+- [2026-12] Simpler sidebars (4 December 2026), checked against `components/shell/nav.tsx`, `app/clinic/booking/page.tsx` and `content/knowledge-base.md`:
+  - **"Upload results" is listed as if available.** The knowledge base lists it under My health without saying it is not built; in the code it has no link and shows as "Coming soon".
+  - **Stale comment.** `NavRows` in `nav.tsx` still names the sections "Today, Patients and so on", which no longer exist.
+  - **"Role visibility unchanged" not checked against the previous commit** by this document (no diff was available to it); it is taken from the request. As built, Booking settings, Education and BrightHR carry no role list, so every staff role sees them.
 
 - [2026-12] Everyone in one inbox (4 December 2026), checked against `app/clinic/patient-messages/` (all four pages), `lib/data/patient-messages.ts` and `lib/patient-messages/actions.ts`:
   - **The decision is not in the knowledge base.** `content/knowledge-base.md` still says "Other contacts" and has no entry for "no matching needed". For the owner of that file.

@@ -103,7 +103,7 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 
 **Points the table does not show**
 
-- Every doctor, nurse, longevity coach, PA and admin sees every patient, and can read and write in any record within what their role allows (decided 27 November 2026). The care team no longer limits who opens a record: it says who looks after a patient, and where their results and alerts are sent first. PAs, admins and doctors keep it on the Patient list. Nobody opens their own record, or that of someone they look after, as staff.
+- Every doctor, nurse, longevity coach, PA and admin sees every patient, and can read and write in any record within what their role allows (decided 27 November 2026). The care team no longer limits who opens a record: it says who looks after a patient, and where their results and alerts are sent first. PAs, admins and doctors keep it on the Patients page. Nobody opens their own record, or that of someone they look after, as staff.
 - Appointments and payments are never entered by hand: they arrive from the booking system and from Stripe.
 - Patients and guardians never reach unreleased results, safeguarding alerts, imports or the care team, however they ask. This is tested.
 - Every change to a clinical record is written to a permanent log: who, what and when. The log never stores the clinical values themselves.
@@ -120,6 +120,24 @@ This table is what the database enforces since the clinic's decisions of 11 Nove
 ## Pages by role
 
 Eleven screens are built and the rest are planned. Every built screen reads real data. Their action buttons are visible but switched off until the flows behind them exist; menu items for planned screens read "Coming soon".
+
+**How the menus are organised** (4 December 2026)
+
+The clinic sidebar is grouped by the job in hand. Each person sees only the items their role can use.
+
+- Always shown, with no heading: Dashboard, Diary, Patients.
+- Inbox, everything waiting on a reply: Patient messages, Team messages, Questions.
+- Clinical, the work on patients: Results (the import queue is part of this page, and its count is added to Results), Lab orders, Prescriptions, Safeguarding, Feedback.
+- Admin, set up once and opened now and then: Team and settings, Booking settings (with My calendar and Late cancellations linked from it), Panels and fees, Results sign-offs, Education, Activity, BrightHR.
+
+The patient and guardian sidebar:
+
+- Home, always shown.
+- My health: My results, Lab orders, Wearables, Education, and Upload results (shown as "Coming soon" until it is built).
+- Care: Appointments, Prescriptions, Ask the clinic.
+- Documents: Forms, Letters and documents, Privacy and consent.
+
+Sections start closed, apart from the one holding the page on screen, and the line above each page title names its section.
 
 **Built**
 
@@ -804,4 +822,5 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Team messages replace Slack, inside Clinic Hub and for staff only. Open channels can be read and joined by the whole team; private channels and direct messages can be read only by the people in them, admins included. Threads, mentions (with a notice in the bell), reactions, PDF and image files, unread counts and search. A message can be edited or removed by its author; it then shows as removed, and the earlier text is kept by the clinic but not shown. Started fresh, with nothing brought across from Slack. Built. (4 December 2026)
 - Patient messages: every email and WhatsApp between a patient and the clinic is kept in Clinic Hub and synced both ways with GoHighLevel. The team replies from Clinic Hub by email or WhatsApp; GoHighLevel sends it, and the clinic's AutoWA plug-in delivers texts on WhatsApp. Replies arrive through a GoHighLevel workflow ("Customer replied" to a Clinic Hub webhook), and conversations are fetched again when opened, so messages sent from GoHighLevel appear too. Everyone who can open the patient's record sees them. A reply from someone who is not a patient yet waits in an Unmatched list for a PA or admin to link to a patient or dismiss. Built. (4 December 2026)
 - The sidebar folds to a strip of icons. Its sections start closed, apart from the one holding the page you are on, so it stays uncluttered; a section opened or closed by hand stays that way in that browser. Softer edges throughout: rounder cards, buttons, fields and menus. Built. (4 December 2026)
+- Simpler menus: the clinic sidebar is grouped as Inbox, Clinical and Admin under Dashboard, Diary and Patients, and the patient sidebar as My health, Care and Documents under Home. Import queue is no longer a separate item: its count shows on Results. My calendar is reached from Booking settings. Nothing was removed and nobody sees more than before. Built. (4 December 2026)
 - Patient messages mirror everything GoHighLevel holds: every contact's conversations, on every channel (email, WhatsApp, Facebook, Instagram, Google, the website chat and phone calls), as far back as GoHighLevel keeps them. Clinic Hub stays in step while the team is using it and once a day; an admin can import the whole history at once. Replies from Clinic Hub are by email or WhatsApp; the other channels are answered in GoHighLevel. There is no matching step: PAs and admins see everyone in GoHighLevel in the same inbox as patients, open anyone to read the conversation and reply, and can link a contact to a patient record or dismiss them if they wish; a dismissed contact stays dismissed until restored. Past patient records are imported separately, later. Built. (4 December 2026)

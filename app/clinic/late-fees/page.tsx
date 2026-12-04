@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { LateFeeForms } from "@/components/cards/forms";
@@ -39,8 +40,12 @@ export default async function LateFeesPage() {
 
   return (
     <>
+      <Link href="/clinic/booking" prefetch={false} className="type-small mb-3 inline-flex items-center gap-1">
+        <ChevronLeft aria-hidden className="size-4" />
+        Booking settings
+      </Link>
       <PageHeader
-        eyebrow="Booking"
+        eyebrow="Booking settings"
         title="Late "
         accent="cancellations"
         description="Less than 48 hours' notice, not counting weekends and bank holidays, or not attended. Nothing is charged until an admin decides. Waive any the clinic asked for."

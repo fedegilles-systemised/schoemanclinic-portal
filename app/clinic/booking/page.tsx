@@ -39,11 +39,17 @@ export default async function BookingSettingsPage() {
   return (
     <>
       <PageHeader eyebrow="Booking" title="Booking " accent="settings" description="Appointment types, and the weekly hours in which each clinician can be booked (London time).">
-        {managesAll ? (
-          <Link href="/clinic/late-fees" className="type-button-label text-content no-underline">
-            Late cancellations
+        <div className="flex flex-wrap items-center gap-6">
+          {/* My calendar and Late cancellations are reached from here, not the sidebar. */}
+          <Link href="/clinic/calendar" className="type-button-label text-content no-underline">
+            My calendar
           </Link>
-        ) : null}
+          {managesAll ? (
+            <Link href="/clinic/late-fees" className="type-button-label text-content no-underline">
+              Late cancellations
+            </Link>
+          ) : null}
+        </div>
       </PageHeader>
 
       <section aria-labelledby="types" className="mb-12 flex flex-col gap-4">

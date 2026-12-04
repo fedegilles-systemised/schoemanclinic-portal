@@ -34,7 +34,7 @@ export default async function PatientMessagesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Patients" title="Patient messages" description={seesContacts ? "Every conversation in GoHighLevel, patients and other contacts, on every channel, kept in step both ways. Open anyone to read and reply by email or WhatsApp; other channels are answered in GoHighLevel." : "Every conversation with patients in GoHighLevel, on every channel, kept in step both ways. Reply here by email or WhatsApp; other channels are answered in GoHighLevel."}>
+      <PageHeader eyebrow="Inbox" title="Patient messages" description={seesContacts ? "Every conversation in GoHighLevel, patients and other contacts, on every channel, kept in step both ways. Open anyone to read and reply by email or WhatsApp; other channels are answered in GoHighLevel." : "Every conversation with patients in GoHighLevel, on every channel, kept in step both ways. Reply here by email or WhatsApp; other channels are answered in GoHighLevel."}>
         {seesContacts ? (
           <Button asChild variant="ghost" size="sm">
             <Link href="/clinic/patient-messages/unmatched">See dismissed contacts</Link>
