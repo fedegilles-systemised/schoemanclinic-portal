@@ -32,12 +32,17 @@ select is(
   'signing ticks the appointment''s letter step'
 );
 
+-- The GP address must be NHS mail.
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select throws_ok($$ update public.patient_profiles set gp_email = 'someone@example.test' where id = 'd0000000-0000-4000-8000-000000000002' $$, '23514', null, 'only an nhs.net address');
+reset role;
+
 -- Sending to the GP needs the patient's agreement and an email.
 select pg_temp.become('a0000000-0000-4000-8000-000000000003');
 select throws_ok($$ select * from public.start_letter_to_gp('e9100000-0000-4000-8000-000000000001') $$, '22023', null, 'not without the patient''s agreement');
-update public.patient_profiles set gp_practice = 'Fictional Surgery', gp_email = 'practice@example.test', gp_letters_consent = true
+update public.patient_profiles set gp_practice = 'Fictional Surgery', gp_email = 'fictional.practice@nhs.net', gp_letters_consent = true
 where id = 'd0000000-0000-4000-8000-000000000002';
-select is((select gp_email from public.start_letter_to_gp('e9100000-0000-4000-8000-000000000001')), 'practice@example.test', 'a PA starts the sending once agreed');
+select is((select gp_email from public.start_letter_to_gp('e9100000-0000-4000-8000-000000000001')), 'fictional.practice@nhs.net', 'a PA starts the sending once agreed');
 select throws_ok($$ select * from public.start_letter_to_gp('e9100000-0000-4000-8000-000000000001') $$, '23505', null, 'not twice');
 reset role;
 
