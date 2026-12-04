@@ -48,7 +48,7 @@ function ImportGhl() {
   return (
     <div className="flex flex-col gap-2">
       <p className="type-small text-content-muted">
-        Copies every conversation GoHighLevel holds, on every channel, as far back as it goes. It takes a while for a full inbox; keep this page open. Run it again any time: what is already here is skipped.
+        Copies every conversation GoHighLevel holds, on every channel, as far back as it goes. It takes a while for a full inbox; keep this page open, and click in Clinic Hub at least every 30 minutes, as you are signed out after 30 minutes without activity. Run it again any time: what is already here is skipped.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {running ? (
