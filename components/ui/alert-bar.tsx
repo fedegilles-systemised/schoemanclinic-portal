@@ -5,7 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const alertBarVariants = cva(
-  "flex flex-wrap items-center gap-3.5 border border-l-3 px-4.5 py-3.5 text-content [&>svg]:shrink-0",
+  "flex flex-wrap items-center gap-3.5 rounded-control border border-l-3 px-4.5 py-3.5 text-content [&>svg]:shrink-0",
   {
     variants: {
       tone: {

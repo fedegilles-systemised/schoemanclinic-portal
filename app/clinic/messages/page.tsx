@@ -13,7 +13,7 @@ export default async function MessagesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Messages" title="Messages" description={
+      <PageHeader eyebrow="Messages" title="Team messages" description={
           conversations.length > 0
             ? "Choose a conversation, or start a new one. Only staff can see messages; private channels and direct messages are for the people in them."
             : "Talk to the team in channels, or one to one. Only staff can see messages; private channels and direct messages are for the people in them."

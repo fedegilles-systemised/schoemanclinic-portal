@@ -749,3 +749,28 @@ export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { refer
     text: `Hello,\n\n${lines.join("\n\n")}\n\n${textFooter(reason)}`,
   };
 }
+
+/**
+ * A message a team member writes to a patient from Clinic Hub, sent through GoHighLevel. The text is
+ * theirs, set out in the clinic's email page; nothing is added to it but the sign-off.
+ */
+export function patientMessageEmail({ siteUrl, subject, body }: Base & { subject: string; body: string }): EmailContent {
+  const paragraphs = body
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => paragraph(escapeHtml(block).replace(/\n/g, "<br />")))
+    .join("");
+  const reason = "You are receiving this email because you are a patient of The Schoeman Clinic.";
+  return {
+    subject,
+    html: renderEmail({
+      siteUrl,
+      preheader: body.trim().slice(0, 120),
+      eyebrow: "From the clinic",
+      title: { before: subject },
+      body: paragraphs + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${body.trim()}\n\n${textFooter(reason)}`,
+  };
+}

@@ -17,7 +17,7 @@ function Row({ conversation, current }: { conversation: Conversation; current: b
       prefetch={false}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "type-table flex h-nav-row items-center gap-2.5 rounded-card px-3 text-content-muted no-underline transition-colors duration-150 ease-out hover:bg-surface-sunken hover:text-content",
+        "type-table flex h-nav-row items-center gap-2.5 rounded-control px-3 text-content-muted no-underline transition-colors duration-150 ease-out hover:bg-surface-sunken hover:text-content",
         current && "bg-surface-selected text-content",
         conversation.unread > 0 && "font-semibold text-content",
       )}
@@ -50,7 +50,7 @@ function ConversationList({ conversations }: { conversations: Conversation[] }) 
           name="q"
           aria-label="Search messages"
           placeholder="Search messages"
-          className="type-table h-control-sm w-full rounded-card border border-surface-border bg-surface-raised pr-3 pl-9 text-content placeholder:text-content-muted focus:border-secondary-border"
+          className="type-table h-control-sm w-full rounded-control border border-surface-border bg-surface-raised pr-3 pl-9 text-content placeholder:text-content-muted focus:border-secondary-border"
         />
       </form>
 

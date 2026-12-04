@@ -7,7 +7,7 @@ function EmptyState({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="empty-state"
-      className={cn("type-table border border-dashed border-surface-border p-8 text-center text-content-muted", className)}
+      className={cn("type-table rounded-card border border-dashed border-surface-border p-8 text-center text-content-muted", className)}
       {...props}
     />
   );
