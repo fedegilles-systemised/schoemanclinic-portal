@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   if (!secret || secret.length < 32) return new NextResponse(null, { status: 404 });
   if (!sameValue(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return new NextResponse(null, { status: 401 });
 
-  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders(), mirrorRecent({ scan: 100, maxContacts: 10 })]);
+  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders(), mirrorRecent({ scan: 100, budgetMs: 25_000 })]);
   if (reminders.status === "rejected") console.error("Prescription reminder run failed.");
   if (feedback.status === "rejected") console.error("Feedback survey run failed.");
   if (labs.status === "rejected") console.error("Lab file retention run failed.");
@@ -54,7 +54,8 @@ export async function GET(request: NextRequest) {
     orders: orders.status === "fulfilled" ? orders.value : null,
     online: online.status === "fulfilled" ? online.value : null,
     appointments: appointments.status === "fulfilled" ? appointments.value : null,
+    ghlMessages: ghl.status === "fulfilled" ? ghl.value : null,
   };
-  const failed = reminders.status === "rejected" || feedback.status === "rejected" || labs.status === "rejected" || (labs.status === "fulfilled" && labs.value.failed > 0) || wearables.status === "rejected" || orders.status === "rejected" || online.status === "rejected" || appointments.status === "rejected" || (appointments.status === "fulfilled" && appointments.value.failed > 0);
+  const failed = reminders.status === "rejected" || feedback.status === "rejected" || labs.status === "rejected" || (labs.status === "fulfilled" && labs.value.failed > 0) || wearables.status === "rejected" || orders.status === "rejected" || online.status === "rejected" || appointments.status === "rejected" || (appointments.status === "fulfilled" && appointments.value.failed > 0) || ghl.status === "rejected";
   return NextResponse.json(body, { status: failed ? 500 : 200 });
 }

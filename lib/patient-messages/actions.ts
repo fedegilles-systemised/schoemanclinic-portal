@@ -197,3 +197,13 @@ export async function dismissUnmatchedSender(formData: FormData): Promise<void> 
   await supabase.rpc("dismiss_unmatched_contact", { _contact: contact });
   revalidatePath("/clinic/patient-messages", "layout");
 }
+
+/** A PA or admin brings back a contact dismissed by mistake, with all their messages. */
+export async function restoreDismissedSender(formData: FormData): Promise<void> {
+  await requireStaff();
+  const contact = String(formData.get("contact") ?? "");
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(contact)) return;
+  const supabase = await createClient();
+  await supabase.rpc("restore_dismissed_contact", { _contact: contact });
+  revalidatePath("/clinic/patient-messages", "layout");
+}

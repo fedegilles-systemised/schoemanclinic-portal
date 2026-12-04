@@ -129,3 +129,23 @@ export async function getUnmatchedSenders(): Promise<UnmatchedSender[]> {
   }
   return [...senders.values()];
 }
+
+/** Contacts a PA or admin dismissed, for restoring one dismissed by mistake. */
+export async function getDismissedSenders(): Promise<{ contactId: string; label: string; lastAt: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patient_messages")
+    .select("ghl_contact_id, sender_label, sent_at")
+    .is("patient_id", null)
+    .not("archived_at", "is", null)
+    .order("sent_at", { ascending: false })
+    .limit(500);
+  if (error) return [];
+  const seen = new Map<string, { contactId: string; label: string; lastAt: string }>();
+  for (const m of data) {
+    const row = seen.get(m.ghl_contact_id);
+    if (!row) seen.set(m.ghl_contact_id, { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown sender", lastAt: m.sent_at });
+    else if (row.label === "Unknown sender" && m.sender_label) row.label = m.sender_label;
+  }
+  return [...seen.values()];
+}

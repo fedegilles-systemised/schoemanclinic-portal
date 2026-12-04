@@ -9,25 +9,8 @@ alter table public.patient_messages add constraint patient_messages_channel_chec
   check (channel in ('email', 'whatsapp', 'facebook', 'instagram', 'google', 'live_chat', 'call'));
 comment on column public.patient_messages.channel is 'email; whatsapp (GoHighLevel texts, which AutoWA delivers on WhatsApp, and WhatsApp itself); facebook; instagram; google (Business Profile chat); live_chat (the website chat); call (a phone call, with no text).';
 
--- When each of these contacts was last fetched, so the regular check fetches only contacts with
--- something newer in GoHighLevel. Server only.
-create function private.ghl_sync_times(_contacts text[])
-returns table (ghl_contact_id text, synced_at timestamptz)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select s.ghl_contact_id, s.synced_at from private.ghl_message_sync s where s.ghl_contact_id = any (coalesce(_contacts, '{}'));
-$$;
+-- When each contact was last fetched, and how far its history has come: defined below.
 
-create function public.ghl_sync_times(_contacts text[])
-returns table (ghl_contact_id text, synced_at timestamptz)
-language sql security invoker set search_path = ''
-as $$ select * from private.ghl_sync_times(_contacts); $$;
-
-revoke all on function private.ghl_sync_times(text[]), public.ghl_sync_times(text[]) from public, anon, authenticated;
-grant execute on function private.ghl_sync_times(text[]), public.ghl_sync_times(text[]) to service_role;
 
 -- The inbox previews a call, which has no text, as "Phone call".
 create or replace function private.patient_message_inbox()
@@ -109,9 +92,10 @@ begin
     added := added + n;
   end loop;
 
+  -- A contact who is a patient brings all their messages to the record, dismissed ones included.
   if patient is not null then
-    update public.patient_messages set patient_id = patient, sender_label = null
-    where ghl_contact_id = _contact and patient_id is null and archived_at is null;
+    update public.patient_messages set patient_id = patient, sender_label = null, archived_at = null
+    where ghl_contact_id = _contact and patient_id is null;
   end if;
 
   insert into private.ghl_message_sync (ghl_contact_id, synced_at) values (_contact, now())
@@ -119,3 +103,133 @@ begin
   return added;
 end;
 $$;
+
+-- How far each contact's history has been fetched, so a long history is fetched over several runs
+-- instead of starting again each time: per conversation, the GoHighLevel message to carry on from,
+-- or "done". `complete` once every conversation is done.
+alter table private.ghl_message_sync
+  add column backfill jsonb not null default '{}'::jsonb,
+  add column complete boolean not null default false;
+-- Contacts already fetched under the first version took up to five pages; they are fetched again in full.
+
+create function private.ghl_sync_times(_contacts text[])
+returns table (ghl_contact_id text, synced_at timestamptz, complete boolean, backfill jsonb)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.ghl_contact_id, s.synced_at, s.complete, s.backfill from private.ghl_message_sync s where s.ghl_contact_id = any (coalesce(_contacts, '{}'));
+$$;
+create function public.ghl_sync_times(_contacts text[])
+returns table (ghl_contact_id text, synced_at timestamptz, complete boolean, backfill jsonb)
+language sql security invoker set search_path = ''
+as $$ select * from private.ghl_sync_times(_contacts); $$;
+
+-- Saves how far a contact's history has been fetched.
+create function private.save_ghl_backfill(_contact text, _backfill jsonb, _complete boolean)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into private.ghl_message_sync (ghl_contact_id, synced_at, backfill, complete)
+  values (_contact, now(), coalesce(_backfill, '{}'::jsonb), coalesce(_complete, false))
+  on conflict (ghl_contact_id) do update set backfill = excluded.backfill, complete = excluded.complete;
+$$;
+create function public.save_ghl_backfill(_contact text, _backfill jsonb, _complete boolean)
+returns void language sql security invoker set search_path = ''
+as $$ select private.save_ghl_backfill(_contact, _backfill, _complete); $$;
+
+-- One check of GoHighLevel at a time for the whole clinic: true, and the time noted, if the last
+-- started more than _gap_seconds ago. Every staff tab asks; only one in each gap goes ahead.
+create table private.ghl_mirror_runs (
+  id boolean primary key default true check (id),
+  started_at timestamptz not null
+);
+revoke all on table private.ghl_mirror_runs from public, anon, authenticated, service_role;
+
+create function private.claim_ghl_mirror_run(_gap_seconds integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer;
+begin
+  insert into private.ghl_mirror_runs (id, started_at) values (true, now())
+  on conflict (id) do update set started_at = now()
+  where private.ghl_mirror_runs.started_at < now() - make_interval(secs => greatest(_gap_seconds, 10));
+  get diagnostics n = row_count;
+  return n > 0;
+end;
+$$;
+create function public.claim_ghl_mirror_run(_gap_seconds integer)
+returns boolean language sql security invoker set search_path = ''
+as $$ select private.claim_ghl_mirror_run(_gap_seconds); $$;
+
+-- A PA or admin brings back a contact they dismissed, with all its messages.
+create function private.restore_dismissed_contact(_contact text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not ((select private.has_role('pa')) or (select private.has_role('admin'))) then
+    raise exception 'Only PAs and admins can restore a contact.' using errcode = '42501';
+  end if;
+  update public.patient_messages set archived_at = null
+  where ghl_contact_id = _contact and patient_id is null and archived_at is not null;
+end;
+$$;
+create function public.restore_dismissed_contact(_contact text)
+returns void language sql security invoker set search_path = ''
+as $$ select private.restore_dismissed_contact(_contact); $$;
+
+-- Linking a contact to a patient brings all their messages, dismissed ones included: a message
+-- from someone who turned out to be a patient belongs on their record.
+create or replace function private.link_unmatched_contact(_contact text, _patient uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_contact text;
+begin
+  if not ((select private.has_role('pa')) or (select private.has_role('admin'))) or not private.in_scope(_patient) then
+    raise exception 'Only PAs and admins can link messages to a patient.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.patient_messages m where m.ghl_contact_id = _contact and m.patient_id is null) then
+    raise exception 'Those messages have already been linked.' using errcode = '22023';
+  end if;
+  select p.ghl_contact_id into current_contact from public.patient_profiles p where p.id = _patient and p.archived_at is null;
+  if not found then
+    raise exception 'That patient could not be found.' using errcode = '22023';
+  end if;
+  if current_contact is not null and current_contact <> _contact then
+    raise exception 'That patient is already linked to another GoHighLevel contact.' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.patient_profiles p where p.ghl_contact_id = _contact and p.id <> _patient) then
+    raise exception 'That sender is already linked to another patient.' using errcode = '22023';
+  end if;
+  update public.patient_profiles set ghl_contact_id = _contact where id = _patient and ghl_contact_id is null;
+  update public.patient_messages set patient_id = _patient, sender_label = null, archived_at = null
+  where ghl_contact_id = _contact and patient_id is null;
+end;
+$$;
+
+revoke all on function
+  private.ghl_sync_times(text[]), public.ghl_sync_times(text[]),
+  private.save_ghl_backfill(text, jsonb, boolean), public.save_ghl_backfill(text, jsonb, boolean),
+  private.claim_ghl_mirror_run(integer), public.claim_ghl_mirror_run(integer),
+  private.restore_dismissed_contact(text), public.restore_dismissed_contact(text)
+  from public, anon, authenticated;
+grant execute on function
+  private.ghl_sync_times(text[]), public.ghl_sync_times(text[]),
+  private.save_ghl_backfill(text, jsonb, boolean), public.save_ghl_backfill(text, jsonb, boolean),
+  private.claim_ghl_mirror_run(integer), public.claim_ghl_mirror_run(integer)
+  to service_role;
+grant execute on function private.restore_dismissed_contact(text), public.restore_dismissed_contact(text) to authenticated;

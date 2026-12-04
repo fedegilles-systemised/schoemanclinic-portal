@@ -10,9 +10,9 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getUnmatchedSenders } from "@/lib/data/patient-messages";
+import { getDismissedSenders, getUnmatchedSenders } from "@/lib/data/patient-messages";
 import { formatDate, formatTime } from "@/lib/format";
-import { dismissUnmatchedSender } from "@/lib/patient-messages/actions";
+import { dismissUnmatchedSender, restoreDismissedSender } from "@/lib/patient-messages/actions";
 import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
 
 export const metadata: Metadata = { title: "Other contacts · The Schoeman Clinic" };
@@ -22,7 +22,7 @@ export default async function UnmatchedMessagesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.isSuspended || !user.roles.some((r) => r === "pa" || r === "admin")) redirect("/clinic/patient-messages");
-  const senders = await getUnmatchedSenders();
+  const [senders, dismissed] = await Promise.all([getUnmatchedSenders(), getDismissedSenders()]);
 
   return (
     <>
@@ -70,6 +70,27 @@ export default async function UnmatchedMessagesPage() {
           ))}
         </div>
       )}
+      {dismissed.length > 0 ? (
+        <details className="mt-8">
+          <summary className="type-value cursor-pointer text-content">Dismissed ({dismissed.length})</summary>
+          <ul className="mt-3 flex flex-col divide-y divide-surface-border rounded-card border border-surface-border bg-surface-raised">
+            {dismissed.map((d) => (
+              <li key={d.contactId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <span className="type-table text-content">
+                  {d.label}
+                  <span className="type-small ml-2 text-content-muted">last {formatDate(d.lastAt)}</span>
+                </span>
+                <form action={restoreDismissedSender}>
+                  <input type="hidden" name="contact" value={d.contactId} />
+                  <Button type="submit" size="sm" variant="ghost">
+                    Restore {d.label}
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </>
   );
 }
