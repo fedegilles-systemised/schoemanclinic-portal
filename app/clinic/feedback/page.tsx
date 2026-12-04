@@ -75,7 +75,7 @@ export default async function ClinicFeedbackPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Patients"
+        eyebrow="Clinical"
         title="Patient "
         accent="feedback"
         description={`Last 90 days: ${recent.length} ${recent.length === 1 ? "answer" : "answers"}, ${count("green")} positive, ${count("amber")} mixed and ${count("red")} needing attention. Patients who give positive feedback are offered the Google review link.`}

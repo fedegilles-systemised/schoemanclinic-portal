@@ -146,7 +146,7 @@ const rowClass =
 
 /**
  * The navigation. `collapsed` shows icons only, each named in a tooltip with its count as a dot;
- * `foldable` makes each section (Today, Patients and so on) a heading that opens and closes it: closed
+ * `foldable` makes each section (Inbox, Clinical and so on) a heading that opens and closes it: closed
  * to start with, except the section holding the current page, and remembered once opened or closed.
  */
 function NavRows({

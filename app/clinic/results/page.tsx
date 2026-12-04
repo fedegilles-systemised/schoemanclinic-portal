@@ -68,7 +68,7 @@ export default async function ResultsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Patients" title="Results " accent="review" description="Enter what a lab sent. A doctor signs it off and releases it to the patient, usually after seeing them.">
+      <PageHeader eyebrow="Clinical" title="Results " accent="review" description="Enter what a lab sent. A doctor signs it off and releases it to the patient, usually after seeing them.">
         {canEnter ? (
           <Button asChild>
             <Link href="/clinic/results/new">

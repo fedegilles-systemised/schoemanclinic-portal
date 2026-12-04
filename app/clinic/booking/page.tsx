@@ -40,7 +40,7 @@ export default async function BookingSettingsPage() {
     <>
       <PageHeader eyebrow="Booking" title="Booking " accent="settings" description="Appointment types, and the weekly hours in which each clinician can be booked (London time).">
         <div className="flex flex-wrap items-center gap-6">
-          {/* My calendar sits here in the sidebar: it is set up once, like the rest of this page. */}
+          {/* My calendar and Late cancellations are reached from here, not the sidebar. */}
           <Link href="/clinic/calendar" className="type-button-label text-content no-underline">
             My calendar
           </Link>

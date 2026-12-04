@@ -25,7 +25,7 @@ export default async function ClinicQuestionsPage({ searchParams }: { searchPara
 
   return (
     <>
-      <PageHeader eyebrow="Patients" title="Patient " accent="questions" description="Questions sent from the portal by the patients you look after.">
+      <PageHeader eyebrow="Inbox" title="Patient " accent="questions" description="Questions sent from the portal by the patients you look after.">
         <Link href={all ? "/clinic/questions" : "/clinic/questions?show=all"} className="type-button-label text-content no-underline">
           {all ? "Open only" : "Include closed"}
         </Link>

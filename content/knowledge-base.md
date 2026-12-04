@@ -133,7 +133,7 @@ The clinic sidebar is grouped by the job in hand. Each person sees only the item
 The patient and guardian sidebar:
 
 - Home, always shown.
-- My health: My results, Lab orders, Upload results, Wearables, Education.
+- My health: My results, Lab orders, Wearables, Education, and Upload results (shown as "Coming soon" until it is built).
 - Care: Appointments, Prescriptions, Ask the clinic.
 - Documents: Forms, Letters and documents, Privacy and consent.
 
