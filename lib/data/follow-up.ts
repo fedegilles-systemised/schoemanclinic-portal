@@ -19,9 +19,20 @@ const isStatus = (value: string): value is FollowUpStatus => ["not_started", "in
  * for the patient from their record. Appointments for records the person may not open are left out.
  */
 export async function getFollowUpDay(day: string): Promise<FollowUpAppointment[]> {
-  const entries = (await getDiary(londonInstant(day, "00:00"), londonInstant(addDays(day, 1), "00:00"))).filter(
-    (e) => e.canOpen && e.startsAt >= londonInstant(day, "00:00") && e.status !== "no_show",
-  );
+  return getFollowUpRange(day, addDays(day, 1));
+}
+
+/** Appointments still to finish in the last two weeks, oldest first: the steps nobody has closed. */
+export async function getFollowUpOutstanding(today: string): Promise<FollowUpAppointment[]> {
+  const rows = await getFollowUpRange(addDays(today, -14), addDays(today, 1));
+  return rows.filter((a) => a.startsAt < new Date().toISOString() && a.steps.some((s) => s.status !== "done" && s.status !== "not_needed"));
+}
+
+/** As getFollowUpDay, for every day from `fromDay` up to (not including) `toDay`, at most six weeks. */
+async function getFollowUpRange(fromDay: string, toDay: string): Promise<FollowUpAppointment[]> {
+  const from = londonInstant(fromDay, "00:00");
+  const to = londonInstant(toDay, "00:00");
+  const entries = (await getDiary(from, to)).filter((e) => e.canOpen && e.startsAt >= from && e.status !== "no_show");
   if (entries.length === 0) return [];
   const supabase = await pendingClient();
   const [actions, letters] = await Promise.all([
@@ -40,7 +51,7 @@ export async function getFollowUpDay(day: string): Promise<FollowUpAppointment[]
       .in("patient_id", [...new Set(entries.map((e) => e.patientId))])
       .is("archived_at", null)
       .or(
-        `appointment_id.in.(${entries.map((e) => e.id).join(",")}),and(appointment_id.is.null,created_at.gte.${londonInstant(day, "00:00")},created_at.lt.${londonInstant(addDays(day, 1), "00:00")})`,
+        `appointment_id.in.(${entries.map((e) => e.id).join(",")}),and(appointment_id.is.null,created_at.gte.${from},created_at.lt.${to})`,
       )
       .order("created_at", { ascending: false }),
   ]);

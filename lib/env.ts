@@ -421,3 +421,46 @@ export function getSessionEnv(): z.infer<typeof sessionSchema> {
   }
   return parsed.data;
 }
+
+const cloudRxSchema = z.object({
+  // The clinic's CloudRx API client (client credentials) from portal.cloudrx.co.uk. The same client ID
+  // serves the sandbox and live; each has its own secret. Never in the repository.
+  CLOUDRX_CLIENT_ID: z.string().min(1),
+  CLOUDRX_CLIENT_SECRET: z.string().min(1),
+  // Only CloudRx's own two environments, so a mistyped value cannot send patient details elsewhere.
+  CLOUDRX_ENVIRONMENT: z.enum(["sandbox", "production"]),
+  // The clinic's code at CloudRx, which scopes cancellations and status checks.
+  CLOUDRX_CLINIC_CODE: z.string().min(1).max(40),
+  // Who pays: PatientPay (CloudRx sends the patient a payment link) or Account (invoiced to the clinic).
+  CLOUDRX_PAYMENT_TYPE: z.enum(["PatientPay", "Account"]).default("PatientPay"),
+});
+
+function cloudRxInput() {
+  return {
+    CLOUDRX_CLIENT_ID: process.env.CLOUDRX_CLIENT_ID,
+    CLOUDRX_CLIENT_SECRET: process.env.CLOUDRX_CLIENT_SECRET,
+    CLOUDRX_ENVIRONMENT: process.env.CLOUDRX_ENVIRONMENT,
+    CLOUDRX_CLINIC_CODE: process.env.CLOUDRX_CLINIC_CODE,
+    CLOUDRX_PAYMENT_TYPE: process.env.CLOUDRX_PAYMENT_TYPE || undefined,
+  };
+}
+
+/** Server-only CloudRx variables, for lib/cloudrx/. */
+export function getCloudRxEnv(): z.infer<typeof cloudRxSchema> {
+  assertServer();
+  const parsed = cloudRxSchema.safeParse(cloudRxInput());
+  if (!parsed.success) throw new Error(`Invalid CloudRx environment: ${formatIssues(parsed.error)}`);
+  return parsed.data;
+}
+
+/** True when doctors may send prescriptions to CloudRx: the keys are set and CLOUDRX_ENABLED=true. */
+export function isCloudRxEnabled(): boolean {
+  assertServer();
+  return process.env.CLOUDRX_ENABLED === "true" && cloudRxSchema.safeParse(cloudRxInput()).success;
+}
+
+/** True when CloudRx is set to its test system, so screens can say nothing will be dispensed. */
+export function isCloudRxSandbox(): boolean {
+  assertServer();
+  return process.env.CLOUDRX_ENVIRONMENT !== "production";
+}

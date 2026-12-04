@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { GmcForm } from "@/components/team/gmc-form";
+import { MemberSwitch } from "@/components/team/member-switch";
 import { InvitationsTable } from "@/components/team/invitations-table";
 import { InviteSheet } from "@/components/team/invite-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +11,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getInvitations, getPatientOptions } from "@/lib/data/invitations";
 import { listDoctors } from "@/lib/data/team";
 import { INVITATION_DAYS, kindsFor } from "@/lib/invitations/constants";
+import { pendingClient } from "@/lib/supabase/pending";
+
+const ROLE_WORDS: Record<string, string> = { admin: "Admin", doctor: "Doctor", pa: "PA", nurse: "Nurse", health_coach: "Longevity coach" };
 
 export const metadata: Metadata = { title: "Team and settings · The Schoeman Clinic" };
 
@@ -24,6 +28,7 @@ export default async function TeamPage() {
   const rows = await getInvitations(patients);
   const isAdmin = user.roles.includes("admin");
   const doctors = isAdmin ? await listDoctors() : [];
+  const members = isAdmin ? ((await (await pendingClient()).rpc("list_team_members", {} as Record<PropertyKey, never>)).data ?? []) : [];
 
   return (
     <>
@@ -36,6 +41,30 @@ export default async function TeamPage() {
         <InviteSheet kinds={kinds} patients={patients} />
       </PageHeader>
       <InvitationsTable rows={rows} />
+      {isAdmin ? (
+        <section aria-labelledby="members" className="mt-12 flex flex-col gap-4">
+          <SectionHeader id="members" title="The " accent="team" />
+          <p className="type-body max-w-[62ch] text-content-muted">When someone leaves, switch their account off. Nothing they wrote is removed.</p>
+          {members.length === 0 ? (
+            <EmptyState>No team members yet.</EmptyState>
+          ) : (
+            <ul className="flex flex-col divide-y divide-surface-border overflow-hidden rounded-card border border-surface-border bg-surface-raised">
+              {members.map((m) => (
+                <li key={m.profile_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="type-value block">{m.full_name}</span>
+                    <span className="type-small block text-content-muted">
+                      {m.roles.map((r) => ROLE_WORDS[r] ?? r).join(", ")} · {m.email}
+                      {m.suspended ? " · switched off" : ""}
+                    </span>
+                  </span>
+                  {m.profile_id === user.id ? <span className="type-small text-content-muted">You</span> : <MemberSwitch userId={m.profile_id} name={m.full_name} suspended={m.suspended} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
       {isAdmin ? (
         <section aria-labelledby="gmc" className="mt-12 flex flex-col gap-4">
           <SectionHeader id="gmc" title="GMC " accent="numbers" />

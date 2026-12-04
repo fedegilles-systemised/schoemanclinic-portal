@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, Clock, MapPin, TriangleAlert, Video } from "lucide-react";
 
-import { ComingSoon } from "@/components/shell/coming-soon";
 import { Button } from "@/components/ui/button";
 import { Card, CardActions, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +13,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getClinicHome, listMissingBloods, type RiskCard } from "@/lib/data/clinic";
 import { countOpenLateChanges } from "@/lib/data/cards";
 import { getLocations } from "@/lib/data/shell";
+import { getFollowUpDay } from "@/lib/data/follow-up";
+import { todayInLondon } from "@/lib/calendar/time";
+import { isFinished } from "@/lib/follow-up/steps";
 import {
   formatDate,
   formatDayDate,
@@ -79,17 +81,14 @@ function Risk({ risk }: { risk: RiskCard }) {
         </dd>
       </dl>
       <CardActions>
-        <ComingSoon>
-          <Button variant="outline-bronze" size="sm" disabled>
-            Send chaser
-          </Button>
-        </ComingSoon>
-        <ComingSoon>
-          <Button variant="ghost" disabled>
-            Move appointment
-          </Button>
-        </ComingSoon>
+        <Button asChild variant="outline-bronze" size="sm">
+          <Link href={`/clinic/patients/${risk.patientId}#bloods`}>Open the order</Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm">
+          <Link href={`/clinic/diary/${risk.appointmentId}`}>Move appointment</Link>
+        </Button>
       </CardActions>
+      {process.env.APPOINTMENT_REMINDERS_ENABLED === "true" ? <p className="type-small text-content-muted">The patient is reminded automatically before the appointment.</p> : null}
     </Card>
   );
 }
@@ -102,11 +101,16 @@ export default async function ClinicHomePage({
   const { location } = await searchParams;
   const [user, locations] = await Promise.all([getCurrentUser(), getLocations()]);
   const selected = locations.find((item) => item.id === location) ?? null;
-  const [home, missingBloods, lateChanges] = await Promise.all([
+  const [home, missingBloods, lateChanges, today] = await Promise.all([
     getClinicHome(selected?.id ?? null),
     listMissingBloods(),
     user?.isAdmin ? countOpenLateChanges() : Promise.resolve(0),
+    getFollowUpDay(todayInLondon()).catch(() => null),
   ]);
+  // Only appointments that have started: one later today has nothing to follow up yet.
+  const now = new Date().toISOString();
+  const started = today?.filter((a) => a.startsAt <= now) ?? null;
+  const followUp = started ? { appointments: started.length, outstanding: started.filter((a) => a.steps.some((s) => !isFinished(s.status))).length } : null;
 
   return (
     <>
@@ -135,7 +139,18 @@ export default async function ClinicHomePage({
           context={`${home.toReviewOutOfRange} with out-of-range values`}
         />
         <StatCard href="/clinic/results#imports" label="Imports waiting" value={home.importsWaiting} context="Uploaded and emailed reports" />
-        <StatCard label="Open tasks" value="—" context="In GoHighLevel" />
+        <StatCard
+          href="/clinic/follow-up"
+          label="Follow-up to do"
+          value={followUp ? followUp.outstanding : "—"}
+          context={
+            !followUp
+              ? "Could not be counted just now"
+              : followUp.appointments === 0
+                ? "No appointments held yet today"
+                : `Of today's ${followUp.appointments} ${followUp.appointments === 1 ? "appointment" : "appointments"} so far`
+          }
+        />
       </div>
 
       <section className="mt-12 flex flex-col gap-4">

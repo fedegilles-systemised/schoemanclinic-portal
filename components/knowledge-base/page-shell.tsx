@@ -33,16 +33,16 @@ function TabLink({ tab, activePath }: { tab: { href: string; label: string }; ac
 }
 
 /**
- * TEMPORARY (30 November 2026): open to every signed-in person, whatever their role, so the
- * clinic can review it without knowing which account they are using. To restore the admin-only
- * rule, redirect when `!user.isAdmin` to `homePathFor(user) ?? "/login?error=no-access"`.
- * It holds no patient or account data. The proxy sends signed-out visitors to sign in and
- * brings them back; this checks again, as the server layouts do.
+ * The clinic team only (4 December 2026): every staff member can read it, patients and guardians
+ * cannot, as it holds the clinic's plans and open questions. It holds no patient or account data.
+ * The proxy sends signed-out visitors to sign in and brings them back; this checks again, as the
+ * server layouts do.
  */
 export async function requireKnowledgeBaseReader(returnPath: string) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${returnPath}`);
   if (user.isSuspended) redirect("/login?error=no-access");
+  if (!user.isStaff) redirect(homePathFor(user) ?? "/login?error=no-access");
 }
 
 const ROLE_LABELS: Record<string, string> = {

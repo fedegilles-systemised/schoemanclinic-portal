@@ -1,6 +1,6 @@
 ## At a glance
 
-Updated 19 November 2026. This page says where Clinic Hub stands, what we assumed and need you to confirm, what is holding us back, and exactly what clears each thing. It lists only what needs the clinic. Where something needs an email, a base email is at the end, ready to copy.
+Updated 4 December 2026. This page says where Clinic Hub stands, what we assumed and need you to confirm, what is holding us back, and exactly what clears each thing. It lists only what needs the clinic. Where something needs an email, a base email is at the end, ready to copy.
 
 | Stage | Where it stands |
 | --- | --- |
@@ -8,9 +8,9 @@ Updated 19 November 2026. This page says where Clinic Hub stands, what we assume
 | Patient care and the clinic's daily tools | **Built** |
 | Booking and the diary | **Built** |
 | Registration of new patients | **Built** (19 November) |
-| Repeat prescriptions and SignatureRx | **Built.** SignatureRx is switched off until its questions are answered |
+| Repeat prescriptions, SignatureRx and CloudRx | **Built.** SignatureRx is switched off until its questions are answered and its review is done; CloudRx is switched on when CloudRx's keys arrive |
 | Wearables and call recording | **Built.** Waiting on approvals in the clinic's name |
-| Items from Dr Schoeman's list of 19 November | **Agreed.** Listed below, to build |
+| Items from Dr Schoeman's list of 19 November | **Built.** Listed below; some are switched on once you agree their wording |
 | Moving over from Semble | **Agreed scope.** Starts once the clinic is ready to switch |
 | Going live | **To plan** once the blockers below are cleared |
 
@@ -57,7 +57,8 @@ Updated 19 November 2026. This page says where Clinic Hub stands, what we assume
 
 - Repeat requests replace the clinic's Typeform: up to ten medicines at a time, with the £30 fee through Stripe.
 - A doctor or PA approves, declines or sends the request on. An admin can refund the fee of a declined request.
-- The connection to SignatureRx for sending a prescription is built and switched off.
+- The connection to SignatureRx for sending a prescription is built and switched off until its codes, answers and review are in place.
+- Send to CloudRx, the online pharmacy that posts medicine to the patient, is built and switched on when CloudRx's keys arrive.
 
 ### Education, feedback and the CQC
 
@@ -84,7 +85,7 @@ We made these choices to keep moving. Each is built as described. If one is wron
 | The photo ID in the registration form is kept for good | Stored privately, opened only by PAs and admins, every opening logged | The clinic, in writing: a retention period, or "for good" |
 | The registration form is for new patients only | Existing patients, and those who come from Semble, are not asked | The clinic |
 | The registration answers stay on the record and are not copied into a note | A permanent copy of the form, and a Registration section | The clinic |
-| Children and patients a guardian manages are not asked to register yet | They skip the form | The clinic: who completes it for a child |
+| A child, or a patient with no account of their own, is registered by a guardian who can act for them (3 December 2026) | Built: the guardian completes the form, and the record keeps who did | The clinic: whether a child needs their own photo ID, and whether the guardian's is wanted too |
 | The links and titles for the Privacy Notice and the Terms of Treatment and Fees | The registration form links to the clinic's pages | The clinic: the final links and titles |
 | A patient who declines news and insights is not told to GoHighLevel | Kept on the record only | The clinic |
 | Only an admin refunds, and always the whole payment | Blood tests while paid or sampled, and the fee of a declined repeat | The clinic |
@@ -118,8 +119,11 @@ We made these choices to keep moving. Each is built as described. If one is wron
 - **Letters drafted by Claude** from the consultation note, switched on once the Anthropic account is set up; supplements fill in from the record.
 - **Letters to the GP**, with the patient's agreement, emailed as a PDF.
 - **Locations**: Harley Street, Wimbledon and Virtual, each with its address in Booking settings.
+- **Send to CloudRx**: a doctor sends an approved repeat to CloudRx, which dispenses and posts it; Clinic Hub follows the order and its tracking. Switched on when CloudRx's keys arrive (see H below).
+- **Patient messages**: GoHighLevel's whole history comes across by itself, with All and Unread, and a count of questions waiting for a reply.
+- **Tidier start**: every sign-in lands on the Dashboard (patients on Home), and the Dashboard shows Follow-up still to do today.
 
-### To build once the blockers are cleared
+### To build, or switch on, once the blockers are cleared
 
 | What | Waiting for |
 | --- | --- |
@@ -127,7 +131,7 @@ We made these choices to keep moving. Each is built as described. If one is wron
 | The request form as a printable PDF with the barcode | TDL accepting our barcode and layout |
 | Match a lab's results to the order by its barcode, and check nothing is missing | TDL returning results with our barcode |
 | Bring over patients already in Semble | The clinic deciding when to switch |
-| Send a prescription from Clinic Hub to SignatureRx | SignatureRx's answers and live credentials |
+| Switch on sending prescriptions to SignatureRx (built and switched off) | SignatureRx's answers, each doctor's code, live credentials and the security review |
 
 ### To do before going live
 
@@ -183,6 +187,7 @@ Each row says what it holds up, what has to happen, and what you do to clear it.
 | AssemblyAI: the data processing agreement | Call recording and transcription | The agreement is signed | Ask AssemblyAI for its data processing agreement, sign it as the clinic (the data controller) and tell us it is done | E |
 | Oura and WHOOP: an approved developer app for each | Wearables | Each app is approved | Register a developer app with each provider, in the clinic's name, and send us the keys. Only the clinic can, because each provider approves an organisation | F |
 | How long the photo ID, call audio and transcripts are kept | Data protection records | A period is decided in writing | Decide and reply | C |
+| CloudRx: sandbox access, then the live keys | Sending approved repeats to CloudRx | CloudRx approves the clinic's access | Request access in CloudRx's partner portal and share the keys with us through the password manager | H |
 | Login for the platform | Reading and trying everything | A new password | Use "Forgot password" on the sign-in page | G |
 
 ## Base emails
