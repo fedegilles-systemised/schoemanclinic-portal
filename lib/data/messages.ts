@@ -51,6 +51,8 @@ export type ChannelDetail = {
   archived: boolean;
   isMember: boolean;
   members: ChatPerson[];
+  /** When the person last read it, before this visit marks it read. */
+  lastReadAt: string | null;
 };
 
 const REACTION_KEYS = new Set<string>(REACTIONS.map((r) => r.key));
@@ -102,7 +104,7 @@ export async function getChannel(id: string, userId: string): Promise<ChannelDet
   const supabase = await createClient();
   const [{ data: channel }, { data: members }, names] = await Promise.all([
     supabase.from("chat_channels").select("id, kind, name, topic, is_private, archived_at").eq("id", id).maybeSingle(),
-    supabase.from("chat_members").select("user_id").eq("channel_id", id).is("left_at", null),
+    supabase.from("chat_members").select("user_id, last_read_at").eq("channel_id", id).is("left_at", null),
     nameLookup(),
   ]);
   if (!channel) return null;
@@ -118,6 +120,7 @@ export async function getChannel(id: string, userId: string): Promise<ChannelDet
     archived: Boolean(channel.archived_at),
     isMember: people.some((p) => p.id === userId),
     members: people,
+    lastReadAt: (members ?? []).find((m) => m.user_id === userId)?.last_read_at ?? null,
   };
 }
 

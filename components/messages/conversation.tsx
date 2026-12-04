@@ -24,7 +24,10 @@ function MessageList({
   onReply,
   onChanged,
   emptyText,
+  newAfter = null,
 }: {
+  /** Messages from others after this moment are new to the reader: a line marks where they start. */
+  newAfter?: string | null;
   messages: ChatMessage[];
   meId: string;
   members: ChatPerson[];
@@ -35,13 +38,30 @@ function MessageList({
 }) {
   const names = members.map((m) => m.name);
   if (messages.length === 0) return <p className="type-small px-3 py-6 text-content-muted">{emptyText}</p>;
+  const firstNew = newAfter ? messages.findIndex((m) => m.authorId !== meId && Date.parse(m.createdAt) > Date.parse(newAfter)) : -1;
   return (
     <div className="flex flex-col">
       {messages.map((message, index) => {
         const previous = messages[index - 1];
         const newDay = !previous || dayOf(previous.createdAt) !== dayOf(message.createdAt);
+        const isFirstNew = index === firstNew;
+        // Same person, within five minutes, nothing between: shown as one block, as chat apps do.
+        const grouped =
+          !newDay &&
+          !isFirstNew &&
+          previous !== undefined &&
+          previous.authorId === message.authorId &&
+          !previous.removed &&
+          previous.replyCount === 0 &&
+          Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 5 * 60_000;
         return (
           <React.Fragment key={message.id}>
+            {isFirstNew ? (
+              <div className="my-2 flex items-center gap-3 px-3" role="separator" aria-label="New messages">
+                <span className="h-px flex-1 bg-status-danger" />
+                <span className="type-eyebrow text-status-danger">New</span>
+              </div>
+            ) : null}
             {newDay ? (
               <div className="my-3 flex items-center gap-3 px-3" role="separator">
                 <span className="h-px flex-1 bg-surface-border" />
@@ -56,6 +76,7 @@ function MessageList({
               canAct={canAct}
               onReply={onReply ? () => onReply(message.id) : undefined}
               onChanged={onChanged}
+              grouped={grouped}
             />
           </React.Fragment>
         );
@@ -77,7 +98,9 @@ function Conversation({
   initialMessages,
   initialThread,
   threadId,
+  lastReadAt = null,
 }: {
+  lastReadAt?: string | null;
   channelId: string;
   label: string;
   meId: string;
@@ -162,6 +185,7 @@ function Conversation({
             canAct={canPost}
             onReply={openThread}
             onChanged={refresh}
+            newAfter={lastReadAt}
             emptyText="No messages yet. Say hello."
           />
         </div>

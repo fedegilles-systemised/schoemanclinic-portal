@@ -92,6 +92,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         initialMessages={messages}
         initialThread={threadMessages}
         threadId={threadId}
+        lastReadAt={channel.lastReadAt}
       />
       {!channel.isMember && !channel.archived ? <p className="type-small pt-3 text-content-muted">Join the channel to write in it.</p> : null}
     </div>

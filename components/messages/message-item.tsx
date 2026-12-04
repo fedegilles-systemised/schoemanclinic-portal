@@ -36,6 +36,7 @@ function MessageItem({
   onReply,
   onChanged,
   compact = false,
+  grouped = false,
 }: {
   message: ChatMessage;
   meId: string;
@@ -46,6 +47,8 @@ function MessageItem({
   /** Asks the conversation to fetch itself again after a change. */
   onChanged: () => void;
   compact?: boolean;
+  /** Follows a message from the same person moments before: no name or picture, as in a chat app. */
+  grouped?: boolean;
 }) {
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(message.body);
@@ -64,18 +67,35 @@ function MessageItem({
     });
 
   return (
-    <article className={cn("group relative flex gap-3 rounded-control px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-surface-sunken", compact && "py-2")}>
-      <Avatar className="size-8">
-        <AvatarFallback>{initials(message.authorName)}</AvatarFallback>
-      </Avatar>
+    <article
+      aria-label={grouped ? `${message.authorName}, ${formatTime(message.createdAt)}` : undefined}
+      className={cn("group relative flex gap-3 rounded-control px-3 py-1.5 transition-colors duration-150 ease-out hover:bg-surface-sunken", !grouped && "mt-1.5 pt-2", compact && "py-1")}
+    >
+      {grouped ? (
+        <time
+          dateTime={message.createdAt}
+          title={`${formatDate(message.createdAt)}, ${formatTime(message.createdAt)}`}
+          className="type-small w-8 shrink-0 pt-0.5 text-right text-content-muted tabular-nums opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        >
+          {formatTime(message.createdAt)}
+        </time>
+      ) : (
+        <Avatar className="size-8">
+          <AvatarFallback>{initials(message.authorName)}</AvatarFallback>
+        </Avatar>
+      )}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="type-value text-content">{message.authorName}</span>
-          <time dateTime={message.createdAt} title={`${formatDate(message.createdAt)}, ${formatTime(message.createdAt)}`} className="type-small text-content-muted">
-            {formatTime(message.createdAt)}
-          </time>
-          {message.edited && !message.removed ? <span className="type-small text-content-muted">(edited)</span> : null}
-        </div>
+        {grouped ? (
+          message.edited && !message.removed ? <span className="type-small float-right text-content-muted">(edited)</span> : null
+        ) : (
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="type-value text-content">{message.authorName}</span>
+            <time dateTime={message.createdAt} title={`${formatDate(message.createdAt)}, ${formatTime(message.createdAt)}`} className="type-small text-content-muted">
+              {formatTime(message.createdAt)}
+            </time>
+            {message.edited && !message.removed ? <span className="type-small text-content-muted">(edited)</span> : null}
+          </div>
+        )}
 
         {message.removed ? (
           <p className="type-body text-content-muted italic">This message was removed.</p>
