@@ -62,7 +62,7 @@ export async function requestSignature(_state: SignatureFormState, formData: For
       topic: "messages",
       notice: { title: "A document to sign", body: "The clinic has asked you to read and sign a document.", link: "/portal/documents" },
       email: signatureRequestEmail({ siteUrl, firstName: patient.data?.first_name, portalUrl: `${siteUrl}/portal/documents` }),
-      whatsapp: `Hello ${patient.data?.first_name ?? ""}, the clinic has asked you to read and sign a document. Please sign in to your portal to see it.`,
+      whatsapp: `${patient.data?.first_name ? `Hello ${patient.data.first_name}` : "Hello"}, the clinic has asked you to read and sign a document. Please sign in to your portal to see it.`,
     });
     told = delivery.email === "sent" || delivery.whatsapp === "sent";
   } catch {
@@ -138,14 +138,9 @@ export async function signDocument(_state: SignatureFormState, formData: FormDat
     const path = `${patient.id}/${randomUUID()}.pdf`;
     const upload = await admin.storage.from("documents").upload(path, pdf, { contentType: "application/pdf", upsert: false });
     if (upload.error) throw new Error("Upload failed");
-    const doc = await admin
-      .from("documents")
-      .insert({ patient_id: patient.id, kind: "other", title: `Signature record: ${request.documentTitle}`.slice(0, 200), storage_path: path, shared_with_patient: true, shared_at: new Date().toISOString() })
-      .select("id")
-      .single();
-    if (doc.error) throw new Error("Document row failed");
-    const linked = await typed.from("document_signatures").update({ certificate_document_id: doc.data.id }).eq("id", parsed.data.requestId).is("certificate_document_id", null);
-    filed = !linked.error;
+    // Filed in the signer's own name, so the audit log shows who it was.
+    const filedRow = await supabase.rpc("file_signature_record", { _request: parsed.data.requestId, _path: path, _title: `Signature record: ${request.documentTitle}` });
+    filed = !filedRow.error;
   } catch {
     // The signature itself is recorded; the team can see it on the record even without the PDF.
     console.error("Signature record PDF not filed.");

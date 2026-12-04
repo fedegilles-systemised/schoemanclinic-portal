@@ -1,7 +1,7 @@
 -- The clinic's places (George, for the clinic, 4 December 2026): the video location is called
 -- Virtual everywhere, and Harley Street and Wimbledon are added as clinic locations. Their full
--- addresses and GoHighLevel calendars are filled in under Booking settings when the clinic confirms
--- them. Nothing is removed.
+-- addresses are filled in by an admin under Booking settings when the clinic confirms them. Nothing
+-- is removed.
 
 update public.locations set name = 'Virtual' where kind = 'video' and name = 'Online';
 

@@ -44,7 +44,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.status = 'signed' and old.status = 'draft' and new.appointment_id is not null then
+  if new.status = 'signed' and old.status = 'draft' and new.appointment_id is not null
+    and exists (select 1 from public.appointments a where a.id = new.appointment_id and a.status <> 'cancelled') then
     insert into public.appointment_actions (appointment_id, patient_id, kind, status, note, updated_by)
     values (new.appointment_id, new.patient_id, 'letter', 'done', '', new.signed_by)
     on conflict (appointment_id, kind) do update
@@ -65,7 +66,8 @@ alter table public.patient_profiles
   add column gp_address text check (char_length(gp_address) <= 500),
   -- NHS mail only, so a typo cannot send a letter to a stranger's private address.
   add column gp_email text check (char_length(gp_email) <= 254 and gp_email ~* '^[^@\s]+@nhs\.net$'),
-  add column gp_letters_consent boolean not null default false;
+  add column gp_letters_consent boolean not null default false,
+  add constraint patient_profiles_gp_consent_needs_email check (not gp_letters_consent or gp_email is not null);
 comment on column public.patient_profiles.gp_email is 'The GP practice''s nhs.net email for letters.';
 comment on column public.patient_profiles.gp_letters_consent is 'The patient agrees that the clinic sends their letters to this GP. Recorded by a PA.';
 

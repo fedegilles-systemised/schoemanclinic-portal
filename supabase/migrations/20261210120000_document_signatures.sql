@@ -37,7 +37,7 @@ alter table public.document_signatures enable row level security;
 alter table public.document_signatures force row level security;
 revoke all on table public.document_signatures from public, anon, authenticated, service_role;
 grant select on public.document_signatures to authenticated;
-grant select, update (certificate_document_id) on public.document_signatures to service_role;
+grant select on public.document_signatures to service_role;
 
 create policy "Staff who can open the record, and the patient and their guardians, read signature requests" on public.document_signatures
   for select to authenticated
@@ -59,7 +59,8 @@ begin
     raise exception 'Only doctors, nurses and PAs ask for a signature.' using errcode = '42501';
   end if;
   select * into d from public.documents where id = _document;
-  if not found or d.patient_id is null or not private.in_scope(d.patient_id) then
+  if not found or d.patient_id is null or not private.in_scope(d.patient_id)
+    or not exists (select 1 from public.patient_profiles p where p.id = d.patient_id and p.archived_at is null) then
     raise exception 'You cannot open this document.' using errcode = '42501';
   end if;
   if d.archived_at is not null or d.file_removed_at is not null or lower(d.storage_path) not like '%.pdf'
@@ -148,6 +149,40 @@ $$;
 create function public.withdraw_signature(_request uuid)
 returns void language sql security invoker set search_path = ''
 as $$ select private.withdraw_signature(_request); $$;
+
+-- Filing the signature record: by the person who signed, once, with a PDF the server uploaded into the
+-- patient's folder. Written in their name, so the audit log shows who it was.
+create function private.file_signature_record(_request uuid, _path text, _title text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  s public.document_signatures;
+  new_id uuid;
+begin
+  select * into s from public.document_signatures where id = _request for update;
+  if me is null or not found or s.signed_by is distinct from me or s.certificate_document_id is not null then
+    raise exception 'You cannot file this signature record.' using errcode = '42501';
+  end if;
+  if _path is null or split_part(_path, '/', 1) <> s.patient_id::text or _path !~ '\.pdf$' or char_length(_path) > 200 then
+    raise exception 'That is not a file in the patient''s folder.' using errcode = '22023';
+  end if;
+  insert into public.documents (patient_id, kind, title, storage_path, uploaded_by, shared_with_patient, shared_at)
+  values (s.patient_id, 'other', left(coalesce(nullif(btrim(_title), ''), 'Signature record'), 200), _path, me, true, now())
+  returning id into new_id;
+  update public.document_signatures set certificate_document_id = new_id where id = _request;
+  return new_id;
+end;
+$$;
+create function public.file_signature_record(_request uuid, _path text, _title text)
+returns uuid language sql security invoker set search_path = ''
+as $$ select private.file_signature_record(_request, _path, _title); $$;
+
+revoke all on function private.file_signature_record(uuid, text, text), public.file_signature_record(uuid, text, text) from public, anon, authenticated;
+grant execute on function private.file_signature_record(uuid, text, text), public.file_signature_record(uuid, text, text) to authenticated;
 
 revoke all on function
   private.request_signature(uuid, text), public.request_signature(uuid, text),

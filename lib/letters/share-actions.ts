@@ -122,7 +122,8 @@ export async function sendLetterToGp(_state: ShareLetterState, formData: FormDat
     attachments: [{ filename: "letter.pdf", content: pdf }],
     idempotencyKey: `gp-letter-${delivery.delivery_id}`,
   });
-  await supabase.rpc("finish_letter_to_gp", { _delivery: delivery.delivery_id, _sent: sent.ok });
+  const finished = await supabase.rpc("finish_letter_to_gp", { _delivery: delivery.delivery_id, _sent: sent.ok });
+  if (finished.error) console.error("A GP sending was not marked finished.");
   revalidatePath(`/clinic/patients/${patientId}/letters/${letterId}`);
   return sent.ok ? { saved: `Sent to ${delivery.gp_practice ?? delivery.gp_email}.` } : { error: "The email could not be sent. Please try again." };
 }

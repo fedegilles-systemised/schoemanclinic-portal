@@ -71,7 +71,7 @@ type PendingDatabase = Omit<Database, "public"> & {
       };
       appointment_actions: { Row: ActionRow; Insert: never; Update: never; Relationships: [] };
       letter_deliveries: { Row: DeliveryRow; Insert: never; Update: never; Relationships: [] };
-      document_signatures: { Row: SignatureRow; Insert: never; Update: { certificate_document_id?: string | null }; Relationships: [] };
+      document_signatures: { Row: SignatureRow; Insert: never; Update: never; Relationships: [] };
     };
     Functions: Pub["Functions"] & {
       set_appointment_action: { Args: { _appointment: string; _kind: string; _status: string; _note: string }; Returns: undefined };
@@ -81,6 +81,7 @@ type PendingDatabase = Omit<Database, "public"> & {
       request_signature: { Args: { _document: string; _sha256: string }; Returns: string };
       sign_document: { Args: { _request: string; _name: string }; Returns: undefined };
       withdraw_signature: { Args: { _request: string }; Returns: undefined };
+      file_signature_record: { Args: { _request: string; _path: string; _title: string }; Returns: string };
     };
   };
 };

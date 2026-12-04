@@ -275,7 +275,8 @@ export async function getGpSending(patientId: string, letterId: string): Promise
       at: d.sent_at ?? d.failed_at ?? d.created_at,
       to: [d.recipient_name, d.recipient_email].filter(Boolean).join(", "),
       email: d.recipient_email,
-      outcome: d.sent_at ? "sent" : d.failed_at ? "failed" : "sending",
+      // A sending that never finished counts as failed after five minutes, as the database does.
+      outcome: d.sent_at ? "sent" : d.failed_at || Date.parse(d.created_at) < Date.now() - 5 * 60_000 ? "failed" : "sending",
     })),
   };
 }
