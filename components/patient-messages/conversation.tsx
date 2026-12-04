@@ -174,7 +174,7 @@ function PatientConversation({
               </button>
             ))}
           </div>
-          {!mayWhatsApp ? <p className="type-small text-content-muted">This patient has not agreed to WhatsApp messages, so only email is offered.</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number for WhatsApp.</p> : null}
+          {!mayWhatsApp ? <p className="type-small text-content-muted">{target.kind === "patient" ? "This patient has not agreed to WhatsApp messages, so only email is offered." : "WhatsApp is offered only to contacts who have written in on WhatsApp, so only email is offered."}</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number for WhatsApp.</p> : null}
           {channel === "email" ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="pm-subject">Subject</Label>

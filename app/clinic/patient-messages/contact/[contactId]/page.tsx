@@ -85,7 +85,7 @@ export default async function ContactConversationPage({ params }: { params: Prom
         canSend={isGhlConfigured()}
         hasEmail={contact ? Boolean(contact.email) : true}
         hasPhone={contact ? Boolean(contact.phone) : true}
-        mayWhatsApp
+        mayWhatsApp={messages.some((m) => m.channel === "whatsapp" && m.direction === "inbound")}
       />
     </div>
   );

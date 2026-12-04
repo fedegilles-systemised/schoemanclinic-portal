@@ -92,9 +92,10 @@ export async function findContact(details: { email?: string | null; phone?: stri
 }
 
 /** A contact's name, email and phone, to show who an unknown sender is. */
-export async function getContact(contactId: string): Promise<{ name: string; email: string | null; phone: string | null } | null> {
+/** A contact's name and details, and the channels they asked not to be contacted on (`dnd`: all of them). */
+export async function getContact(contactId: string): Promise<{ name: string; email: string | null; phone: string | null; dnd: boolean; dndChannels: string[] } | null> {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(contactId)) return null;
-  const result = await call<{ contact?: { firstName?: string; lastName?: string; contactName?: string; email?: string; phone?: string } }>(
+  const result = await call<{ contact?: { firstName?: string; lastName?: string; contactName?: string; email?: string; phone?: string; dnd?: boolean; dndSettings?: Record<string, { status?: string } | undefined> } }>(
     `/contacts/${contactId}`,
     undefined,
     { method: "GET" },
@@ -102,7 +103,10 @@ export async function getContact(contactId: string): Promise<{ name: string; ema
   const c = result.contact;
   if (!c) return null;
   const name = [c.firstName, c.lastName].filter(Boolean).join(" ") || c.contactName || "";
-  return { name, email: c.email ?? null, phone: c.phone ?? null };
+  const dndChannels = Object.entries(c.dndSettings ?? {})
+    .filter(([, setting]) => setting?.status === "active")
+    .map(([channel]) => channel);
+  return { name, email: c.email ?? null, phone: c.phone ?? null, dnd: c.dnd === true, dndChannels };
 }
 
 export type GhlMessage = {

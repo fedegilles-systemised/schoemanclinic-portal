@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { patientMessageEmail } from "@/lib/email/templates/app";
 import { getSiteUrl, isGhlConfigured } from "@/lib/env";
-import { sendEmail, sendWhatsApp } from "@/lib/ghl/client";
+import { getContact, sendEmail, sendWhatsApp } from "@/lib/ghl/client";
 import { contactForPatient, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -131,14 +131,35 @@ export async function sendContactMessage(_state: PatientMessageState, formData: 
   const supabase = await createClient();
   const { data: seen } = await supabase.from("patient_messages").select("id").eq("ghl_contact_id", contact).is("patient_id", null).limit(1);
   if (!seen?.length) return { error: "This contact cannot be messaged from here." };
-  const { data: patient } = await createAdminClient().from("patient_profiles").select("id").eq("ghl_contact_id", contact).maybeSingle();
-  if (patient) return { error: "This contact is linked to a patient. Message them from the patient's messages." };
+  // WhatsApp only to someone who has written in on WhatsApp: a contact has no consent on record otherwise.
+  if (parsed.data.channel === "whatsapp") {
+    const { data: wrote } = await supabase.from("patient_messages").select("id").eq("ghl_contact_id", contact).eq("channel", "whatsapp").eq("direction", "inbound").limit(1);
+    if (!wrote?.length) return { error: "WhatsApp is offered only to contacts who have written in on WhatsApp. Send an email instead." };
+  }
+  let details: Awaited<ReturnType<typeof getContact>>;
+  try {
+    details = await getContact(contact);
+  } catch {
+    return { error: "GoHighLevel could not be reached. Please try again." };
+  }
+  if (!details) return { error: "This contact cannot be messaged from here." };
+  // Respect what they set in GoHighLevel.
+  const blocked = parsed.data.channel === "email" ? ["Email"] : ["WhatsApp", "SMS"];
+  if (details.dnd || details.dndChannels.some((c) => blocked.includes(c))) return { error: "This contact has asked not to be contacted this way." };
+  // Someone who may be a patient (by this contact, their email or their phone) is messaged from the patient's record, with its checks.
+  const filters = [
+    `ghl_contact_id.eq.${contact}`,
+    details.email ? `contact_email.ilike.${details.email.replace(/[,()%_\\]/g, "")}` : null,
+    details.phone ? `contact_phone.eq.${details.phone.replace(/[,()]/g, "")}` : null,
+  ].filter(Boolean);
+  const { data: patients } = await createAdminClient().from("patient_profiles").select("id").or(filters.join(",")).limit(1);
+  if (patients?.length) return { error: "This contact may be a patient. Link them to their patient record and message them from there." };
 
   const input = parsed.data;
   try {
     const result =
       input.channel === "email"
-        ? await sendEmail(contact, input.subject, patientMessageEmail({ siteUrl: getSiteUrl(), subject: input.subject, body: input.body }).html)
+        ? await sendEmail(contact, input.subject, patientMessageEmail({ siteUrl: getSiteUrl(), subject: input.subject, body: input.body, toPatient: false }).html)
         : await sendWhatsApp(contact, input.body);
     if (result.messageId) {
       await storeMessages(contact, [
