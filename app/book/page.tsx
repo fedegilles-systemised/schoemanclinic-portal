@@ -54,7 +54,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
                     </span>
                     <span className="inline-flex items-center gap-1">
                       {t.locationKind === "video" ? <Video className="size-4" aria-hidden /> : <MapPin className="size-4" aria-hidden />}
-                      {t.locationKind === "video" ? "By video" : "In clinic"}
+                      {t.locationKind === "video" ? "Virtual" : "In clinic"}
                     </span>
                   </span>
                   {t.description ? <span className="type-small text-content-muted">{t.description}</span> : null}

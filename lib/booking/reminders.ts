@@ -96,7 +96,7 @@ async function tellPatient(admin: Admin, row: Due): Promise<boolean> {
 
   let message;
   if (row.kind === "three_days") {
-    const where = a.location?.kind === "video" ? "online" : a.location ? `at ${a.location.address ?? a.location.name}` : "at the clinic";
+    const where = a.location?.kind === "video" ? "virtually, by video" : a.location ? `at ${a.location.address ?? a.location.name}` : "at the clinic";
     message = {
       topic: "appointments" as const,
       notice: { title: "Your appointment is coming up", body: `${day} at ${start.time} UK time.`, link: "/portal" },

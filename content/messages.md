@@ -110,7 +110,7 @@ No WhatsApp: the person has no account yet.
 >
 > If you are joining us from outside the UK, please check the time where you are. London is on Greenwich Mean Time (GMT) from late October to late March, and British Summer Time (BST, GMT+1) for the rest of the year.
 >
-> **Before your appointment.** If we asked you to complete blood tests or questionnaires before your visit, please make sure these are done so your doctor can review everything with you in full. For appointments in clinic, please arrive a few minutes early. For online appointments, join from somewhere quiet and private, with a good internet connection.
+> **Before your appointment.** If we asked you to complete blood tests or questionnaires before your visit, please make sure these are done so your doctor can review everything with you in full. For appointments in clinic, please arrive a few minutes early. For virtual appointments, join from somewhere quiet and private, with a good internet connection.
 >
 > **If your plans change.** We understand that life does not always go to plan, and we would always rather hear from you than not. Each consultation is time set aside especially for you. We keep a waiting list of patients hoping for an earlier appointment, so when we have enough notice we can offer your time to someone else.
 >

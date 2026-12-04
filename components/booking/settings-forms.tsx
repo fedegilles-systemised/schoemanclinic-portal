@@ -38,7 +38,7 @@ export function AddTypeForm() {
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="type-kind">Where</Label>
         <Select id="type-kind" name="locationKind" defaultValue="video">
-          <option value="video">Video</option>
+          <option value="video">Virtual</option>
           <option value="clinic">In clinic</option>
         </Select>
       </div>
