@@ -283,20 +283,11 @@ Open the sign-in page and choose **Forgot password**. A link arrives at your add
 
 Sandbox access is requested in CloudRx's partner portal under the clinic's account. When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Change the portal password first if it was ever sent by email.
 
-Reply to Andy Pal at Molecule on the existing thread:
+Sent to Andy Pal at Molecule on the existing thread (4 December 2026):
 
-> Hi Andy,
->
-> Thank you for the API document. We have requested sandbox access in the partner portal under the clinic's account, and the integration on our side is built and ready to test as soon as it is approved.
->
-> A few questions so we set it up correctly:
+> Thank you for the API document and access. We have requested sandbox access in the partner portal under the clinic's account, and the integration on our side is built and ready to test as soon as it is approved.
 >
 > 1. Is our clinic code TSC80RR, the one you gave us for Semble, or is there a separate code for the API?
-> 2. Should our orders use Patient Pay (CloudRx sends the patient a payment link) or Account (CloudRx invoices the clinic)? Our onboarding form says Patient Pay.
-> 3. Does each prescribing doctor need their own code or credential, or is one clinic login with each doctor's name and GMC number on the order enough?
-> 4. Can you confirm in writing that an order sent through the API, with the prescriber's name and GMC number, is accepted as the prescription, and whether you need anything else from the prescriber?
-> 5. How should the £30 prescriber fee be handled with API orders?
-> 6. Could you send your data processing agreement for the patient details we share with you?
->
-> Many thanks,
-> George
+> 2. Does each prescribing doctor need their own code or credential, or is one clinic login with each doctor's name and GMC number on the order enough?
+
+Still for the clinic to confirm (item 9 on the Waiting list): Patient Pay or Account, the £30 prescriber fee, CloudRx's written confirmation that an order from Clinic Hub is accepted as the prescription, and their data processing agreement.
