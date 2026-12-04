@@ -269,6 +269,19 @@ export function isTranscriptionConfigured(): boolean {
   }).success;
 }
 
+const letterDraftSchema = z.object({
+  ANTHROPIC_API_KEY: z.string().min(1),
+});
+
+/**
+ * True when doctors may have a letter drafted from a consultation note (ANTHROPIC_API_KEY set, and
+ * LETTER_DRAFTS_ENABLED=true once the clinic has signed Anthropic's data processing terms).
+ */
+export function isLetterDraftingOn(): boolean {
+  assertServer();
+  return process.env.LETTER_DRAFTS_ENABLED === "true" && letterDraftSchema.safeParse({ ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY }).success;
+}
+
 function stripeInput() {
   return {
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,

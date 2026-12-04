@@ -151,3 +151,35 @@ export async function hasUnreleasedReport(patientId: string): Promise<boolean> {
   if (error) throw new Error("Could not check the patient's results.");
   return (count ?? 0) > 0;
 }
+
+export type ClinicLetterRow = LetterRow & { patientId: string; patientName: string; clinicRef: string; mine: boolean };
+
+/**
+ * Letters across every record the person may open, newest change first: drafts to finish and signed
+ * letters to share. Read through the person's session, so the database decides which records count.
+ */
+export async function listClinicLetters(myStaffId: string | null, limit = 200): Promise<ClinicLetterRow[]> {
+  const supabase = await createClient();
+  const [letters, names] = await Promise.all([
+    supabase
+      .from("letters")
+      .select("id, title, letter_date, status, author_id, updated_at, patient_id, patient:patient_profiles(first_name, last_name, clinic_ref)")
+      .is("archived_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(limit),
+    staffNames(),
+  ]);
+  if (letters.error) throw new Error("Could not load the letters.");
+  return letters.data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    letterDate: row.letter_date,
+    status: row.status,
+    authorName: names.get(row.author_id) ?? "A former team member",
+    updatedAt: row.updated_at,
+    patientId: row.patient_id,
+    patientName: row.patient ? `${row.patient.first_name} ${row.patient.last_name}` : "Patient",
+    clinicRef: row.patient?.clinic_ref ?? "",
+    mine: row.author_id === myStaffId,
+  }));
+}

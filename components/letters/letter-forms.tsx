@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, type ChangeEvent } from "react";
+import { useActionState, useState, useTransition, type ChangeEvent } from "react";
+import { Sparkles } from "lucide-react";
 
 import { FormMessage } from "@/components/profile/form-message";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { archiveLetter, createLetter, signLetter, updateLetter, type LetterFormState } from "@/lib/letters/actions";
+import { archiveLetter, createLetter, draftLetterFromNote, signLetter, updateLetter, type LetterFormState } from "@/lib/letters/actions";
 import { SECTION_MAX, SECTIONS, type LetterContent } from "@/lib/letters/sections";
 
 const initial: LetterFormState = {};
@@ -27,8 +28,8 @@ export function NewLetterForm({ patientId, notes, reports }: { patientId: string
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="new-letter-note">Written from a note (optional)</Label>
-          <Select id="new-letter-note" name="noteId" defaultValue="">
+          <Label htmlFor="new-letter-note">Written from a note (needed for a drafted letter)</Label>
+          <Select id="new-letter-note" name="noteId" defaultValue={notes[0]?.id ?? ""}>
             <option value="">No note</option>
             {notes.map((note) => (
               <option key={note.id} value={note.id}>
@@ -66,12 +67,15 @@ export function LetterEditor({
   title,
   letterDate,
   content,
+  canDraft = false,
 }: {
   patientId: string;
   letterId: string;
   title: string;
   letterDate: string;
   content: LetterContent;
+  /** The letter was started from a note and drafting is switched on. */
+  canDraft?: boolean;
 }) {
   // One state for the three actions, so the message shown is always the latest one.
   const [state, run, pending] = useActionState(
@@ -89,8 +93,37 @@ export function LetterEditor({
       setFields((current) => ({ ...current, [name]: value }));
     },
   });
+  const [drafting, startDrafting] = useTransition();
+  const [draftMessage, setDraftMessage] = useState<LetterFormState>({});
+  const draft = () => {
+    const written = SECTIONS.some((s) => s.key !== "summary" && s.key !== "blood_results" && (fields[s.key] ?? "").trim() !== "");
+    if (written && !window.confirm("Replace what is written in the letter with a new draft? Blood results are kept.")) return;
+    setDraftMessage({});
+    startDrafting(async () => {
+      const result = await draftLetterFromNote(patientId, letterId);
+      if (result.error || !result.sections) {
+        setDraftMessage({ error: result.error ?? "The draft could not be written. Please try again." });
+        return;
+      }
+      const sections = result.sections;
+      setFields((current) => ({ ...current, ...sections }));
+      setDraftMessage({ saved: "Drafted from the note. Read every part and correct it before you save or sign: nothing is saved yet." });
+    });
+  };
   return (
     <div className="flex flex-col gap-4">
+      {canDraft ? (
+        <div className="flex flex-col gap-2 border border-surface-border bg-surface-sunken p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" onClick={draft} loading={drafting} disabled={pending}>
+              <Sparkles aria-hidden />
+              Draft from the note
+            </Button>
+            <p className="type-small text-content-muted">Claude writes a first draft from the consultation note, in about a minute. You check and sign it.</p>
+          </div>
+          <FormMessage state={draftMessage} />
+        </div>
+      ) : null}
       <form action={(formData) => run({ action: updateLetter, formData })} className="flex flex-col gap-4">
         <input type="hidden" name="patientId" value={patientId} />
         <input type="hidden" name="letterId" value={letterId} />
@@ -123,12 +156,12 @@ export function LetterEditor({
         </p>
         <FormMessage state={state} />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="outline" loading={pending}>
+          <Button type="submit" variant="outline" loading={pending} disabled={drafting}>
             Save draft
           </Button>
           <ConfirmButton
             formAction={(formData) => run({ action: signLetter, formData })}
-            disabled={pending}
+            disabled={pending || drafting}
             confirmTitle="Sign this letter?"
             confirmText="Once signed it is final: nobody can change it."
           >

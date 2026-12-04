@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBloodResultLines, getLetterDefaults } from "@/lib/data/letters";
+import { getBloodResultLines, getLetter, getLetterDefaults } from "@/lib/data/letters";
 import { getMyStaffId } from "@/lib/data/patient-record";
 import { todayInLondon } from "@/lib/calendar/time";
+import { isLetterDraftingOn } from "@/lib/env";
+import { draftLetter, type DraftedSections } from "@/lib/letters/ai-draft";
 import { CONTENT_KEYS, readContent, SECTION_MAX, type LetterContent } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,7 +22,7 @@ async function requireDoctor() {
   if (!user || user.isSuspended || !user.roles.includes("doctor")) redirect("/clinic");
   const staffId = await getMyStaffId(user.id);
   if (!staffId) redirect("/clinic");
-  return { staffId };
+  return { staffId, fullName: user.fullName };
 }
 
 /** The database's own messages for a refused change are written for people. Others are not shown. */
@@ -146,4 +148,28 @@ export async function archiveLetter(_state: LetterFormState, formData: FormData)
   if (!data?.length) return { error: GENERIC_FAILURE };
   refresh(parsed.data);
   redirect(`/clinic/patients/${parsed.data.patientId}/letters`);
+}
+
+/**
+ * A first draft of the letter's parts from the note it was written from, for the author to check on
+ * screen. Nothing is saved here: the doctor saves or signs what they accept.
+ */
+export async function draftLetterFromNote(patientId: string, letterId: string): Promise<{ sections?: DraftedSections; error?: string }> {
+  const { staffId, fullName } = await requireDoctor();
+  if (!isLetterDraftingOn()) return { error: "Letter drafts are not switched on." };
+  const parsed = ids.safeParse({ patientId, letterId });
+  if (!parsed.success) return { error: GENERIC_FAILURE };
+  // Read through the doctor's own session: only a letter they can open, and only their own draft.
+  const letter = await getLetter(parsed.data.patientId, parsed.data.letterId);
+  if (!letter || letter.status !== "draft" || letter.authorId !== staffId) return { error: "Only the author can draft into their own letter." };
+  if (!letter.note?.body.trim()) return { error: "This letter was not started from a note, so there is nothing to draft from." };
+  const defaults = await getLetterDefaults(parsed.data.patientId, staffId);
+  if (!defaults.firstName) return { error: GENERIC_FAILURE };
+  return draftLetter({
+    firstName: defaults.firstName,
+    doctorName: fullName,
+    noteTitle: letter.note.title,
+    noteBody: letter.note.body,
+    bloodResults: letter.content.blood_results,
+  });
 }

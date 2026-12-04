@@ -1,0 +1,85 @@
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+
+import { SECTION_MAX, SECTIONS, type SectionKey } from "@/lib/letters/sections";
+
+/**
+ * A first draft of a consultation letter, written by Claude from the doctor's note of the
+ * consultation (often a call transcript). The draft is only ever put in front of the doctor, who
+ * checks, changes and signs it: nothing written here reaches a patient without a doctor signing it.
+ *
+ * What is sent: the note, the patient's first name, the doctor's name and any blood results already
+ * in the letter. Not the surname, date of birth, address or clinic reference.
+ */
+
+const MODEL = "claude-opus-5-5";
+const TIMEOUT_MS = 110_000;
+
+/** The parts Claude writes. Blood results come from the lab report, never from Claude. */
+const DRAFTED = SECTIONS.map((s) => s.key).filter((key): key is Exclude<SectionKey, "blood_results"> => key !== "blood_results");
+
+const draftSchema = z.object(Object.fromEntries(DRAFTED.map((key) => [key, z.string()])) as Record<(typeof DRAFTED)[number], z.ZodString>);
+
+export type DraftedSections = Partial<Record<SectionKey, string>>;
+
+const SYSTEM = `You draft consultation letters for doctors at The Schoeman Clinic, a hormone, longevity and functional medicine clinic in London. The doctor reads, corrects and signs every letter, so your draft is a starting point, never the final word.
+
+Write to the patient in the second person, warm and clear, as the doctor ("I", "we"). British English throughout (oestradiol, haematocrit, colour, programme). No exclamation marks, no emoji, no promises of outcomes.
+
+Use only what the consultation note says. Never invent a symptom, result, diagnosis, medicine, dose, date or plan. If the note is unclear on a point the letter needs, write it as best you can and put [check] straight after it. Leave a part as an empty string when the note says nothing for it. Do not repeat the blood results; the "explanations" part may explain what results mean only if the note discusses them.
+
+The parts:
+- summary: the opening paragraphs, e.g. thanking them for the consultation on the date and summarising how they are.
+- concerns: what they came about and what was discussed.
+- explanations: what their results mean, only as discussed.
+- test_results: other tests (scans, investigations) and their findings.
+- treatment_plan: what was agreed, with medicines and doses exactly as in the note.
+- supplements: supplements, with doses exactly as in the note.
+- repeat_prescriptions: repeat prescriptions and which pharmacy, if discussed.
+- lifestyle: lifestyle recommendations.
+- next_steps: tests to book, things the patient should send or do.
+- follow_up: when the next appointment or review is.
+
+Plain text only: no markdown headings, no bold. Short paragraphs separated by a blank line. Lists as lines starting with "- ".`;
+
+export async function draftLetter(input: {
+  firstName: string;
+  doctorName: string;
+  noteTitle: string;
+  noteBody: string;
+  bloodResults: string;
+}): Promise<{ sections: DraftedSections } | { error: string }> {
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 1 });
+  const facts = [
+    `Patient's first name: ${input.firstName}`,
+    `Doctor writing the letter: ${input.doctorName}`,
+    input.bloodResults.trim() ? `Blood results already in the letter (do not repeat them):\n${input.bloodResults}` : null,
+    `Consultation note: ${input.noteTitle}\n<note>\n${input.noteBody}\n</note>`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  try {
+    const response = await client.beta.messages.parse({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM,
+      output_config: { effort: "medium", format: betaZodOutputFormat(draftSchema) },
+      messages: [{ role: "user", content: `${facts}\n\nDraft the letter.` }],
+    });
+    if (response.stop_reason === "refusal") return { error: "The draft could not be written from this note. Please write the letter yourself." };
+    if (response.stop_reason === "max_tokens" || !response.parsed_output) return { error: "The draft came back incomplete. Please try again." };
+    const out = response.parsed_output;
+    return { sections: Object.fromEntries(DRAFTED.map((key) => [key, out[key].trim().slice(0, SECTION_MAX)])) };
+  } catch (error) {
+    if (error instanceof Anthropic.RateLimitError) return { error: "The drafting service is busy. Please try again in a minute." };
+    if (error instanceof Anthropic.APIConnectionTimeoutError) return { error: "The draft took too long. Please try again." };
+    if (error instanceof Anthropic.APIError) return { error: "The drafting service is not available just now." };
+    throw error;
+  }
+}

@@ -17,6 +17,7 @@ import {
   LayoutGrid,
   Mail,
   ListChecks,
+  ListTodo,
   MessageSquare,
   MessageSquareHeart,
   MessagesSquare,
@@ -65,6 +66,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       eyebrow: "My health",
       items: [
         { label: "My results", icon: Activity, href: "/portal/results" },
+        { label: "Letters", icon: FileText, href: "/clinic/letters" },
         { label: "Lab orders", icon: FlaskConical, href: "/portal/bloods" },
         { label: "Upload results", icon: Upload },
         { label: "Wearables", icon: Watch, href: "/portal/wearables" },
@@ -93,6 +95,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       items: [
         { label: "Dashboard", icon: LayoutGrid, href: "/clinic" },
         { label: "Diary", icon: CalendarRange, href: "/clinic/diary" },
+        { label: "Follow-up", icon: ListTodo, href: "/clinic/follow-up" },
         { label: "Patients", icon: Users, href: "/clinic/patients" },
       ],
     },
@@ -109,6 +112,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       items: [
         // The import queue is a section of the results page; its count joins the reports to review.
         { label: "Results", icon: ClipboardList, href: "/clinic/results", countKeys: ["review", "imports"] },
+        { label: "Letters", icon: FileText, href: "/clinic/letters" },
         { label: "Lab orders", icon: FlaskConical, href: "/clinic/orders", roles: ["doctor", "pa", "admin"] },
         { label: "Prescriptions", icon: Pill, href: "/clinic/prescriptions", roles: ["doctor", "pa", "admin"] },
         { label: "Safeguarding", icon: Shield, href: "/clinic/safeguarding", roles: ["doctor", "nurse", "health_coach", "pa", "admin"] },

@@ -13,11 +13,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLetter, getLetterFiling, hasUnreleasedReport } from "@/lib/data/letters";
 import { getMyStaffId, getPatientRecord } from "@/lib/data/patient-record";
+import { isLetterDraftingOn } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 import { writesAboutResults } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Letter · The Schoeman Clinic" };
+// Drafting a letter from the note can take a minute.
+export const maxDuration = 120;
 
 export default async function LetterPage({ params }: { params: Promise<{ id: string; letterId: string }> }) {
   const { id, letterId } = await params;
@@ -67,7 +70,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
             <CardTitle>Edit the letter</CardTitle>
           </CardHeader>
           <CardContent>
-            <LetterEditor patientId={record.id} letterId={letter.id} title={letter.title} letterDate={letter.letterDate} content={letter.content} />
+            <LetterEditor patientId={record.id} letterId={letter.id} title={letter.title} letterDate={letter.letterDate} content={letter.content} canDraft={Boolean(letter.note) && isLetterDraftingOn()} />
           </CardContent>
         </Card>
       ) : (
