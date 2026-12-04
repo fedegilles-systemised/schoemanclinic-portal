@@ -25,7 +25,8 @@ type ThrottledAction =
   | "bloods-order"
   | "team-message"
   | "patient-message"
-  | "ghl-webhook";
+  | "ghl-webhook"
+  | "ghl-inbox";
 
 // A clinic shares one address, so the address limit is well above the account limits.
 const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; addressAndAccount: number; account: number }> = {
@@ -63,6 +64,8 @@ const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; 
   "patient-message": { windowSeconds: 60 * 60, address: 600, addressAndAccount: 120, account: 120 },
   // GoHighLevel calls from its own servers whenever a patient replies; this only stops a runaway sender.
   "ghl-webhook": { windowSeconds: 60 * 60, address: 3000, addressAndAccount: 3000, account: 3000 },
+  // An open inbox checks GoHighLevel each minute; this keeps several open tabs from using up its limits.
+  "ghl-inbox": { windowSeconds: 60 * 60, address: 600, addressAndAccount: 90, account: 90 },
 };
 
 /** Stored as a hash, so the table holds no plain email or IP address. */

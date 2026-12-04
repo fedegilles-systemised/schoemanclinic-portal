@@ -47,7 +47,12 @@ async function AppShell({ kind, crumb, user, notifications, counts, locations, p
   const profileHref = kind === "patient" ? "/portal/profile" : "/clinic/profile";
   const jar = await cookies();
   const collapsed = jar.get(SIDEBAR_COOKIE)?.value === "collapsed";
-  const closedGroups = (decodeURIComponent(jar.get(CLOSED_GROUPS_COOKIE)?.value ?? "")).split(",").filter(Boolean).slice(0, 10);
+  let closedGroups: string[] = [];
+  try {
+    closedGroups = decodeURIComponent(jar.get(CLOSED_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean).slice(0, 10);
+  } catch {
+    // A damaged cookie only loses which sections were folded.
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">

@@ -52,16 +52,19 @@ function PatientConversation({
   canSend,
   hasEmail,
   hasPhone,
+  mayWhatsApp,
 }: {
   patientId: string;
   initialMessages: PatientMessage[];
   canSend: boolean;
   hasEmail: boolean;
   hasPhone: boolean;
+  /** The patient agreed to WhatsApp, by their saved choice or on the registration form. */
+  mayWhatsApp: boolean;
 }) {
   const [fetched, setFetched] = React.useState<{ base: PatientMessage[]; messages: PatientMessage[] } | null>(null);
   const messages = fetched && fetched.base === initialMessages ? fetched.messages : initialMessages;
-  const [channel, setChannel] = React.useState<"whatsapp" | "email">(hasPhone ? "whatsapp" : "email");
+  const [channel, setChannel] = React.useState<"whatsapp" | "email">(hasPhone && mayWhatsApp ? "whatsapp" : "email");
   const [state, action, pending] = React.useActionState<PatientMessageState, FormData>(sendPatientMessage, {});
   const formRef = React.useRef<HTMLFormElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -136,7 +139,7 @@ function PatientConversation({
           <div role="radiogroup" aria-label="Send as" className="flex gap-2">
             {(
               [
-                ["whatsapp", "WhatsApp", MessageCircle, hasPhone],
+                ["whatsapp", "WhatsApp", MessageCircle, hasPhone && mayWhatsApp],
                 ["email", "Email", Mail, hasEmail],
               ] as const
             ).map(([value, label, Icon, available]) => (
@@ -157,6 +160,7 @@ function PatientConversation({
               </button>
             ))}
           </div>
+          {!mayWhatsApp ? <p className="type-small text-content-muted">This patient has not agreed to WhatsApp messages, so only email is offered.</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number on the record for WhatsApp.</p> : null}
           {channel === "email" ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="pm-subject">Subject</Label>

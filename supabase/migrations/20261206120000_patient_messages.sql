@@ -178,7 +178,7 @@ as $$
 declare
   current_contact text;
 begin
-  if not ((select private.has_role('pa')) or (select private.has_role('admin'))) then
+  if not ((select private.has_role('pa')) or (select private.has_role('admin'))) or not private.in_scope(_patient) then
     raise exception 'Only PAs and admins can link messages to a patient.' using errcode = '42501';
   end if;
   if not exists (select 1 from public.patient_messages m where m.ghl_contact_id = _contact and m.patient_id is null) then
@@ -195,8 +195,33 @@ begin
     raise exception 'That sender is already linked to another patient.' using errcode = '22023';
   end if;
   update public.patient_profiles set ghl_contact_id = _contact where id = _patient and ghl_contact_id is null;
+  -- Dismissed messages, such as marketing replies, stay out of the record.
   update public.patient_messages set patient_id = _patient, sender_label = null
-  where ghl_contact_id = _contact and patient_id is null;
+  where ghl_contact_id = _contact and patient_id is null and archived_at is null;
+end;
+$$;
+
+-- A PA or admin undoes a wrong link: the patient loses the GoHighLevel contact, and that contact's
+-- messages go back to the unmatched list. Nothing is deleted.
+create function private.unlink_patient_contact(_patient uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  contact text;
+begin
+  if not ((select private.has_role('pa')) or (select private.has_role('admin'))) or not private.in_scope(_patient) then
+    raise exception 'Only PAs and admins can unlink a patient''s GoHighLevel contact.' using errcode = '42501';
+  end if;
+  select p.ghl_contact_id into contact from public.patient_profiles p where p.id = _patient;
+  if contact is null then
+    raise exception 'This patient has no GoHighLevel contact.' using errcode = '22023';
+  end if;
+  update public.patient_profiles set ghl_contact_id = null where id = _patient;
+  update public.patient_messages set patient_id = null, archived_at = null
+  where patient_id = _patient and ghl_contact_id = contact;
 end;
 $$;
 
@@ -269,6 +294,9 @@ as $$ select private.mark_patient_messages_read(_patient); $$;
 create function public.link_unmatched_contact(_contact text, _patient uuid)
 returns void language sql security invoker set search_path = ''
 as $$ select private.link_unmatched_contact(_contact, _patient); $$;
+create function public.unlink_patient_contact(_patient uuid)
+returns void language sql security invoker set search_path = ''
+as $$ select private.unlink_patient_contact(_patient); $$;
 create function public.dismiss_unmatched_contact(_contact text)
 returns void language sql security invoker set search_path = ''
 as $$ select private.dismiss_unmatched_contact(_contact); $$;
@@ -284,6 +312,7 @@ revoke all on function
   private.mark_patient_messages_read(uuid), public.mark_patient_messages_read(uuid),
   private.link_unmatched_contact(text, uuid), public.link_unmatched_contact(text, uuid),
   private.dismiss_unmatched_contact(text), public.dismiss_unmatched_contact(text),
+  private.unlink_patient_contact(uuid), public.unlink_patient_contact(uuid),
   private.patient_message_inbox(), public.patient_message_inbox()
   from public, anon, authenticated;
 
@@ -297,5 +326,6 @@ grant execute on function
   private.mark_patient_messages_read(uuid), public.mark_patient_messages_read(uuid),
   private.link_unmatched_contact(text, uuid), public.link_unmatched_contact(text, uuid),
   private.dismiss_unmatched_contact(text), public.dismiss_unmatched_contact(text),
+  private.unlink_patient_contact(uuid), public.unlink_patient_contact(uuid),
   private.patient_message_inbox(), public.patient_message_inbox()
   to authenticated;

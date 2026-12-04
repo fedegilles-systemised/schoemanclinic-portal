@@ -10,7 +10,7 @@ import { getPatientMessages, type PatientMessage } from "@/lib/data/patient-mess
 import { patientMessageEmail } from "@/lib/email/templates/app";
 import { getSiteUrl, isGhlConfigured } from "@/lib/env";
 import { recentConversationContacts, sendEmail, sendWhatsApp } from "@/lib/ghl/client";
-import { contactForPatient, SharedContactError, storeMessages, syncContact } from "@/lib/patient-messages/sync";
+import { contactForPatient, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,6 +65,10 @@ export async function sendPatientMessage(_state: PatientMessageState, formData: 
   if (account?.user_id) {
     const { data: profile } = await admin.from("profiles").select("status").eq("id", account.user_id).maybeSingle();
     if (profile?.status === "suspended") return { error: "This patient's account is suspended, so they cannot be messaged." };
+  }
+
+  if (parsed.data.channel === "whatsapp" && !(await whatsappAllowed(patient.id))) {
+    return { error: "This patient has not agreed to WhatsApp messages. Send an email instead." };
   }
 
   let contactId: string;
@@ -130,9 +134,9 @@ export async function refreshPatientConversation(patientId: string): Promise<Pat
 export async function refreshPatientInbox(): Promise<number> {
   const user = await requireStaff();
   if (!isGhlConfigured()) return 0;
-  if (!(await allowAuthAttempt("ghl-webhook", `inbox:${user.id}`))) return 0;
+  if (!(await allowAuthAttempt("ghl-inbox", user.email))) return 0;
   try {
-    const contacts = await recentConversationContacts(30);
+    const contacts = await recentConversationContacts(15);
     const admin = createAdminClient();
     const { data: linked } = await admin.from("patient_profiles").select("ghl_contact_id").in("ghl_contact_id", contacts);
     let added = 0;
@@ -158,6 +162,17 @@ export async function linkUnmatchedSender(_state: LinkState, formData: FormData)
   if (error) return { error: /^[A-Z][^\n]{3,160}\.$/.test(error.message) && !/violates|constraint/i.test(error.message) ? error.message : GENERIC };
   revalidatePath("/clinic/patient-messages", "layout");
   redirect(`/clinic/patient-messages/${patient.data}`);
+}
+
+/** A PA or admin undoes a wrong GoHighLevel link; the contact's messages go back to Unmatched. */
+export async function unlinkPatientContact(formData: FormData): Promise<void> {
+  await requireStaff();
+  const patient = z.uuid().safeParse(formData.get("patient"));
+  if (!patient.success) return;
+  const supabase = await createClient();
+  await supabase.rpc("unlink_patient_contact", { _patient: patient.data });
+  revalidatePath("/clinic/patient-messages", "layout");
+  redirect("/clinic/patient-messages/unmatched");
 }
 
 export async function dismissUnmatchedSender(formData: FormData): Promise<void> {

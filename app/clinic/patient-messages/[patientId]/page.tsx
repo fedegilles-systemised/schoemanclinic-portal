@@ -8,6 +8,8 @@ import { PatientConversation } from "@/components/patient-messages/conversation"
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getPatientForMessages, getPatientMessages } from "@/lib/data/patient-messages";
+import { unlinkPatientContact } from "@/lib/patient-messages/actions";
+import { whatsappAllowed } from "@/lib/patient-messages/sync";
 import { isGhlConfigured } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Patient messages · The Schoeman Clinic" };
@@ -22,8 +24,9 @@ export default async function PatientConversationPage({ params }: { params: Prom
 
   const patient = await getPatientForMessages(patientId);
   if (!patient) notFound();
-  const messages = await getPatientMessages(patientId);
+  const [messages, mayWhatsApp] = await Promise.all([getPatientMessages(patientId), whatsappAllowed(patientId)]);
   const canSend = isGhlConfigured() && !patient.archived;
+  const managesLinks = user.roles.some((r) => r === "pa" || r === "admin");
 
   return (
     <div className="flex h-[calc(100dvh-var(--spacing-topbar)-6.5rem)] min-h-[32rem] flex-col gap-4">
@@ -40,12 +43,22 @@ export default async function PatientConversationPage({ params }: { params: Prom
             {patient.phone ? ` · ${patient.phone}` : ""}
           </p>
         </div>
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/clinic/patients/${patient.id}`}>Open record</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {managesLinks && messages.length > 0 ? (
+            <form action={unlinkPatientContact}>
+              <input type="hidden" name="patient" value={patient.id} />
+              <Button type="submit" size="sm" variant="ghost">
+                Unlink GoHighLevel contact
+              </Button>
+            </form>
+          ) : null}
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/clinic/patients/${patient.id}`}>Open record</Link>
+          </Button>
+        </div>
       </header>
       {!isGhlConfigured() ? <p className="type-small text-content-muted">GoHighLevel is not connected yet, so messages cannot be fetched or sent from here.</p> : null}
-      <PatientConversation patientId={patient.id} initialMessages={messages} canSend={canSend} hasEmail={Boolean(patient.email)} hasPhone={Boolean(patient.phone)} />
+      <PatientConversation patientId={patient.id} initialMessages={messages} canSend={canSend} hasEmail={Boolean(patient.email)} hasPhone={Boolean(patient.phone)} mayWhatsApp={mayWhatsApp} />
     </div>
   );
 }

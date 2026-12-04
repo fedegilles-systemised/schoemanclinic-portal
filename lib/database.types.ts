@@ -2414,6 +2414,9 @@ isOneToOne: false
 "undo_appointment_no_show":
 { Args: { "_appointment": string }; Returns: undefined
                            },
+"unlink_patient_contact":
+{ Args: { "_patient": string }; Returns: undefined
+                           },
 "unmatch_lab_file":
 { Args: { "_import": string,"_new_path": string }; Returns: undefined
                            },

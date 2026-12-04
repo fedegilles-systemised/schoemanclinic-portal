@@ -76,6 +76,22 @@ select is((select count(*)::int from public.patient_messages where patient_id is
 reset role;
 select is((select count(*)::int from public.patient_messages where ghl_message_id = 'm20'), 1, 'but is kept');
 
+-- A wrong link is undone by a PA: the contact and its messages go back to unmatched.
+select pg_temp.become('a0000000-0000-4000-8000-000000000001');
+select throws_ok($$ select public.unlink_patient_contact((select id from other)) $$, '42501', null, 'a doctor cannot unlink');
+reset role;
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select lives_ok($$ select public.unlink_patient_contact((select id from other)) $$, 'a PA unlinks');
+reset role;
+select ok((select ghl_contact_id is null from public.patient_profiles where id = (select id from other)), 'the patient loses the contact');
+select is((select count(*)::int from public.patient_messages where ghl_contact_id = 'ghl_lead_1' and patient_id is null and archived_at is null), 2, 'its messages are unmatched again');
+
+-- The server's helpers are not for signed-in people.
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select throws_ok($$ select * from public.known_ghl_messages(array['m1']) $$, '42501', null, 'staff cannot list stored message ids');
+select throws_ok($$ select public.ghl_synced_at('ghl_contact_demo_eh') $$, '42501', null, 'or read fetch times');
+reset role;
+
 select ok(not has_function_privilege('anon', 'public.store_ghl_messages(text, jsonb)', 'execute'), 'nobody signed out stores messages');
 
 select * from finish();

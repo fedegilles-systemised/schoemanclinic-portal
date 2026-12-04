@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isGhlConfigured } from "@/lib/env";
+import { defaultFor } from "@/lib/profile/notification-options";
 import { contactConversations, conversationMessages, emailMessage, findContact, getContact, upsertContact, type GhlMessage } from "@/lib/ghl/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -159,6 +160,12 @@ export async function contactForPatient(patientId: string): Promise<string> {
   const account = p.user_id ? await admin.from("profiles").select("email, phone").eq("id", p.user_id).maybeSingle() : null;
   const email = account?.data?.email ?? p.contact_email;
   const phone = p.contact_phone ?? account?.data?.phone ?? null;
+  // A family sharing an email or phone would share a GoHighLevel contact, and its history: not linked here.
+  const filters = [email ? `contact_email.ilike.${email.replace(/[,()%_\\]/g, "")}` : null, phone ? `contact_phone.eq.${phone.replace(/[,()]/g, "")}` : null].filter(Boolean);
+  if (filters.length > 0) {
+    const { data: others } = await admin.from("patient_profiles").select("id").neq("id", p.id).is("archived_at", null).or(filters.join(",")).limit(1);
+    if (others && others.length > 0) throw new SharedContactError();
+  }
   const found = (await findContact({ email, phone })) ?? (await upsertContact({ firstName: p.first_name, lastName: p.last_name, email, phone }));
   const { error } = await admin.rpc("set_patient_ghl_contact", { _patient: p.id, _contact: found });
   if (error) throw new SharedContactError();
@@ -167,3 +174,20 @@ export async function contactForPatient(patientId: string): Promise<string> {
 
 /** The patient's email or phone already belongs to another patient's GoHighLevel contact. */
 export class SharedContactError extends Error {}
+
+/**
+ * May the clinic WhatsApp this patient? Their own saved choice for messages if they made one,
+ * otherwise their answer on the registration form, as for every other WhatsApp the clinic sends.
+ * A patient with no account of their own (a child, say) is not sent WhatsApps from here.
+ */
+export async function whatsappAllowed(patientId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data: p } = await admin.from("patient_profiles").select("id, user_id, contact_phone").eq("id", patientId).maybeSingle();
+  if (!p || !p.user_id) return false;
+  const { data: choices, error } = await admin.from("notification_preferences").select("enabled").eq("user_id", p.user_id).eq("topic", "messages").eq("channel", "whatsapp");
+  if (error) return false;
+  if (choices && choices.length > 0) return choices.some((c) => c.enabled);
+  const registration = await admin.from("patient_registrations").select("whatsapp_consent").eq("patient_id", p.id).maybeSingle();
+  const declined = registration.error !== null || registration.data?.whatsapp_consent === false;
+  return defaultFor("whatsapp", declined);
+}
