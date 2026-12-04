@@ -36,12 +36,6 @@ export type PatientForMessages = {
   archived: boolean;
 };
 
-export type UnmatchedSender = {
-  contactId: string;
-  label: string;
-  messages: { id: string; channel: Channel; subject: string | null; body: string; sentAt: string }[];
-};
-
 export async function getPatientInbox(): Promise<InboxRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("patient_message_inbox");
@@ -109,27 +103,6 @@ export async function getPatientMessages(patientId: string): Promise<PatientMess
   }));
 }
 
-/** Replies from people who are not patients yet, by sender, for PAs and admins. */
-export async function getUnmatchedSenders(): Promise<UnmatchedSender[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("patient_messages")
-    .select("id, ghl_contact_id, channel, subject, body, sent_at, sender_label")
-    .is("patient_id", null)
-    .is("archived_at", null)
-    .order("sent_at", { ascending: false })
-    .limit(300);
-  if (error) throw new Error("Could not load unmatched messages.");
-  const senders = new Map<string, UnmatchedSender>();
-  for (const m of data) {
-    const sender = senders.get(m.ghl_contact_id) ?? { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown sender", messages: [] };
-    if (sender.label === "Unknown sender" && m.sender_label) sender.label = m.sender_label;
-    sender.messages.push({ id: m.id, channel: m.channel as Channel, subject: m.subject, body: m.body, sentAt: m.sent_at });
-    senders.set(m.ghl_contact_id, sender);
-  }
-  return [...senders.values()];
-}
-
 /** Contacts a PA or admin dismissed, for restoring one dismissed by mistake. */
 export async function getDismissedSenders(): Promise<{ contactId: string; label: string; lastAt: string }[]> {
   const supabase = await createClient();
@@ -148,4 +121,76 @@ export async function getDismissedSenders(): Promise<{ contactId: string; label:
     else if (row.label === "Unknown sender" && m.sender_label) row.label = m.sender_label;
   }
   return [...seen.values()];
+}
+
+export type ContactInboxRow = {
+  contactId: string;
+  label: string;
+  lastAt: string;
+  lastChannel: Channel;
+  lastDirection: "inbound" | "outbound";
+  preview: string;
+};
+
+/**
+ * GoHighLevel contacts who are not linked to a patient (leads and others), one row each, newest
+ * first, for PAs and admins: row-level security returns nothing to anyone else. Dismissed ones are left out.
+ */
+export async function getContactInbox(): Promise<ContactInboxRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patient_messages")
+    .select("ghl_contact_id, channel, direction, subject, body, sent_at, sender_label")
+    .is("patient_id", null)
+    .is("archived_at", null)
+    .order("sent_at", { ascending: false })
+    .limit(3000);
+  if (error) return [];
+  const rows = new Map<string, ContactInboxRow>();
+  for (const m of data) {
+    const row = rows.get(m.ghl_contact_id);
+    if (row) {
+      if (row.label === "Unknown contact" && m.sender_label) row.label = m.sender_label;
+      continue;
+    }
+    const text = m.body.replace(/\s+/g, " ").trim().slice(0, 140) || m.subject || (m.channel === "call" ? "Phone call" : "");
+    rows.set(m.ghl_contact_id, {
+      contactId: m.ghl_contact_id,
+      label: m.sender_label ?? "Unknown contact",
+      lastAt: m.sent_at,
+      lastChannel: m.channel as Channel,
+      lastDirection: m.direction === "outbound" ? "outbound" : "inbound",
+      preview: text,
+    });
+  }
+  return [...rows.values()];
+}
+
+/** The latest 300 messages with a contact who is not linked to a patient, oldest first, with their label. */
+export async function getContactMessages(contactId: string): Promise<{ label: string | null; messages: PatientMessage[] }> {
+  const supabase = await createClient();
+  const [{ data, error }, people] = await Promise.all([
+    supabase
+      .from("patient_messages")
+      .select("id, channel, direction, subject, body, sent_at, sent_by, sender_label")
+      .eq("ghl_contact_id", contactId)
+      .is("patient_id", null)
+      .order("sent_at", { ascending: false })
+      .limit(300),
+    getStaffPeople(),
+  ]);
+  if (error) throw new Error("Could not load the messages.");
+  const names = new Map(people.map((p) => [p.id, p.name]));
+  return {
+    label: data.find((m) => m.sender_label)?.sender_label ?? null,
+    messages: data.reverse().map((m) => ({
+      id: m.id,
+      channel: m.channel as Channel,
+      direction: m.direction === "outbound" ? "outbound" : "inbound",
+      subject: m.subject,
+      body: m.body,
+      sentAt: m.sent_at,
+      sentByName: m.sent_by ? (names.get(m.sent_by) ?? "Former colleague") : null,
+    })),
+  };
 }

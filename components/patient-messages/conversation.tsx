@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { PatientMessage } from "@/lib/data/patient-messages";
 import { formatLongDate, formatTime } from "@/lib/format";
-import { sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
+import { sendContactMessage, sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
 import { CHANNEL_LABELS } from "@/lib/patient-messages/channels";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ function dayOf(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(iso));
 }
 
-function Bubble({ message }: { message: PatientMessage }) {
+function Bubble({ message, them }: { message: PatientMessage; them: string }) {
   const outbound = message.direction === "outbound";
   const Icon = CHANNEL_ICONS[message.channel];
   return (
@@ -34,11 +34,11 @@ function Bubble({ message }: { message: PatientMessage }) {
         <div className="type-small mb-1 flex flex-wrap items-center gap-x-2 text-content-muted">
           <Icon aria-hidden className="size-3.5" />
           <span>{CHANNEL_LABELS[message.channel]}</span>
-          <span>{outbound ? (message.sentByName ? `from ${message.sentByName}` : "from the clinic") : "from the patient"}</span>
+          <span>{outbound ? (message.sentByName ? `from ${message.sentByName}` : "from the clinic") : `from ${them}`}</span>
           <time dateTime={message.sentAt}>{formatTime(message.sentAt)}</time>
         </div>
         {message.subject ? <p className="type-value mb-1 text-content">{message.subject}</p> : null}
-        <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || (message.channel === "call" ? (outbound ? "Call from the clinic" : "Call from the patient") : "(no text)")}</p>
+        <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || (message.channel === "call" ? (outbound ? "Call from the clinic" : `Call from ${them}`) : "(no text)")}</p>
       </article>
     </div>
   );
@@ -49,14 +49,15 @@ function Bubble({ message }: { message: PatientMessage }) {
  * fetches from GoHighLevel when opened and every few seconds while the tab is in view.
  */
 function PatientConversation({
-  patientId,
+  target,
   initialMessages,
   canSend,
   hasEmail,
   hasPhone,
   mayWhatsApp,
 }: {
-  patientId: string;
+  /** A patient's conversation, or that of a GoHighLevel contact who is not linked to a patient. */
+  target: { kind: "patient" | "contact"; id: string };
   initialMessages: PatientMessage[];
   canSend: boolean;
   hasEmail: boolean;
@@ -67,7 +68,8 @@ function PatientConversation({
   const [fetched, setFetched] = React.useState<{ base: PatientMessage[]; messages: PatientMessage[] } | null>(null);
   const messages = fetched && fetched.base === initialMessages ? fetched.messages : initialMessages;
   const [channel, setChannel] = React.useState<"whatsapp" | "email">(hasPhone && mayWhatsApp ? "whatsapp" : "email");
-  const [state, action, pending] = React.useActionState<PatientMessageState, FormData>(sendPatientMessage, {});
+  const [state, action, pending] = React.useActionState<PatientMessageState, FormData>(target.kind === "patient" ? sendPatientMessage : sendContactMessage, {});
+  const them = target.kind === "patient" ? "the patient" : "the contact";
   const formRef = React.useRef<HTMLFormElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const lastSent = React.useRef<number | undefined>(undefined);
@@ -77,7 +79,7 @@ function PatientConversation({
     if (busy.current) return;
     busy.current = true;
     try {
-      const response = await fetch(`/api/clinic/patient-messages/${patientId}`, { method: "POST", cache: "no-store" });
+      const response = await fetch(target.kind === "patient" ? `/api/clinic/patient-messages/${target.id}` : `/api/clinic/contacts/${target.id}`, { method: "POST", cache: "no-store" });
       // Signed out or timed out: reload, so the person is sent to sign in rather than left looking at the page.
       if (response.status === 401 || response.redirected) {
         window.location.reload();
@@ -90,7 +92,7 @@ function PatientConversation({
     } finally {
       busy.current = false;
     }
-  }, [patientId, initialMessages]);
+  }, [target.kind, target.id, initialMessages]);
 
   React.useEffect(() => {
     const tick = () => {
@@ -124,7 +126,7 @@ function PatientConversation({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto rounded-card border border-surface-border bg-surface-sunken p-4">
         {messages.length === 0 ? (
-          <p className="type-small text-content-muted">No emails or WhatsApps with this patient yet.</p>
+          <p className="type-small text-content-muted">No messages yet.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {messages.map((message, index) => {
@@ -136,7 +138,7 @@ function PatientConversation({
                       {formatLongDate(message.sentAt)}
                     </div>
                   ) : null}
-                  <Bubble message={message} />
+                  <Bubble message={message} them={them} />
                 </React.Fragment>
               );
             })}
@@ -146,7 +148,7 @@ function PatientConversation({
 
       {canSend ? (
         <form ref={formRef} action={action} className="flex flex-col gap-3 rounded-card border border-surface-border bg-surface-raised p-4">
-          <input type="hidden" name="patientId" value={patientId} />
+          <input type="hidden" name={target.kind === "patient" ? "patientId" : "contact"} value={target.id} />
           <input type="hidden" name="channel" value={channel} />
           <div role="radiogroup" aria-label="Send as" className="flex gap-2">
             {(
@@ -172,7 +174,7 @@ function PatientConversation({
               </button>
             ))}
           </div>
-          {!mayWhatsApp ? <p className="type-small text-content-muted">This patient has not agreed to WhatsApp messages, so only email is offered.</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number on the record for WhatsApp.</p> : null}
+          {!mayWhatsApp ? <p className="type-small text-content-muted">This patient has not agreed to WhatsApp messages, so only email is offered.</p> : !hasPhone ? <p className="type-small text-content-muted">There is no mobile number for WhatsApp.</p> : null}
           {channel === "email" ? (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="pm-subject">Subject</Label>
