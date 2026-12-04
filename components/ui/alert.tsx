@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /** A form-level message block, used for errors above a submit button. */
-const alertVariants = cva("type-small flex items-start gap-2.5 rounded-none border px-3.5 py-3 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0", {
+const alertVariants = cva("type-small flex items-start gap-2.5 rounded-control border px-3.5 py-3 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0", {
   variants: {
     variant: {
       danger: "border-status-danger bg-status-danger-bg text-status-danger",
