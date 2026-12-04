@@ -75,7 +75,7 @@ function MessageItem({
         <time
           dateTime={message.createdAt}
           title={`${formatDate(message.createdAt)}, ${formatTime(message.createdAt)}`}
-          className="type-small w-8 shrink-0 pt-0.5 text-right text-content-muted tabular-nums opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+          className="type-small w-8 shrink-0 pt-0.5 text-right text-content-muted tabular-nums opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         >
           {formatTime(message.createdAt)}
         </time>

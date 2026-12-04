@@ -46,7 +46,8 @@ export function redactNote(text: string, details: RedactionDetails): string {
   const replaceWord = (value: string | null, placeholder: string) => {
     const v = value?.trim();
     if (!v || v.length < 2) return;
-    out = out.replace(new RegExp(`\\b${escape(v).replace(/\s+/g, "\\s+")}\\b`, "gi"), placeholder);
+    // Letters and digits either side end the match, accented letters included (\b would not see them).
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(v).replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "giu"), placeholder);
   };
   for (const pattern of dateForms(details.dateOfBirth)) out = out.replace(pattern, "[date of birth]");
   replaceWord(details.clinicRef, "[clinic reference]");

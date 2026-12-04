@@ -4,6 +4,7 @@ import { Hash, Lock, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getConversations } from "@/lib/data/messages";
 import { formatDate, formatTime } from "@/lib/format";
@@ -70,9 +71,9 @@ export default async function MessagesPage() {
           Unread
         </h2>
         {unread.length > 0 ? (
-          <ul className="divide-y divide-surface-border border border-surface-border bg-surface-raised">{unread.map(row)}</ul>
+          <ul className="divide-y divide-surface-border overflow-hidden rounded-card border border-surface-border bg-surface-raised">{unread.map(row)}</ul>
         ) : (
-          <p className="type-body border border-surface-border bg-surface-raised px-4 py-6 text-content-muted">You are up to date.</p>
+          <EmptyState>{conversations.length === 0 ? "No conversations yet." : "You are up to date."}</EmptyState>
         )}
       </section>
 
@@ -81,7 +82,7 @@ export default async function MessagesPage() {
           <h2 id="recent-heading" className="type-eyebrow mb-2 text-content-muted">
             Recent
           </h2>
-          <ul className="divide-y divide-surface-border border border-surface-border bg-surface-raised">{recent.map(row)}</ul>
+          <ul className="divide-y divide-surface-border overflow-hidden rounded-card border border-surface-border bg-surface-raised">{recent.map(row)}</ul>
         </section>
       ) : conversations.length === 0 ? (
         <Button asChild>

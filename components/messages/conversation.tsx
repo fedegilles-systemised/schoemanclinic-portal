@@ -58,8 +58,8 @@ function MessageList({
           <React.Fragment key={message.id}>
             {isFirstNew ? (
               <div className="my-2 flex items-center gap-3 px-3" role="separator" aria-label="New messages">
-                <span className="h-px flex-1 bg-status-danger" />
-                <span className="type-eyebrow text-status-danger">New</span>
+                <span className="h-px flex-1 bg-secondary" />
+                <span className="type-eyebrow text-secondary">New</span>
               </div>
             ) : null}
             {newDay ? (

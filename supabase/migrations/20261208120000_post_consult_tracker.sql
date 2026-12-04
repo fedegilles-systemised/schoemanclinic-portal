@@ -90,7 +90,7 @@ declare
 begin
   select * into l from public.letters where id = _letter;
   if actor is null or not found or l.note_id is null or l.status <> 'draft' or l.archived_at is not null
-    or l.author_id <> private.my_staff_id() or not private.has_role('doctor') or not private.in_scope(l.patient_id) then
+    or l.author_id is distinct from private.my_staff_id() or not private.has_role('doctor') or not private.in_scope(l.patient_id) then
     raise exception 'You cannot draft this letter.' using errcode = '42501';
   end if;
   insert into public.audit_log (actor_id, actor_role, action, entity, entity_id, metadata)
