@@ -2,9 +2,45 @@
 
 import { usePathname } from "next/navigation";
 
+/** Each area's line above the page title, by the sidebar section it sits in. */
+const CRUMBS: readonly [string, string][] = [
+  ["/clinic/patients", "Patients"],
+  ["/clinic/diary", "Diary"],
+  ["/clinic/patient-messages", "Inbox / Patient messages"],
+  ["/clinic/messages", "Inbox / Team messages"],
+  ["/clinic/questions", "Inbox / Questions"],
+  ["/clinic/results", "Clinical / Results"],
+  ["/clinic/orders", "Clinical / Lab orders"],
+  ["/clinic/prescriptions", "Clinical / Prescriptions"],
+  ["/clinic/safeguarding", "Clinical / Safeguarding"],
+  ["/clinic/feedback", "Clinical / Feedback"],
+  ["/clinic/team", "Admin / Team and settings"],
+  ["/clinic/booking", "Admin / Booking settings"],
+  ["/clinic/calendar", "Admin / Booking settings / My calendar"],
+  ["/clinic/late-fees", "Admin / Booking settings / Late cancellations"],
+  ["/clinic/panels", "Admin / Panels and fees"],
+  ["/clinic/signoffs", "Admin / Results sign-offs"],
+  ["/clinic/education", "Admin / Education"],
+  ["/clinic/activity", "Admin / Activity"],
+  ["/clinic/hr", "Admin / BrightHR"],
+  ["/portal/results", "My health / My results"],
+  ["/portal/bloods", "My health / Lab orders"],
+  ["/portal/wearables", "My health / Wearables"],
+  ["/portal/education", "My health / Education"],
+  ["/portal/appointments", "Care / Appointments"],
+  ["/portal/prescriptions", "Care / Prescriptions"],
+  ["/portal/questions", "Care / Ask the clinic"],
+  ["/portal/forms", "Documents / Forms"],
+  ["/portal/documents", "Documents / Letters and documents"],
+  ["/portal/privacy", "Documents / Privacy and consent"],
+  ["/portal/feedback", "Feedback"],
+  ["/portal/card", "Payment card"],
+];
+
 /** The line above the page title. The profile screens say where they are; the rest keep their layout's line. */
 export function Crumb({ crumb, profileHref }: { crumb: string; profileHref: string }) {
   const pathname = usePathname();
-  const text = pathname === profileHref ? "Account / Profile" : pathname.startsWith("/clinic/team") ? "Clinic / Team and settings" : pathname.startsWith("/clinic/signoffs") ? "Clinic / Results sign-offs" : pathname.startsWith("/clinic/activity") ? "Clinic / Activity" : pathname.startsWith("/clinic/messages") ? "Today / Team messages" : pathname.startsWith("/clinic/patient-messages") ? "Patients / Patient messages" : pathname.startsWith("/clinic/diary") ? "Today / Diary" : pathname.startsWith("/clinic/calendar") ? "Today / My calendar" : pathname.startsWith("/clinic/patients") ? "Patients / Patient list" : pathname.startsWith("/clinic/education") ? "Clinic / Education" : pathname.startsWith("/clinic/booking") ? "Today / Booking settings" : pathname.startsWith("/clinic/late-fees") ? "Today / Late cancellations" : pathname.startsWith("/portal/card") ? "Payment card" : pathname.startsWith("/clinic/hr") ? "Clinic / BrightHR" : pathname.startsWith("/clinic/prescriptions") ? "Patients / Prescriptions" : pathname.startsWith("/clinic/feedback") ? "Patients / Feedback" : pathname.startsWith("/portal/feedback") ? "Feedback" : pathname.startsWith("/portal/forms") ? "Forms" : pathname.startsWith("/portal/prescriptions") ? "Prescriptions" : pathname.startsWith("/portal/education") ? "Education" : pathname.startsWith("/portal/bloods") ? "Lab orders" : pathname.startsWith("/clinic/panels") ? "Clinic / Panels and fees" : pathname.startsWith("/clinic/orders") ? "Patients / Lab orders" : pathname.startsWith("/portal/wearables") ? "Wearables" : pathname.startsWith("/portal/appointments") ? "Appointments" : pathname.startsWith("/portal/results") ? "My results" : pathname.startsWith("/portal/questions") ? "Ask the clinic" : pathname.startsWith("/portal/documents") ? "Letters and documents" : pathname.startsWith("/portal/privacy") ? "Privacy and consent" : pathname.startsWith("/clinic/questions") ? "Patients / Questions" : pathname.startsWith("/clinic/safeguarding") ? "Clinical / Safeguarding alerts" : crumb;
+  const found = CRUMBS.find(([path]) => pathname === path || pathname.startsWith(`${path}/`));
+  const text = pathname === profileHref ? "Account / Profile" : (found?.[1] ?? crumb);
   return <div className="type-eyebrow min-w-0 flex-1 truncate text-content-muted">{text}</div>;
 }
