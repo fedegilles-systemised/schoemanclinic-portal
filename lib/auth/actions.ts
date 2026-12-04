@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PORTAL_PATIENT_COOKIE } from "@/lib/portal/constants";
 import { LAST_SEEN_COOKIE, SESSION_KIND_COOKIE } from "@/lib/supabase/session-cookies";
 import { startSessionCookies } from "@/lib/auth/session-start";
+import { SECTIONS_COOKIE, SIDEBAR_COOKIE } from "@/components/shell/sidebar-cookies";
 
 export type AuthFormState = { error?: string; sent?: boolean; email?: string };
 
@@ -52,6 +53,11 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
     return { error: NO_ACCESS, email };
   }
   await recordSessionKind(user);
+  // Every sign-in starts tidy: the Dashboard (or the portal's Home), with the sidebar folded to icons
+  // and its sections closed (clinic decision, 4 December 2026).
+  const cookieStore = await cookies();
+  cookieStore.set(SIDEBAR_COOKIE, "collapsed", { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+  cookieStore.delete(SECTIONS_COOKIE);
   const returnPath = parseReturnPath(formData.get("next"));
   redirect(returnPath && user.isAdmin ? returnPath : home);
 }

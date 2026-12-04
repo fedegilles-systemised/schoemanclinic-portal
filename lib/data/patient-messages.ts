@@ -2,6 +2,7 @@ import "server-only";
 
 import { getStaffPeople } from "@/lib/data/messages";
 import type { Channel } from "@/lib/patient-messages/channels";
+import { pendingClient } from "@/lib/supabase/pending";
 import { createClient } from "@/lib/supabase/server";
 
 /** Patient messages, read through the signed-in person's session: row-level security decides. */
@@ -130,6 +131,8 @@ export type ContactInboxRow = {
   lastChannel: Channel;
   lastDirection: "inbound" | "outbound";
   preview: string;
+  /** Written messages from them since this person last opened the conversation. */
+  unread: number;
 };
 
 /**
@@ -137,20 +140,27 @@ export type ContactInboxRow = {
  * first, for PAs and admins: row-level security returns nothing to anyone else. Dismissed ones are left out.
  */
 export async function getContactInbox(): Promise<ContactInboxRow[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("patient_messages")
-    .select("ghl_contact_id, channel, direction, subject, body, sent_at, sender_label")
-    .is("patient_id", null)
-    .is("archived_at", null)
-    .order("sent_at", { ascending: false })
-    .limit(3000);
+  const supabase = await pendingClient();
+  const [{ data, error }, reads] = await Promise.all([
+    supabase
+      .from("patient_messages")
+      .select("ghl_contact_id, channel, direction, subject, body, sent_at, sender_label")
+      .is("patient_id", null)
+      .is("archived_at", null)
+      .order("sent_at", { ascending: false })
+      .limit(3000),
+    supabase.from("contact_message_reads").select("ghl_contact_id, read_at"),
+  ]);
   if (error) return [];
+  const readAt = new Map((reads.data ?? []).map((r) => [r.ghl_contact_id, Date.parse(r.read_at)]));
   const rows = new Map<string, ContactInboxRow>();
   for (const m of data) {
+    // Written messages from them since this person last opened the conversation.
+    const isUnread = m.direction === "inbound" && m.channel !== "call" && Date.parse(m.sent_at) > (readAt.get(m.ghl_contact_id) ?? 0);
     const row = rows.get(m.ghl_contact_id);
     if (row) {
       if (row.label === "Unknown contact" && m.sender_label) row.label = m.sender_label;
+      if (isUnread) row.unread += 1;
       continue;
     }
     const text = m.body.replace(/\s+/g, " ").trim().slice(0, 140) || m.subject || (m.channel === "call" ? "Phone call" : "");
@@ -161,6 +171,7 @@ export async function getContactInbox(): Promise<ContactInboxRow[]> {
       lastChannel: m.channel as Channel,
       lastDirection: m.direction === "outbound" ? "outbound" : "inbound",
       preview: text,
+      unread: isUnread ? 1 : 0,
     });
   }
   return [...rows.values()];

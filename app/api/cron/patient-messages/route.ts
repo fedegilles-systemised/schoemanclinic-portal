@@ -9,7 +9,7 @@ import { purgeLabFiles } from "@/lib/labs/retention";
 import { chaseUnpaidOrders } from "@/lib/orders/chase";
 import { sendRunOutReminders } from "@/lib/prescriptions/reminders";
 import { syncWearables } from "@/lib/wearables/sync";
-import { mirrorRecent } from "@/lib/patient-messages/sync";
+import { continueImport, mirrorRecent } from "@/lib/patient-messages/sync";
 
 // A daily run can read many wearables; Vercel allows up to a minute on this plan.
 export const maxDuration = 60;
@@ -36,7 +36,17 @@ export async function GET(request: NextRequest) {
   if (!secret || secret.length < 32) return new NextResponse(null, { status: 404 });
   if (!sameValue(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return new NextResponse(null, { status: 401 });
 
-  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([sendRunOutReminders(), sendFeedbackSurveys(), purgeLabFiles(), syncWearables(), chaseUnpaidOrders(), remindUncheckedOnlineBookings(), sendAppointmentReminders(), mirrorRecent({ scan: 100, budgetMs: 25_000 })]);
+  const [reminders, feedback, labs, wearables, orders, online, appointments, ghl] = await Promise.allSettled([
+    sendRunOutReminders(),
+    sendFeedbackSurveys(),
+    purgeLabFiles(),
+    syncWearables(),
+    chaseUnpaidOrders(),
+    remindUncheckedOnlineBookings(),
+    sendAppointmentReminders(),
+    // The day's catch-up, then the full history import a step further.
+    mirrorRecent({ scan: 100, budgetMs: 20_000 }).then(async (added) => added + (await continueImport(25_000))),
+  ]);
   if (reminders.status === "rejected") console.error("Prescription reminder run failed.");
   if (feedback.status === "rejected") console.error("Feedback survey run failed.");
   if (labs.status === "rejected") console.error("Lab file retention run failed.");

@@ -5,6 +5,7 @@ import type { Channel } from "@/lib/patient-messages/channels";
 import { defaultFor } from "@/lib/profile/notification-options";
 import { contactConversations, conversationMessages, emailMessage, findContact, getContact, listConversations, upsertContact, type GhlMessage } from "@/lib/ghl/client";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pendingAdmin } from "@/lib/supabase/pending";
 
 /**
  * Copies a GoHighLevel contact's emails and WhatsApps into Clinic Hub. GoHighLevel is the source:
@@ -277,4 +278,42 @@ export async function importStep(before: number | null): Promise<{ next: number 
   // the regular check tries those again later.
   if (unfinished && fetched > 0) return { next: before ?? 0, contacts: fetched, added };
   return { next: page.length < 10 || !last ? null : last.lastMessageDate, contacts: fetched, added };
+}
+
+/**
+ * Carries the full history import on by itself: from where it last stopped, one page at a time until
+ * `budgetMs` runs out or the oldest conversation is reached. Run after the regular check and in the
+ * daily job; once finished it does nothing. Returns how many messages were new.
+ */
+export async function continueImport(budgetMs: number): Promise<number> {
+  if (!isGhlConfigured()) return 0;
+  const admin = pendingAdmin(createAdminClient());
+  const { data } = await admin.rpc("ghl_import_state", {} as Record<PropertyKey, never>);
+  const state = data?.[0];
+  if (!state || state.finished_at) return 0;
+  const deadline = Date.now() + budgetMs;
+  let cursor: number | null = state.cursor_ms;
+  let added = 0;
+  while (Date.now() < deadline - 5_000) {
+    const step = await importStep(cursor);
+    added += step.added;
+    if (step.next === null) {
+      await admin.rpc("save_ghl_import", { _cursor_ms: null, _finished: true });
+      return added;
+    }
+    // The same page again means a history is still coming in: leave it for the next run.
+    const stuck = step.next === (cursor ?? 0) && step.contacts === 0;
+    cursor = step.next === 0 ? cursor : step.next;
+    await admin.rpc("save_ghl_import", { _cursor_ms: cursor, _finished: false });
+    if (stuck) break;
+  }
+  return added;
+}
+
+/** How far the automatic import has come, for the inbox to show. */
+export async function importProgress(): Promise<{ finished: boolean; reachedMs: number | null } | null> {
+  if (!isGhlConfigured()) return null;
+  const { data } = await pendingAdmin(createAdminClient()).rpc("ghl_import_state", {} as Record<PropertyKey, never>);
+  const state = data?.[0];
+  return state ? { finished: Boolean(state.finished_at), reachedMs: state.cursor_ms } : null;
 }
