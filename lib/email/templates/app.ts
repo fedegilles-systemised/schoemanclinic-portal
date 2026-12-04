@@ -750,6 +750,25 @@ export function pharmacyPrescriptionEmail({ siteUrl, reference }: Base & { refer
   };
 }
 
+/** The clinic asks a patient to read and sign a document in their portal. Nothing about the document itself. */
+export function signatureRequestEmail({ siteUrl, firstName, portalUrl }: Base & { firstName?: string; portalUrl: string }): EmailContent {
+  const greeting = firstName ? `Dear ${firstName},` : "Hello,";
+  const line = "The clinic has asked you to read and sign a document. You can do it in your portal in a minute or two.";
+  const reason = "You are receiving this email because you have an account at The Schoeman Clinic.";
+  return {
+    subject: "A document to sign",
+    html: renderEmail({
+      siteUrl,
+      preheader: "Please read and sign a document in your portal.",
+      eyebrow: "Letters and documents",
+      title: { before: "A document to ", accent: "sign" },
+      body: paragraph(escapeHtml(greeting)) + paragraph(escapeHtml(line)) + button("Open your documents", portalUrl) + paragraph(SIGN_OFF_HTML),
+      reason,
+    }),
+    text: `${greeting}\n\n${line}\n\nOpen your documents: ${portalUrl}\n\n${textFooter(reason)}`,
+  };
+}
+
 /** A signed consultation letter to the patient's GP, as an attached PDF. The patient agreed to it. */
 export function gpLetterEmail({ siteUrl, patientName, dateOfBirth }: Base & { patientName: string; dateOfBirth: string }): EmailContent {
   const lines = [

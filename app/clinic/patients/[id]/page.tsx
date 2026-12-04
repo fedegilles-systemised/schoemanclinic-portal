@@ -34,6 +34,7 @@ import { getConsents } from "@/lib/data/consents";
 import { listDocuments } from "@/lib/data/documents";
 import { getPatientContact } from "@/lib/data/patient-contact";
 import { getPatientTimeline } from "@/lib/data/timeline";
+import { listSignatures } from "@/lib/data/signatures";
 import { getCatalogue } from "@/lib/data/prescriptions";
 import { listForms, submitterLabels } from "@/lib/data/forms";
 import { getClinicalSummary, getGuardians, getMyStaffId, getPatientRecord, getRecordings, getSafeguardingAlerts } from "@/lib/data/patient-record";
@@ -135,7 +136,7 @@ export default async function PatientRecordPage({
   const editsContact = user.roles.includes("pa");
   const contact = editsContact ? await getPatientContact(record.id) : null;
   const guardians = managesGuardians ? await getGuardians(record.id) : [];
-  const timeline = await getPatientTimeline(record.id);
+  const [timeline, signatures] = await Promise.all([getPatientTimeline(record.id), listSignatures(record.id)]);
   // Paid blood tests with no results yet: shown at the top so nobody misses them.
   const awaited = orders.filter((o) => o.status === "paid" || o.status === "sample_taken");
   const drafts = record.notes.filter((note) => note.status === "draft");
@@ -349,7 +350,7 @@ export default async function PatientRecordPage({
         </SectionHeader>
       </section>
 
-      <DocumentsSection patientId={record.id} documents={documents} canManage={canManageDocuments} />
+      <DocumentsSection patientId={record.id} documents={documents} canManage={canManageDocuments} signatures={signatures} />
 
       {managesGuardians ? (
         <section aria-labelledby="guardians" className="mb-12 flex flex-col gap-4">

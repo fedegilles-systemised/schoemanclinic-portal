@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 
 /*
  * Tables, columns and functions from migrations newer than lib/database.types.ts
- * (20261208120000_post_consult_tracker.sql and 20261209120000_letters_to_gps.sql), typed here until
+ * (20261208120000_post_consult_tracker.sql, 20261209120000_letters_to_gps.sql and
+ * 20261210120000_document_signatures.sql), typed here until
  * the types are next generated with `pnpm db:types`. Then delete this file and use createClient()
  * from lib/supabase/server.ts directly. It is the same session client: row-level security applies.
  */
@@ -37,6 +38,20 @@ type DeliveryRow = {
   sent_at: string | null;
   failed_at: string | null;
 };
+type SignatureRow = {
+  id: string;
+  document_id: string;
+  patient_id: string;
+  requested_by: string;
+  requested_at: string;
+  document_sha256: string;
+  signed_at: string | null;
+  signed_by: string | null;
+  signer_name: string | null;
+  signer_role: string | null;
+  certificate_document_id: string | null;
+  withdrawn_at: string | null;
+};
 type GpColumns = { gp_practice: string | null; gp_address: string | null; gp_email: string | null; gp_letters_consent: boolean };
 
 type PendingDatabase = Omit<Database, "public"> & {
@@ -56,16 +71,25 @@ type PendingDatabase = Omit<Database, "public"> & {
       };
       appointment_actions: { Row: ActionRow; Insert: never; Update: never; Relationships: [] };
       letter_deliveries: { Row: DeliveryRow; Insert: never; Update: never; Relationships: [] };
+      document_signatures: { Row: SignatureRow; Insert: never; Update: { certificate_document_id?: string | null }; Relationships: [] };
     };
     Functions: Pub["Functions"] & {
       set_appointment_action: { Args: { _appointment: string; _kind: string; _status: string; _note: string }; Returns: undefined };
       log_letter_draft: { Args: { _letter: string; _model: string }; Returns: undefined };
       start_letter_to_gp: { Args: { _letter: string }; Returns: { delivery_id: string; gp_email: string; gp_practice: string | null }[] };
       finish_letter_to_gp: { Args: { _delivery: string; _sent: boolean }; Returns: undefined };
+      request_signature: { Args: { _document: string; _sha256: string }; Returns: string };
+      sign_document: { Args: { _request: string; _name: string }; Returns: undefined };
+      withdraw_signature: { Args: { _request: string }; Returns: undefined };
     };
   };
 };
 
 export async function pendingClient(): Promise<SupabaseClient<PendingDatabase>> {
   return (await createClient()) as unknown as SupabaseClient<PendingDatabase>;
+}
+
+/** The service-role client with the same pending types, for the few server steps that need it. */
+export function pendingAdmin(client: SupabaseClient<Database>): SupabaseClient<PendingDatabase> {
+  return client as unknown as SupabaseClient<PendingDatabase>;
 }
