@@ -3,7 +3,6 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { mirrorFromGhl } from "@/lib/patient-messages/actions";
 
 const EVERY_MS = 2 * 60_000;
 
@@ -23,7 +22,10 @@ function GhlMirror() {
     let stopped = false;
     const run = async () => {
       if (document.visibilityState !== "visible") return;
-      const added = await mirrorFromGhl().catch(() => 0);
+      // A plain request, not a server action: the page's own buttons never wait behind it.
+      const added = await fetch("/api/clinic/ghl/mirror", { method: "POST", cache: "no-store" })
+        .then(async (r) => (r.ok ? ((await r.json()) as { added: number }).added : 0))
+        .catch(() => 0);
       if (!stopped && added > 0 && onMessages.current) router.refresh();
     };
     void run();

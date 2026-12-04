@@ -1,16 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
-import { getPatientMessages, type PatientMessage } from "@/lib/data/patient-messages";
 import { patientMessageEmail } from "@/lib/email/templates/app";
 import { getSiteUrl, isGhlConfigured } from "@/lib/env";
 import { sendEmail, sendWhatsApp } from "@/lib/ghl/client";
-import { contactForPatient, importStep, mirrorRecent, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
+import { contactForPatient, SharedContactError, storeMessages, syncContact, whatsappAllowed } from "@/lib/patient-messages/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -102,66 +102,10 @@ export async function sendPatientMessage(_state: PatientMessageState, formData: 
   } catch {
     return { error: "GoHighLevel did not send the message. Please try again." };
   }
-  await syncContact(contactId, { force: true });
-  revalidatePath(`/clinic/patient-messages/${patient.id}`);
-  revalidatePath("/clinic/patient-messages");
+  // The message is already stored; fetching the conversation again happens after the answer is sent,
+  // so the Send button is free at once. The open conversation picks it up on its next refresh.
+  after(() => syncContact(contactId, { force: true }).catch(() => null));
   return { sentAt: Date.now() };
-}
-
-/**
- * The open conversation as it is now: fetched from GoHighLevel if it has not been in the last few
- * seconds, then read back through the person's session, and marked read.
- */
-export async function refreshPatientConversation(patientId: string): Promise<PatientMessage[] | null> {
-  await requireStaff();
-  if (!z.uuid().safeParse(patientId).success) return null;
-  const supabase = await createClient();
-  const { data: patient } = await supabase.from("patient_profiles").select("id, ghl_contact_id").eq("id", patientId).maybeSingle();
-  if (!patient) return null;
-  if (patient.ghl_contact_id) await syncContact(patient.ghl_contact_id);
-  await supabase.rpc("mark_patient_messages_read", { _patient: patientId });
-  try {
-    return await getPatientMessages(patientId);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Keeps Clinic Hub in step with GoHighLevel while the team is using it: every contact whose
- * conversation changed in GoHighLevel is fetched, so messages sent from GoHighLevel itself, and on
- * every channel, appear too. Returns how many messages were new.
- */
-export async function mirrorFromGhl(): Promise<number> {
-  const user = await requireStaff();
-  if (!isGhlConfigured()) return 0;
-  if (!(await allowAuthAttempt("ghl-inbox", user.email))) return 0;
-  try {
-    const added = await mirrorRecent();
-    if (added > 0) revalidatePath("/clinic/patient-messages", "layout");
-    return added;
-  } catch {
-    return 0;
-  }
-}
-
-export type ImportStep = { next: number | null; contacts: number; added: number; error?: string };
-
-/**
- * One step of copying everything GoHighLevel holds, for an admin: run again with `next` until it
- * comes back null. Contacts already fetched are skipped, so it can be stopped and started again.
- */
-export async function importFromGhl(before: number | null): Promise<ImportStep> {
-  const user = await requireStaff();
-  if (!user.isAdmin) return { next: null, contacts: 0, added: 0, error: "Only an admin can run the import." };
-  if (!isGhlConfigured()) return { next: null, contacts: 0, added: 0, error: "GoHighLevel is not connected." };
-  try {
-    const step = await importStep(typeof before === "number" && Number.isFinite(before) ? before : null);
-    if (step.added > 0) revalidatePath("/clinic/patient-messages", "layout");
-    return step;
-  } catch {
-    return { next: before, contacts: 0, added: 0, error: "GoHighLevel could not be reached. Try again in a minute; it carries on where it stopped." };
-  }
 }
 
 export type LinkState = { error?: string };

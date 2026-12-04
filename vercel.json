@@ -1,7 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "lhr1"
+  ],
   "crons": [
-    { "path": "/api/cron/revoke-google", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/patient-messages", "schedule": "0 9 * * *" }
+    {
+      "path": "/api/cron/revoke-google",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/patient-messages",
+      "schedule": "0 9 * * *"
+    }
   ]
 }

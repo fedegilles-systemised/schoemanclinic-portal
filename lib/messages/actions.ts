@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
-import { getMessages, getThread, type ChatMessage } from "@/lib/data/messages";
 import { extensionFor, fileKind } from "@/lib/files";
 import { stripImageMetadata } from "@/lib/image-metadata";
 import { MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH, REACTIONS } from "@/lib/messages/constants";
@@ -105,8 +104,8 @@ export async function addMembers(_state: MessageFormState, formData: FormData): 
   if (!(await allowAuthAttempt("team-message", user.email))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_chat_members", { _channel: channel.data, _people: people.data });
+  // The open conversation fetches itself again once sent; re-rendering the whole page here would only hold up Send.
   if (error) return { error: readable(error.message) };
-  revalidatePath(`/clinic/messages/${channel.data}`);
   return { sentAt: Date.now() };
 }
 
@@ -167,8 +166,8 @@ export async function postMessage(_state: MessageFormState, formData: FormData):
     _mentions: mentions.success ? mentions.data : [],
     _files: uploaded,
   });
+  // The open conversation fetches itself again once sent; re-rendering the whole page here would only hold up Send.
   if (error) return { error: readable(error.message) };
-  revalidatePath(`/clinic/messages/${channel.data}`);
   return { sentAt: Date.now() };
 }
 
@@ -202,26 +201,4 @@ export async function toggleReaction(messageId: string, reaction: string): Promi
   const supabase = await createClient();
   const { error } = await supabase.rpc("toggle_chat_reaction", { _message: id.data, _reaction: key.data });
   return error ? { error: readable(error.message) } : {};
-}
-
-/**
- * The live view: the open conversation (or thread) as it is now. Called every few seconds while the
- * tab is visible; marks the conversation read, as the person is looking at it.
- */
-export async function refreshConversation(channelId: string, threadId: string | null): Promise<{ messages: ChatMessage[]; thread: ChatMessage[] | null } | null> {
-  const user = await requireStaff();
-  const channel = uuid.safeParse(channelId);
-  const thread = threadId ? uuid.safeParse(threadId) : null;
-  if (!channel.success || (thread && !thread.success)) return null;
-  const supabase = await createClient();
-  try {
-    const [messages, threadMessages] = await Promise.all([
-      getMessages(channel.data, user.id),
-      thread?.success ? getThread(channel.data, thread.data, user.id) : Promise.resolve(null),
-    ]);
-    await supabase.rpc("mark_chat_read", { _channel: channel.data });
-    return { messages, thread: threadMessages };
-  } catch {
-    return null;
-  }
 }

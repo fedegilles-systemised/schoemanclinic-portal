@@ -9,7 +9,6 @@ import { MessageItem } from "@/components/messages/message-item";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage, ChatPerson } from "@/lib/data/messages";
 import { formatLongDate } from "@/lib/format";
-import { refreshConversation } from "@/lib/messages/actions";
 import { POLL_MS } from "@/lib/messages/constants";
 import { cn } from "@/lib/utils";
 
@@ -108,8 +107,11 @@ function Conversation({
     if (busy.current) return;
     busy.current = true;
     try {
-      const next = await refreshConversation(channelId, threadId);
+      const response = await fetch(`/api/clinic/messages/${channelId}${threadId ? `?thread=${threadId}` : ""}`, { method: "POST", cache: "no-store" });
+      const next = response.ok ? ((await response.json()) as { messages: ChatMessage[]; thread: ChatMessage[] | null } | null) : null;
       if (next) setFetched({ base: initialMessages, baseThread: initialThread, messages: next.messages, thread: next.thread });
+    } catch {
+      // A dropped request is tried again on the next tick.
     } finally {
       busy.current = false;
     }

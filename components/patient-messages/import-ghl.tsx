@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { importFromGhl, type ImportStep } from "@/lib/patient-messages/actions";
+import type { ImportStep } from "@/app/api/clinic/ghl/import/route";
 
 /** For an admin: copies everything GoHighLevel holds, a few conversations at a time, showing progress. */
 function ImportGhl() {
@@ -19,7 +19,15 @@ function ImportGhl() {
     let added = 0;
     for (;;) {
       if (stop.current) break;
-      const step: ImportStep = await importFromGhl(before).catch(() => ({ next: before, contacts: 0, added: 0, error: "The connection dropped. Press import again; it carries on where it stopped." }));
+      const dropped: ImportStep = { next: before, contacts: 0, added: 0, error: "The connection dropped. Press import again; it carries on where it stopped." };
+      const step: ImportStep = await fetch("/api/clinic/ghl/import", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ before }),
+      })
+        .then(async (r) => (r.headers.get("content-type")?.includes("application/json") ? ((await r.json()) as ImportStep) : dropped))
+        .catch(() => dropped);
       contacts += step.contacts;
       added += step.added;
       if (step.error) {
