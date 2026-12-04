@@ -17,10 +17,10 @@ function SidebarContent({
   roles: readonly AppRole[];
 }) {
   return (
-    <div className="flex h-full flex-col px-4 pt-7 pb-5">
+    <div className="flex min-h-full flex-col bg-surface-inverse px-4 pt-7 pb-5 text-content-inverse">
       <div className="px-3 pb-6">
-        <Wordmark />
-        <div className="type-eyebrow mt-2.5 text-content-muted">
+        <Wordmark inverse />
+        <div className="type-eyebrow mt-2.5 text-content-inverse-muted">
           {kind === "patient" ? "Patient portal" : "Clinic portal"}
         </div>
       </div>

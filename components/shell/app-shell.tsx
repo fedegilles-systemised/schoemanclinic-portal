@@ -49,7 +49,7 @@ function AppShell({ kind, crumb, user, notifications, counts, locations, patient
       <SessionGuard kind={sessionKind} />
       {demo ? <DemoBanner className="sticky top-0 z-40" /> : null}
       <div className="grid flex-1 grid-cols-1 shell:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-surface-border shell:block">
+        <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-surface-inverse shell:block">
           {sidebar}
         </aside>
         <div className="min-w-0 px-5 pb-16 shell:px-10">

@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "type-button-label inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-none border-2 whitespace-nowrap no-underline transition-colors duration-150 ease-out disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "type-button-label inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-card border whitespace-nowrap no-underline transition-colors duration-150 ease-out disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
