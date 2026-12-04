@@ -20,20 +20,22 @@ This is the one list of what we need from you, in order of priority. Everything 
 | --- | --- | --- | --- |
 | 6 | **SignatureRx and CloudRx.** The connection with PCCA and SignatureRx, your decision on Claude RX and its API, and each doctor's integration code | A doctor cannot send a prescription from Clinic Hub until the codes are in | Base email B on the [Roadmap](/knowledge-base/roadmap#base-emails) |
 | 7 | **AssemblyAI's data processing agreement.** The clinic signs it on its own AssemblyAI account | Call recording stays off until it is signed | Base email E on the [Roadmap](/knowledge-base/roadmap#base-emails) |
-| 8 | **GoHighLevel telephone registration** (regulatory bundle) | The phone system, texts after a missed call and Conversations in Clinic Hub need it | Base item D on the [Roadmap](/knowledge-base/roadmap#base-emails). We can do it on a call |
-| 9 | **Oura and WHOOP.** Register a developer application in the clinic's name with each, and send us the keys | We cannot connect wearables without them | Base item F on the [Roadmap](/knowledge-base/roadmap#base-emails) |
-| 10 | **GutMap and Regenerus.** Whether they are ordered and paid in Clinic Hub, or only recorded as awaited | Decides what we build for them. GutMap has a landing page; Regenerus needs a manual order in their platform | Reply |
-| 11 | **Supplements for your letters.** The supplements spreadsheet, your discount codes and the Healf storefront link | So each letter can end with a summary of supplements and where to buy them | Send the three items |
-| 12 | **Moving from Semble.** What must come across: historical PDFs, notes, contacts, and who checks them | Nothing moves until we know what Semble can export | Reply |
-| 13 | **Your domain.** Who manages the clinic's domain, and when it can move to the new site and portal | Going live means swapping the portal and website to your domain | Tell us when you are ready |
+| 8 | **Anthropic developer account** for letter drafts. Set up an account in the clinic's name on Anthropic's console, accept its data processing terms (and zero data retention if offered), set a monthly spend limit, and send us an API key through the password manager | Drafting letters from the consultation note is built and stays switched off until then | We can do it together on a call |
+| 9 | **Stripe webhook check.** On the clinic's Stripe account, under Developers and Webhooks, the Clinic Hub address must listen for: checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, refund.failed and charge.refund.updated | Payments and refunds are only recorded in Clinic Hub if Stripe tells it | On a call with Dr Schoeman |
+| 10 | **GoHighLevel telephone registration** (regulatory bundle) | The phone system, texts after a missed call and Conversations in Clinic Hub need it | Base item D on the [Roadmap](/knowledge-base/roadmap#base-emails). We can do it on a call |
+| 11 | **Oura and WHOOP.** Register a developer application in the clinic's name with each, and send us the keys | We cannot connect wearables without them | Base item F on the [Roadmap](/knowledge-base/roadmap#base-emails) |
+| 12 | **GutMap and Regenerus.** Whether they are ordered and paid in Clinic Hub, or only recorded as awaited | Decides what we build for them. GutMap has a landing page; Regenerus needs a manual order in their platform | Reply |
+| 13 | **Supplements for your letters.** The supplements spreadsheet, your discount codes and the Healf storefront link | So each letter can end with a summary of supplements and where to buy them | Send the three items |
+| 14 | **Moving from Semble.** What must come across: historical PDFs, notes, contacts, and who checks them | Nothing moves until we know what Semble can export | Reply |
+| 15 | **Your domain.** Who manages the clinic's domain, and when it can move to the new site and portal | Going live means swapping the portal and website to your domain | Tell us when you are ready |
 
 ## After go-live
 
 | # | What | Note |
 | --- | --- | --- |
-| 14 | Packages and clinical pathways | Planned, once notes, orders and follow-ups are in use |
-| 15 | Giving Claude access to the website on GitHub | A short call after go-live |
-| 16 | A call with the clinic team | To go through the portal together |
+| 16 | Packages and clinical pathways | Planned, once notes, orders and follow-ups are in use |
+| 17 | Giving Claude access to the website on GitHub | A short call after go-live |
+| 18 | A call with the clinic team | To go through the portal together |
 
 ## What is done on our side
 
@@ -41,5 +43,8 @@ This is the one list of what we need from you, in order of priority. Everything 
 - Letters: a doctor writes a consultation letter, edits and signs it; it opens as a PDF with their signature, and a doctor or PA can share it with the patient.
 - Reminders before appointments, sign-off and release as two steps, registration of children by a guardian, saved cards with the late cancellation fee, and prescriptions by email. Reminders, cards and prescriptions by email stay switched off until your answers above.
 - WhatsApp alongside every patient email, ready for when the messaging system is connected.
+- Follow-up after each appointment: the day's patients with five steps each (letter, tasks, prescription, referral, special investigations), replacing the separate tracker.
+- Letter drafts: Claude drafts a consultation letter from the doctor's note for the doctor to check and sign. Switched off until the Anthropic account above is set up.
+- A Letters page across all patients, and team messages that read more like a chat app.
 - This page, the Messages page and the user flow chart.
 - The answers you gave on 2 December, now in the flow chart and the messages.
