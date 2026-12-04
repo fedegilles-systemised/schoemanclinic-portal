@@ -19,6 +19,7 @@ import { OrdersTable } from "@/components/orders/parts";
 import { ReadingsTable } from "@/components/wearables/readings-table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { AlertBar } from "@/components/ui/alert-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RegistrationPanel, RegistrationSummary } from "@/components/registration/registration-panel";
@@ -165,14 +166,15 @@ export default async function PatientRecordPage({
       </PageHeader>
 
       {awaited.length > 0 ? (
-        <p className="type-body mb-6 flex flex-wrap items-center gap-2 rounded-card border border-status-warning bg-status-warning-bg px-4 py-3 text-content">
-          <FlaskConical aria-hidden className="size-4 text-status-warning" />
-          <span>
-            {awaited.length === 1 ? "One blood test is" : `${awaited.length} blood tests are`} paid and waiting for results:{" "}
-            {awaited.map((o) => o.panelName).join(", ")}.
-          </span>
-          <a href="#bloods">See blood tests</a>
-        </p>
+        <AlertBar
+          tone="warning"
+          icon={FlaskConical}
+          lead={awaited.length === 1 ? "One blood test is waiting for results." : `${awaited.length} blood tests are waiting for results.`}
+          action={<a href="#bloods" className="type-small">See blood tests</a>}
+          className="mb-6"
+        >
+          Paid: {awaited.map((o) => o.panelName).join(", ")}.
+        </AlertBar>
       ) : null}
 
       {editsContact && contact ? (
@@ -319,13 +321,13 @@ export default async function PatientRecordPage({
       </div>
 
       <section aria-labelledby="timeline" className="mb-12 flex flex-col gap-4">
-        <SectionHeader id="timeline" title="Sent to the " accent="patient" />
+        <SectionHeader id="timeline" title="Sent and " accent="opened" />
         {timeline.length === 0 ? (
           <EmptyState>Nothing sent yet.</EmptyState>
         ) : (
           <details className="rounded-card border border-surface-border bg-surface-raised">
             <summary className="type-body cursor-pointer px-4 py-3">
-              {timeline.length === 1 ? "One entry" : `${timeline.length} entries`}, the latest {formatDate(timeline[0]!.at)}: {timeline[0]!.label.toLowerCase()}
+              {timeline.length === 1 ? "One entry" : `${timeline.length} entries`}. Latest, {formatDate(timeline[0]!.at)}: {timeline[0]!.label}
             </summary>
             <ol className="divide-y divide-surface-border border-t border-surface-border">
               {timeline.map((entry, index) => (
@@ -334,7 +336,7 @@ export default async function PatientRecordPage({
                     {formatDate(entry.at)}, {formatTime(entry.at)}
                   </time>
                   <span className="type-small text-content">{entry.label}</span>
-                  <span className="type-small truncate text-content-muted">{entry.detail ?? ""}</span>
+                  <span className="type-small truncate text-content-muted" title={entry.detail ?? undefined}>{entry.detail ?? ""}</span>
                 </li>
               ))}
             </ol>

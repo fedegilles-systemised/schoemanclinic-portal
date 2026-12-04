@@ -70,7 +70,7 @@ export function PatientContactForm({ patientId, contact }: { patientId: string; 
           </Field>
         </div>
         <label className="type-body flex items-start gap-2">
-          <input type="checkbox" name="gpConsent" defaultChecked={contact.gpConsent} className="mt-1 size-4 accent-secondary" />
+          <input type="checkbox" name="gpConsent" defaultChecked={contact.gpConsent} className="mt-1 size-4 shrink-0 accent-secondary" />
           <span>The patient agrees that we send their letters to this GP.</span>
         </label>
       </fieldset>

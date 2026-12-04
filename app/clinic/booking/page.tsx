@@ -80,7 +80,7 @@ export default async function BookingSettingsPage() {
                     {t.active ? null : <span className="type-small text-content-muted"> · not offered</span>}
                   </TableCell>
                   <TableCell className="tabular-nums">{t.duration_min} min</TableCell>
-                  <TableCell>{t.location_kind === "video" ? "Video" : "In clinic"}</TableCell>
+                  <TableCell>{t.location_kind === "video" ? "Virtual" : "In clinic"}</TableCell>
                   <TableCell>
                     {t.bookable_by_patients ? "Patients and staff" : "Staff only"}
                     {t.bookable_online ? <span className="type-small block text-content-muted">New patients online too</span> : null}

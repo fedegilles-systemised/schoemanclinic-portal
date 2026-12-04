@@ -110,7 +110,7 @@ export function SignatureButton({ documentId, patientId, title, requestId }: { d
         variant="ghost"
         size="sm"
         loading={pending}
-        aria-label={`${requestId ? "Withdraw the signature request" : "Ask to sign"}: ${title}`}
+        aria-label={`${requestId ? "Withdraw request" : "Ask to sign"}: ${title}`}
         confirmTitle={requestId ? `Withdraw the request to sign ${title}?` : `Ask the patient to sign ${title}?`}
         confirmText={
           requestId
