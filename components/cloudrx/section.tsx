@@ -1,8 +1,11 @@
 import { CancelCloudRxForm, CheckCloudRxButton, SendToCloudRxForm, SettleCloudRxForm } from "@/components/cloudrx/forms";
+import { FlaskConical } from "lucide-react";
+
+import { AlertBar } from "@/components/ui/alert-bar";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { COURIERS } from "@/lib/cloudrx/client";
 import { getPatientForCloudRx, listCloudRxOrders } from "@/lib/data/cloudrx";
-import { isCloudRxEnabled } from "@/lib/env";
+import { isCloudRxEnabled, isCloudRxSandbox } from "@/lib/env";
 import { formatDate, formatTime } from "@/lib/format";
 
 const OURS: Record<string, string> = { sending: "Being sent: not confirmed by CloudRx yet", failed: "Not sent", received: "Received by CloudRx", cancelled: "Cancelled" };
@@ -19,6 +22,11 @@ export async function CloudRxSection({ requestId, patientId, itemNames, userId, 
     <Card className="mb-6">
       <CardTitle>CloudRx</CardTitle>
       <CardContent className="flex flex-col gap-4">
+        {on && isCloudRxSandbox() ? (
+          <AlertBar tone="info" icon={FlaskConical} lead="Test system.">
+            CloudRx is set to its sandbox: orders are not dispensed. Use made-up patients only.
+          </AlertBar>
+        ) : null}
         {orders.map((o) => (
           <div key={o.id} className="flex flex-col gap-2 border-b border-surface-border pb-4 last:border-0 last:pb-0">
             <p className="type-body">

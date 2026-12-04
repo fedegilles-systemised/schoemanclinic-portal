@@ -91,6 +91,22 @@ export async function sendToCloudRx(_state: CloudRxFormState, formData: FormData
   const { patient, missing } = await getPatientForCloudRx(request.data.patient_id);
   if (!patient) return { error: `The patient's record still needs ${missing.join(", ")}. Ask a PA to add it, then send.` };
 
+  // Every product is checked against CloudRx's own list now: the name kept is CloudRx's, and a
+  // controlled drug or an unknown product is refused, whatever the browser sent.
+  const checked: typeof input.items = [];
+  for (const item of input.items) {
+    let found: CloudRxProduct | undefined;
+    try {
+      found = (await searchProducts(item.medication.slice(0, 20))).find((p) => p.productId === item.productId);
+    } catch {
+      return { error: "CloudRx could not be reached to check the medicines. Nothing was sent. Try again later." };
+    }
+    if (!found) return { error: `CloudRx does not list "${item.medication}" as chosen. Choose it again from the search.` };
+    if (found.controlled) return { error: `${found.name} is a controlled drug and cannot be sent this way.` };
+    checked.push({ ...item, medication: found.name });
+  }
+  input.items = checked;
+
   const env = getCloudRxEnv();
   const admin = pendingAdmin(createAdminClient());
   const opened = await admin.rpc("start_cloudrx_send", {
@@ -140,7 +156,8 @@ export async function sendToCloudRx(_state: CloudRxFormState, formData: FormData
   }
   await requestSent(request.data.id, request.data.patient_id);
   revalidatePath(`/clinic/prescriptions/${request.data.id}`);
-  return { saved: `Sent to CloudRx: order ${orderId} (our reference ${row.clinic_order_id}).` };
+  const sandbox = env.CLOUDRX_ENVIRONMENT === "sandbox" ? " This was CloudRx's test system: nothing will be dispensed." : "";
+  return { saved: `Sent to CloudRx: order ${orderId} (our reference ${row.clinic_order_id}).${sandbox}` };
 }
 
 const idSchema = z.object({ id: z.uuid() });

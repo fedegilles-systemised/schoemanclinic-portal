@@ -46,6 +46,8 @@ async function token(): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: env.CLOUDRX_CLIENT_ID, client_secret: env.CLOUDRX_CLIENT_SECRET, scope: SCOPE }),
     cache: "no-store",
+    // A redirect would carry the secret elsewhere: refused, as for SignatureRx (S-173).
+    redirect: "error",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new CloudRxError("CloudRx did not accept the clinic's keys. Check them in Vercel.", "refused", response.status);
@@ -77,6 +79,7 @@ async function call(method: "GET" | "PUT" | "POST", path: string, body?: unknown
       headers: { Authorization: `Bearer ${await token()}`, Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {

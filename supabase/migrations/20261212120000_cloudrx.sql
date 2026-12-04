@@ -146,6 +146,8 @@ begin
   -- CloudRx's own word for a cancellation, however it is spelt, is stored as ours, so the order no
   -- longer counts as live.
   set status = case when lower(coalesce(_status, '')) like 'cancel%' then 'cancelled'
+                    -- Never CloudRx's word 'failed': that is ours, for a send that created nothing.
+                    when lower(btrim(coalesce(_status, ''))) = 'failed' then 'failed at CloudRx'
                     else coalesce(nullif(left(btrim(coalesce(_status, '')), 60), ''), status) end,
       cancelled_at = case when lower(coalesce(_status, '')) like 'cancel%' then coalesce(cancelled_at, now()) else cancelled_at end,
       tracking_id = coalesce(nullif(left(btrim(coalesce(_tracking, '')), 100), ''), tracking_id),

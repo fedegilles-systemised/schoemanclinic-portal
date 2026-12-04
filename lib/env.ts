@@ -458,3 +458,9 @@ export function isCloudRxEnabled(): boolean {
   assertServer();
   return process.env.CLOUDRX_ENABLED === "true" && cloudRxSchema.safeParse(cloudRxInput()).success;
 }
+
+/** True when CloudRx is set to its test system, so screens can say nothing will be dispensed. */
+export function isCloudRxSandbox(): boolean {
+  assertServer();
+  return process.env.CLOUDRX_ENVIRONMENT !== "production";
+}
