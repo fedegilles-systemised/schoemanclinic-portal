@@ -1,0 +1,190 @@
+"use client";
+
+import * as React from "react";
+import { Mail, MessageCircle, SendHorizontal } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import type { PatientMessage } from "@/lib/data/patient-messages";
+import { formatLongDate, formatTime } from "@/lib/format";
+import { refreshPatientConversation, sendPatientMessage, type PatientMessageState } from "@/lib/patient-messages/actions";
+import { cn } from "@/lib/utils";
+
+const POLL_MS = 15_000;
+
+function dayOf(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(iso));
+}
+
+function Bubble({ message }: { message: PatientMessage }) {
+  const outbound = message.direction === "outbound";
+  const Icon = message.channel === "email" ? Mail : MessageCircle;
+  return (
+    <div className={cn("flex", outbound ? "justify-end" : "justify-start")}>
+      <article
+        className={cn(
+          "max-w-[min(36rem,85%)] rounded-card border px-4 py-3",
+          outbound ? "border-secondary-border bg-surface-selected" : "border-surface-border bg-surface-raised",
+        )}
+      >
+        <div className="type-small mb-1 flex flex-wrap items-center gap-x-2 text-content-muted">
+          <Icon aria-hidden className="size-3.5" />
+          <span>{message.channel === "email" ? "Email" : "WhatsApp"}</span>
+          <span>{outbound ? (message.sentByName ? `from ${message.sentByName}` : "from the clinic") : "from the patient"}</span>
+          <time dateTime={message.sentAt}>{formatTime(message.sentAt)}</time>
+        </div>
+        {message.subject ? <p className="type-value mb-1 text-content">{message.subject}</p> : null}
+        <p className="type-body break-words whitespace-pre-wrap text-content">{message.body || "(no text)"}</p>
+      </article>
+    </div>
+  );
+}
+
+/**
+ * A patient's emails and WhatsApps with the clinic, oldest first, and the box to write in. It
+ * fetches from GoHighLevel when opened and every few seconds while the tab is in view.
+ */
+function PatientConversation({
+  patientId,
+  initialMessages,
+  canSend,
+  hasEmail,
+  hasPhone,
+}: {
+  patientId: string;
+  initialMessages: PatientMessage[];
+  canSend: boolean;
+  hasEmail: boolean;
+  hasPhone: boolean;
+}) {
+  const [fetched, setFetched] = React.useState<{ base: PatientMessage[]; messages: PatientMessage[] } | null>(null);
+  const messages = fetched && fetched.base === initialMessages ? fetched.messages : initialMessages;
+  const [channel, setChannel] = React.useState<"whatsapp" | "email">(hasPhone ? "whatsapp" : "email");
+  const [state, action, pending] = React.useActionState<PatientMessageState, FormData>(sendPatientMessage, {});
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const lastSent = React.useRef<number | undefined>(undefined);
+  const busy = React.useRef(false);
+
+  const refresh = React.useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const next = await refreshPatientConversation(patientId);
+      if (next) setFetched({ base: initialMessages, messages: next });
+    } finally {
+      busy.current = false;
+    }
+  }, [patientId, initialMessages]);
+
+  React.useEffect(() => {
+    void refresh();
+    const tick = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const timer = window.setInterval(tick, POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [refresh]);
+
+  React.useEffect(() => {
+    if (state.sentAt && state.sentAt !== lastSent.current) {
+      lastSent.current = state.sentAt;
+      formRef.current?.reset();
+      void refresh();
+    }
+  }, [state.sentAt, refresh]);
+
+  React.useLayoutEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto rounded-card border border-surface-border bg-surface-sunken p-4">
+        {messages.length === 0 ? (
+          <p className="type-small text-content-muted">No emails or WhatsApps with this patient yet.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {messages.map((message, index) => {
+              const previous = messages[index - 1];
+              return (
+                <React.Fragment key={message.id}>
+                  {!previous || dayOf(previous.sentAt) !== dayOf(message.sentAt) ? (
+                    <div className="type-eyebrow py-1 text-center text-content-muted" role="separator">
+                      {formatLongDate(message.sentAt)}
+                    </div>
+                  ) : null}
+                  <Bubble message={message} />
+                </React.Fragment>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {canSend ? (
+        <form ref={formRef} action={action} className="flex flex-col gap-3 rounded-card border border-surface-border bg-surface-raised p-4">
+          <input type="hidden" name="patientId" value={patientId} />
+          <input type="hidden" name="channel" value={channel} />
+          <div role="radiogroup" aria-label="Send as" className="flex gap-2">
+            {(
+              [
+                ["whatsapp", "WhatsApp", MessageCircle, hasPhone],
+                ["email", "Email", Mail, hasEmail],
+              ] as const
+            ).map(([value, label, Icon, available]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={channel === value}
+                disabled={!available}
+                onClick={() => setChannel(value)}
+                className={cn(
+                  "type-button-label inline-flex items-center gap-2 rounded-control border px-3 py-2 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-45",
+                  channel === value ? "border-primary bg-primary text-primary-content" : "border-surface-border text-content hover:border-secondary-border",
+                )}
+              >
+                <Icon aria-hidden className="size-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+          {channel === "email" ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pm-subject">Subject</Label>
+              <Input id="pm-subject" name="subject" required maxLength={200} />
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pm-body">Message</Label>
+            <Textarea id="pm-body" name="body" required rows={4} maxLength={channel === "email" ? 10000 : 1500} className="min-h-24" />
+            <p className="type-small text-content-muted">
+              Sent through GoHighLevel as the clinic{channel === "whatsapp" ? ", and delivered on WhatsApp" : ""}. Write it as you would in GoHighLevel: the patient sees exactly this.
+            </p>
+          </div>
+          {state.error ? (
+            <p role="alert" className="type-small text-status-danger">
+              {state.error}
+            </p>
+          ) : null}
+          <div>
+            <Button type="submit" disabled={pending}>
+              <SendHorizontal aria-hidden />
+              {pending ? "Sending" : channel === "email" ? "Send email" : "Send WhatsApp"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+export { PatientConversation };

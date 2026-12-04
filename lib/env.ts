@@ -383,6 +383,13 @@ export function getGoogleReviewUrl(): string | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** The shared secret GoHighLevel's "Customer replied" webhook sends, if set. */
+export function getGhlWebhookSecret(): string | null {
+  assertServer();
+  const value = process.env.GHL_WEBHOOK_SECRET;
+  return value && value.length >= 32 && value.length <= 200 ? value : null;
+}
+
 /** Cloudflare Turnstile's secret for the public booking page, if set. */
 export function getTurnstileSecret(): string | null {
   assertServer();

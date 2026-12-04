@@ -1353,6 +1353,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"patient_message_reads": {
+                  Row: {
+                    "patient_id": string,"read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "patient_id": string,"read_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "patient_id"?: string,"read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "patient_message_reads_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "patient_message_reads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"patient_messages": {
+                  Row: {
+                    "archived_at": string | null,"body": string,"channel": string,"created_at": string,"direction": string,"ghl_contact_id": string,"ghl_conversation_id": string | null,"ghl_message_id": string,"id": string,"patient_id": string | null,"sender_label": string | null,"sent_at": string,"sent_by": string | null,"subject": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"body"?: string,"channel": string,"created_at"?: string,"direction": string,"ghl_contact_id": string,"ghl_conversation_id"?: string | null,"ghl_message_id": string,"id"?: string,"patient_id"?: string | null,"sender_label"?: string | null,"sent_at": string,"sent_by"?: string | null,"subject"?: string | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"body"?: string,"channel"?: string,"created_at"?: string,"direction"?: string,"ghl_contact_id"?: string,"ghl_conversation_id"?: string | null,"ghl_message_id"?: string,"id"?: string,"patient_id"?: string | null,"sender_label"?: string | null,"sent_at"?: string,"sent_by"?: string | null,"subject"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "patient_messages_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patient_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "patient_messages_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"patient_opens": {
                   Row: {
                     "entity": string,"entity_id": string,"first_opened_at": string,"id": string,"opened_by": string,"patient_id": string
@@ -2043,6 +2095,9 @@ isOneToOne: false
 "disconnect_wearable":
 { Args: { "_patient": string,"_provider": Database["public"]['Enums']["wearable_provider"] }; Returns: undefined
                            },
+"dismiss_unmatched_contact":
+{ Args: { "_contact": string }; Returns: undefined
+                           },
 "drop_unconsented_wearable_connections":
 { Args: Record<PropertyKey, never>; Returns: {
               "access_token_encrypted": string,"patient_id": string,"provider": Database["public"]['Enums']["wearable_provider"],"refresh_token_encrypted": string
@@ -2107,11 +2162,17 @@ isOneToOne: false
               "avatar_path": string,"clinical_role": Database["public"]['Enums']["staff_role"],"full_name": string,"job_title": string,"profile_id": string,"staff_id": string
             }[]
                            },
+"ghl_synced_at":
+{ Args: { "_contact": string }; Returns: string
+                           },
 "has_my_signaturerx_code":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "join_chat_channel":
 { Args: { "_channel": string }; Returns: undefined
+                           },
+"known_ghl_messages":
+{ Args: { "_ids": (string)[] }; Returns: string[]
                            },
 "lab_order_notes":
 { Args: { "_order": string }; Returns: string
@@ -2123,6 +2184,9 @@ isOneToOne: false
                            },
 "leave_chat_channel":
 { Args: { "_channel": string }; Returns: undefined
+                           },
+"link_unmatched_contact":
+{ Args: { "_contact": string,"_patient": string }; Returns: undefined
                            },
 "log_feedback_export":
 { Args: { "_rows": number,"_set": string }; Returns: undefined
@@ -2150,6 +2214,9 @@ isOneToOne: false
                            },
 "mark_online_check_reminded":
 { Args: { "_patients": (string)[] }; Returns: undefined
+                           },
+"mark_patient_messages_read":
+{ Args: { "_patient": string }; Returns: undefined
                            },
 "mark_repeat_request_paid":
 { Args: { "_amount": number,"_payment_intent": string,"_request": string,"_session": string }; Returns: boolean
@@ -2189,6 +2256,11 @@ isOneToOne: false
 "order_follow_ups":
 { Args: Record<PropertyKey, never>; Returns: {
               "lapsed_at": string,"next_appointment": string,"order_id": string,"order_ref": string,"patient_id": string,"patient_name": string
+            }[]
+                           },
+"patient_message_inbox":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "clinic_ref": string,"last_at": string,"last_channel": string,"last_direction": string,"patient_id": string,"patient_name": string,"preview": string,"unread": number
             }[]
                            },
 "possible_duplicates":
@@ -2321,6 +2393,9 @@ isOneToOne: false
                            },
 "start_signaturerx_send":
 { Args: { "_action": string,"_by": string,"_request": string }; Returns: string
+                           },
+"store_ghl_messages":
+{ Args: { "_contact": string,"_messages": Json }; Returns: number
                            },
 "submit_feedback":
 { Args: { "_could_improve": string,"_feedback": string,"_may_quote": boolean,"_score": number,"_wants_contact": boolean,"_went_well": string }; Returns: string
