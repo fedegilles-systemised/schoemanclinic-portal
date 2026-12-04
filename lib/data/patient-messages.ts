@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getStaffPeople } from "@/lib/data/messages";
+import type { Channel } from "@/lib/patient-messages/channels";
 import { createClient } from "@/lib/supabase/server";
 
 /** Patient messages, read through the signed-in person's session: row-level security decides. */
@@ -10,7 +11,7 @@ export type InboxRow = {
   patientName: string;
   clinicRef: string;
   lastAt: string;
-  lastChannel: "email" | "whatsapp";
+  lastChannel: Channel;
   lastDirection: "inbound" | "outbound";
   preview: string;
   unread: number;
@@ -18,7 +19,7 @@ export type InboxRow = {
 
 export type PatientMessage = {
   id: string;
-  channel: "email" | "whatsapp";
+  channel: Channel;
   direction: "inbound" | "outbound";
   subject: string | null;
   body: string;
@@ -38,7 +39,7 @@ export type PatientForMessages = {
 export type UnmatchedSender = {
   contactId: string;
   label: string;
-  messages: { id: string; channel: "email" | "whatsapp"; subject: string | null; body: string; sentAt: string }[];
+  messages: { id: string; channel: Channel; subject: string | null; body: string; sentAt: string }[];
 };
 
 export async function getPatientInbox(): Promise<InboxRow[]> {
@@ -50,7 +51,7 @@ export async function getPatientInbox(): Promise<InboxRow[]> {
     patientName: r.patient_name,
     clinicRef: r.clinic_ref,
     lastAt: r.last_at,
-    lastChannel: r.last_channel === "email" ? "email" : "whatsapp",
+    lastChannel: r.last_channel as Channel,
     lastDirection: r.last_direction === "outbound" ? "outbound" : "inbound",
     preview: r.preview,
     unread: r.unread,
@@ -99,7 +100,7 @@ export async function getPatientMessages(patientId: string): Promise<PatientMess
   const names = new Map(people.map((p) => [p.id, p.name]));
   return data.reverse().map((m) => ({
     id: m.id,
-    channel: m.channel === "email" ? "email" : "whatsapp",
+    channel: m.channel as Channel,
     direction: m.direction === "outbound" ? "outbound" : "inbound",
     subject: m.subject,
     body: m.body,
@@ -123,8 +124,28 @@ export async function getUnmatchedSenders(): Promise<UnmatchedSender[]> {
   for (const m of data) {
     const sender = senders.get(m.ghl_contact_id) ?? { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown sender", messages: [] };
     if (sender.label === "Unknown sender" && m.sender_label) sender.label = m.sender_label;
-    sender.messages.push({ id: m.id, channel: m.channel === "email" ? "email" : "whatsapp", subject: m.subject, body: m.body, sentAt: m.sent_at });
+    sender.messages.push({ id: m.id, channel: m.channel as Channel, subject: m.subject, body: m.body, sentAt: m.sent_at });
     senders.set(m.ghl_contact_id, sender);
   }
   return [...senders.values()];
+}
+
+/** Contacts a PA or admin dismissed, for restoring one dismissed by mistake. */
+export async function getDismissedSenders(): Promise<{ contactId: string; label: string; lastAt: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patient_messages")
+    .select("ghl_contact_id, sender_label, sent_at")
+    .is("patient_id", null)
+    .not("archived_at", "is", null)
+    .order("sent_at", { ascending: false })
+    .limit(500);
+  if (error) return [];
+  const seen = new Map<string, { contactId: string; label: string; lastAt: string }>();
+  for (const m of data) {
+    const row = seen.get(m.ghl_contact_id);
+    if (!row) seen.set(m.ghl_contact_id, { contactId: m.ghl_contact_id, label: m.sender_label ?? "Unknown sender", lastAt: m.sent_at });
+    else if (row.label === "Unknown sender" && m.sender_label) row.label = m.sender_label;
+  }
+  return [...seen.values()];
 }
