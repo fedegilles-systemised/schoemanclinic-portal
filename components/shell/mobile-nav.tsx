@@ -14,7 +14,7 @@ function MobileNav({ children }: { children: React.ReactNode }) {
           <Menu aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="gap-0">
+      <SheetContent side="left" inverse className="gap-0">
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">Main navigation</SheetDescription>
         {children}

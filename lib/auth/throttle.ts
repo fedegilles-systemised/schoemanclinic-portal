@@ -22,7 +22,8 @@ type ThrottledAction =
   | "feedback"
   | "online-booking"
   | "lab-webhook"
-  | "bloods-order";
+  | "bloods-order"
+  | "team-message";
 
 // A clinic shares one address, so the address limit is well above the account limits.
 const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; addressAndAccount: number; account: number }> = {
@@ -54,6 +55,8 @@ const LIMITS: Record<ThrottledAction, { windowSeconds: number; address: number; 
   "lab-webhook": { windowSeconds: 60 * 60, address: 600, addressAndAccount: 600, account: 600 },
   // Each order messages a patient and each payment opens a Stripe page, so a script must not be able to flood either.
   "bloods-order": { windowSeconds: 60 * 60, address: 200, addressAndAccount: 40, account: 40 },
+  // Team messages are frequent by nature; this only stops a runaway script from flooding a channel or storage.
+  "team-message": { windowSeconds: 60 * 60, address: 3000, addressAndAccount: 600, account: 600 },
 };
 
 /** Stored as a hash, so the table holds no plain email or IP address. */

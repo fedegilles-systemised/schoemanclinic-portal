@@ -10,7 +10,7 @@ function Select({ className, children, ...props }: React.ComponentProps<"select"
       <select
         data-slot="select"
         className={cn(
-          "type-body h-control w-full min-w-0 appearance-none rounded-none border border-surface-border bg-surface-raised pr-10 pl-3.5 text-content transition-colors duration-150 ease-out focus:border-secondary-border disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:border-status-danger",
+          "type-body h-control w-full min-w-0 appearance-none rounded-card border border-surface-border bg-surface-raised pr-10 pl-3.5 text-content transition-colors duration-150 ease-out focus:border-secondary-border disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:border-status-danger",
           className,
         )}
         {...props}

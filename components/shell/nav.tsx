@@ -15,12 +15,13 @@ import {
   Inbox,
   LayoutGrid,
   ListChecks,
-  ShieldCheck,
   MessageSquare,
   MessageSquareHeart,
+  MessagesSquare,
   Pill,
   Settings,
   Shield,
+  ShieldCheck,
   Upload,
   Users,
   Watch,
@@ -40,7 +41,7 @@ type NavItem = {
   icon: LucideIcon;
   /** Set only for screens that exist. The rest show as disabled with "Coming soon". */
   href?: string;
-  countKey?: "review" | "imports";
+  countKey?: "review" | "imports" | "messages";
   /** Shown only to people who hold one of these roles. Everyone sees an item with none set. */
   roles?: readonly AppRole[];
 };
@@ -48,7 +49,7 @@ type NavItem = {
 type NavGroup = { eyebrow?: string; items: NavItem[] };
 
 export type PortalKind = "patient" | "clinic";
-export type NavCounts = { review: number; imports: number };
+export type NavCounts = { review: number; imports: number; messages?: number };
 
 const NAV: Record<PortalKind, NavGroup[]> = {
   patient: [
@@ -75,6 +76,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
       items: [
         { label: "Dashboard", icon: LayoutGrid, href: "/clinic" },
         { label: "Diary", icon: CalendarRange, href: "/clinic/diary" },
+        { label: "Messages", icon: MessagesSquare, href: "/clinic/messages", countKey: "messages" },
         { label: "My calendar", icon: CalendarDays, href: "/clinic/calendar" },
         { label: "Booking settings", icon: Clock, href: "/clinic/booking" },
       ],
@@ -107,7 +109,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
 };
 
 const rowClass =
-  "type-table flex h-nav-row items-center gap-3 border-l-2 border-transparent px-3 text-content-muted no-underline";
+  "type-table flex h-nav-row items-center gap-3 rounded-card border-l-2 border-transparent px-3 text-content-inverse-muted no-underline";
 
 function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts; roles: readonly AppRole[] }) {
   const pathname = usePathname();
@@ -120,7 +122,7 @@ function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts
       {groups.map((group, index) => (
         <div key={group.eyebrow ?? index} className="flex flex-col gap-0.5">
           {group.eyebrow ? (
-            <div className="type-eyebrow px-3 pt-4.5 pb-2 text-content-muted">{group.eyebrow}</div>
+            <div className="type-eyebrow px-3 pt-4.5 pb-2 text-content-inverse-muted">{group.eyebrow}</div>
           ) : null}
           {group.items.map((item) => {
             const count = item.countKey ? counts?.[item.countKey] : undefined;
@@ -128,7 +130,7 @@ function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts
               <>
                 <item.icon aria-hidden />
                 <span>{item.label}</span>
-                {count ? <Badge className="ml-auto opacity-100">{count}</Badge> : null}
+                {count ? <Badge variant="accent" className="ml-auto opacity-100">{count}</Badge> : null}
               </>
             );
             if (!item.href) {
@@ -146,8 +148,8 @@ function NavRows({ kind, counts, roles }: { kind: PortalKind; counts?: NavCounts
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   rowClass,
-                  "transition-colors duration-150 ease-out hover:bg-surface-sunken hover:text-content",
-                  current && "border-secondary-border bg-surface-selected text-content",
+                  "transition-colors duration-150 ease-out hover:bg-surface-inverse-raised hover:text-content-inverse",
+                  current && "border-accent bg-surface-inverse-raised text-content-inverse",
                 )}
               >
                 {body}

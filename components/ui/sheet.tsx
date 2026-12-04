@@ -22,8 +22,13 @@ function SheetContent({
   className,
   children,
   side = "right",
+  inverse = false,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
+}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+  side?: "left" | "right";
+  /** The dark ground of the sidebar, for the navigation sheet on small screens. */
+  inverse?: boolean;
+}) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
@@ -38,6 +43,7 @@ function SheetContent({
             "right-0 w-full max-w-[520px] border-l border-surface-border p-7 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
           side === "left" &&
             "left-0 w-[280px] max-w-full border-r border-surface-border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+          inverse && "border-surface-inverse-border bg-surface-inverse text-content-inverse",
           className,
         )}
         {...props}
@@ -45,7 +51,10 @@ function SheetContent({
         {children}
         <SheetPrimitive.Close
           aria-label="Close"
-          className="absolute top-4 right-4 grid size-control-sm place-items-center text-content-muted transition-colors duration-150 ease-out hover:text-content"
+          className={cn(
+            "absolute top-4 right-4 grid size-control-sm place-items-center transition-colors duration-150 ease-out",
+            inverse ? "text-content-inverse-muted hover:text-content-inverse" : "text-content-muted hover:text-content",
+          )}
         >
           <X aria-hidden />
         </SheetPrimitive.Close>
