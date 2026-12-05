@@ -207,6 +207,7 @@ begin
   with starts as (
     select md.patient_id, min(md.start_date) as started
     from public.medications md
+    join public.patient_profiles pp on pp.id = md.patient_id and pp.archived_at is null
     where md.name ilike '%' || btrim(_medicine) || '%' and md.archived_at is null
       and private.has_research_consent(md.patient_id)
     group by md.patient_id
@@ -218,6 +219,8 @@ begin
     join public.markers m on m.id = r.marker_id
     join public.lab_reports l on l.id = r.lab_report_id
     where (m.name ilike '%' || btrim(_marker) || '%' or m.code ilike btrim(_marker)) and r.value_numeric is not null
+      -- Only results a doctor has signed off.
+      and l.status in ('reviewed', 'released')
   ),
   base as (
     select distinct on (s.patient_id) s.patient_id, s.started, rd.value, rd.unit

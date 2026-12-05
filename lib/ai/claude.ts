@@ -2,14 +2,15 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-import { isLetterDraftingOn } from "@/lib/env";
 
 /** One model for every assistant feature, so its terms and behaviour are known. */
 export const AI_MODEL = "claude-opus-5-5";
 const TIMEOUT_MS = 100_000;
 
-/** The assistant is on when Anthropic is: its key is set and LETTER_DRAFTS_ENABLED is "true". */
-export const isAssistantOn = isLetterDraftingOn;
+/** The assistant has its own switch, AI_ASSISTANT_ENABLED, beside the Anthropic key; letter drafts have theirs. */
+export function isAssistantOn(): boolean {
+  return process.env.AI_ASSISTANT_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY);
+}
 
 export function claude(): Anthropic {
   return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 0 });

@@ -4,7 +4,7 @@ import type { Database } from "@/lib/database.types";
 export type ConsentType = Database["public"]["Enums"]["consent_type"] | "environment";
 
 /** The wording below is this version. Change the version whenever the wording changes. */
-export const CONSENT_VERSION = "2026-11";
+export const CONSENT_VERSION = "2026-12";
 export const PRIVACY_POLICY_URL = "https://theschoemanclinic.com/privacy/";
 export const PRIVACY_CONTACT = "info@theschoemanclinic.com";
 
@@ -26,7 +26,7 @@ export const CONSENTS: Record<ConsentType, { title: string; description: string 
   environment: {
     title: "Environmental data from my area",
     description:
-      "Clinic Hub records daily air quality, pollen, UV and temperature for the area of your postcode (the first half only, such as SW19), so your clinic team can see them beside your results and wearable readings. Your address is never shared. Withdrawing this stops it straight away.",
+      "Clinic Hub records daily air quality, pollen, UV and temperature for the area of your postcode (the first half only, such as SW19), using public data services, so your clinic team can consider them alongside your results and wearable readings. Only the area is used, never your address. Withdrawing this stops it straight away and hides the figures from your record.",
   },
   research: {
     title: "Anonymised research",

@@ -173,7 +173,7 @@ export function FollowUpList({
                       {canSuggest ? <SuggestSteps appointment={a} onApplied={(kind, change) => update(a.id, kind, change)} /> : null}
                     </div>
                     {a.steps.map((step) => (
-                      <StepRow key={`${step.kind}-${step.updatedAt ?? ""}`} appointment={a} step={step} onChange={(change) => update(a.id, step.kind, change)} />
+                      <StepRow key={step.kind} appointment={a} step={step} onChange={(change) => update(a.id, step.kind, change)} />
                     ))}
                   </div>
                 ) : null}
@@ -188,6 +188,12 @@ export function FollowUpList({
 
 function StepRow({ appointment, step, onChange }: { appointment: FollowUpAppointment; step: FollowUpStep; onChange: (change: Partial<FollowUpStep>) => void }) {
   const [note, setNote] = React.useState(step.note);
+  // A note changed from outside (an applied suggestion) replaces what is shown, without a remount.
+  const [seenNote, setSeenNote] = React.useState(step.note);
+  if (seenNote !== step.note) {
+    setSeenNote(step.note);
+    setNote(step.note);
+  }
   const [error, setError] = React.useState<string | null>(null);
   const [saving, startSaving] = React.useTransition();
   const Icon = STATUS_ICON[step.status];
@@ -299,7 +305,8 @@ function SuggestSteps({ appointment, onApplied }: { appointment: FollowUpAppoint
               setError(null);
               const result = await suggestFollowUp(appointment.id);
               if (result.error) setError(result.error);
-              else setSteps(result.steps ?? []);
+              else if (!result.steps?.length) setError("Nothing to suggest from that note.");
+              else setSteps(result.steps);
             })
           }
         >

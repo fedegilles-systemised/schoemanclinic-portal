@@ -335,7 +335,7 @@ export default async function PatientRecordPage({
       {isAssistantOn() ? (
         <section aria-labelledby="ask" className="mb-12 flex flex-col gap-4">
           <SectionHeader id="ask" title="Ask the " accent="record" />
-          <AskBox mode="record" patientId={record.id} placeholder="How has her oestradiol changed since starting HRT, and what did we agree?" />
+          <AskBox mode="record" patientId={record.id} placeholder="How have their results changed since the last appointment, and what did we agree?" />
         </section>
       ) : null}
 

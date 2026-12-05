@@ -36,7 +36,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         eyebrow="Clinical"
         title="Research "
         accent="outcomes"
-        description={`From the ${consented.data ?? 0} ${consented.data === 1 ? "patient" : "patients"} who agreed to anonymised research. Each patient's start is when the medicine or supplement first appears on their record; the baseline is their latest result in the six months before.`}
+        description={`${consented.data === null || consented.error ? "From the patients" : `From the ${consented.data} ${consented.data === 1 ? "patient" : "patients"}`} who agreed to anonymised research. Each patient's start is when the medicine or supplement first appears on their record; the baseline is their latest result in the six months before.`}
       />
       <form method="get" action="/clinic/research" className="mb-6 flex flex-wrap items-end gap-3">
         <Field id="research-medicine" label="Medicine or supplement">
@@ -52,7 +52,9 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
       {!outcomes ? (
         <EmptyState>Choose a medicine or supplement and a marker to see how the marker moved.</EmptyState>
       ) : outcomes.error ? (
-        <EmptyState>That could not be worked out. Check the names and try again.</EmptyState>
+        <p role="alert" className="type-body text-status-danger">
+          That could not be worked out just now. Check the names and try again.
+        </p>
       ) : rows.length === 0 ? (
         <EmptyState>No consenting patients have both a result before starting and one afterwards.</EmptyState>
       ) : (
@@ -70,7 +72,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
               {rows.map((r) => (
                 <TableRow key={r.timepoint}>
                   <TableCell>{r.timepoint}</TableCell>
-                  <TableCell className="tabular-nums">{r.patients}</TableCell>
+                  <TableCell className="tabular-nums">{r.patients < 5 ? "Fewer than 5" : r.patients}</TableCell>
                   <TableCell className="tabular-nums">{r.average_value === null ? "Fewer than 5" : `${r.average_value} ${r.unit ?? ""}`}</TableCell>
                   <TableCell className="tabular-nums">
                     {r.timepoint === "Before" ? "" : r.average_change === null ? "Fewer than 5" : `${r.average_change > 0 ? "+" : ""}${r.average_change} ${r.unit ?? ""}`}

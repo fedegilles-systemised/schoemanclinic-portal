@@ -16,8 +16,9 @@ import { pendingAdmin } from "@/lib/supabase/pending";
 const TIMEOUT_MS = 10_000;
 const MAX_AREAS = 60;
 
+/** On only with the clinic's paid key: the free service is not for commercial use. */
 export function isEnvironmentOn(): boolean {
-  return process.env.ENVIRONMENT_DATA_ENABLED === "true";
+  return process.env.ENVIRONMENT_DATA_ENABLED === "true" && Boolean(process.env.OPEN_METEO_API_KEY);
 }
 
 function hosts() {
