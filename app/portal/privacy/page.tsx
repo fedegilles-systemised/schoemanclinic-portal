@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusPill } from "@/components/ui/status-pill";
 import { CONSENT_TYPES, CONSENTS, PRIVACY_CONTACT, PRIVACY_POLICY_URL } from "@/lib/consents/constants";
+import { isEnvironmentOn } from "@/lib/environment/sync";
 import { getConsents } from "@/lib/data/consents";
 import { getPortalPatientId } from "@/lib/data/education";
 import { formatDate } from "@/lib/format";
@@ -37,7 +38,7 @@ export default async function PrivacyPage() {
         <a href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a>.
       </p>
       <div className="flex flex-col gap-6">
-        {CONSENT_TYPES.map((type) => {
+        {CONSENT_TYPES.filter((type) => type !== "environment" || isEnvironmentOn()).map((type) => {
           const current = consents[type];
           return (
             <Card key={type}>

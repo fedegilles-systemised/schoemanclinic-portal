@@ -115,6 +115,7 @@ We made these choices to keep moving. Each is built as described. If one is wron
 
 ### Built since 4 December
 
+- **Clinic intelligence (5 December):** the clinic Library; Ask the record, across patients and the library, with sources; suggested follow-up from the note; research outcomes from patients who agreed to anonymised research; and environmental data by postcode area. Switched on with the Anthropic account and the clinic's agreement to the privacy and consent wording.
 - **Follow-up** after each appointment: letter, tasks, prescription, referral and special investigations, with signing a letter ticking its step.
 - **Letters drafted by Claude** from the consultation note, switched on once the Anthropic account is set up; supplements fill in from the record.
 - **Letters to the GP**, with the patient's agreement, emailed as a PDF.

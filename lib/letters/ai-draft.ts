@@ -55,6 +55,8 @@ export async function draftLetter(input: {
   noteTitle: string;
   noteBody: string;
   bloodResults: string;
+  /** The clinic's protocols and the doctor's example letters, from the library. */
+  library?: { title: string; kind: string; body: string }[];
 }): Promise<{ sections: DraftedSections } | { error: string }> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 0 });
   const facts = [
@@ -70,7 +72,20 @@ export async function draftLetter(input: {
     const response = await client.beta.messages.parse({
       model: DRAFT_MODEL,
       max_tokens: 16000,
-      system: SYSTEM,
+      system: [
+        { type: "text", text: SYSTEM },
+        ...(input.library?.length
+          ? [
+              {
+                type: "text" as const,
+                text: `The clinic's library. Write in the voice of the example letters, and follow the protocols where the note fits them; never copy a detail from an example letter into this one.\n\n${input.library
+                  .map((d) => `<document kind="${d.kind}" title="${d.title.replace(/"/g, "'")}">\n${d.body}\n</document>`)
+                  .join("\n\n")}`,
+                cache_control: { type: "ephemeral" as const },
+              },
+            ]
+          : []),
+      ],
       output_config: { effort: "medium", format: betaZodOutputFormat(draftSchema) },
       messages: [{ role: "user", content: `${facts}\n\nDraft the letter.` }],
     });

@@ -10,9 +10,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { addDays, dayHeading, isDay, todayInLondon } from "@/lib/calendar/time";
 import { getDiaryPeople } from "@/lib/data/diary";
 import { getFollowUpDay, getFollowUpOutstanding } from "@/lib/data/follow-up";
+import { isAssistantOn } from "@/lib/ai/claude";
 import { getMyStaffId } from "@/lib/data/patient-record";
 
 export const metadata: Metadata = { title: "Follow-up · Clinic Hub" };
+// A suggestion from the note can take up to a minute.
+export const maxDuration = 120;
 
 /**
  * After the consultation: each day's appointments and the five things to finish for each (letter,
@@ -59,7 +62,7 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
 
       )}
 
-      <FollowUpList key={outstanding ? "outstanding" : date} showDate={outstanding} appointments={appointments} clinicianNames={clinicianNames} myStaffId={isClinician ? myStaffId : null} />
+      <FollowUpList key={outstanding ? "outstanding" : date} showDate={outstanding} canSuggest={isAssistantOn() && isClinician} appointments={appointments} clinicianNames={clinicianNames} myStaffId={isClinician ? myStaffId : null} />
     </>
   );
 }
