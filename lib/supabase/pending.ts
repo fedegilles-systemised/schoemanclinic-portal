@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
  * Tables, columns and functions from migrations newer than lib/database.types.ts
  * (20261208120000_post_consult_tracker.sql, 20261209120000_letters_to_gps.sql and
  * 20261210120000_document_signatures.sql, 20261212120000_cloudrx.sql and
- * 20261213120000_ghl_import_automatic.sql), typed here until
+ * 20261213120000_ghl_import_automatic.sql and 20261214120000_clinic_intelligence.sql), typed here until
  * the types are next generated with `pnpm db:types`. Then delete this file and use createClient()
  * from lib/supabase/server.ts directly. It is the same session client: row-level security applies.
  */
@@ -72,6 +72,33 @@ type CloudRxOrderRow = {
   last_checked_at: string | null;
   cancelled_at: string | null;
 };
+type LibraryRow = {
+  id: string;
+  title: string;
+  kind: string;
+  body: string;
+  tags: string[];
+  source: string | null;
+  use_for_ai: boolean;
+  added_by: string;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+};
+type LibraryWrite = { title?: string; kind?: string; body?: string; tags?: string[]; source?: string | null; use_for_ai?: boolean; added_by?: string; archived_at?: string | null };
+type EnvironmentDay = {
+  day: string;
+  pm2_5: number | null;
+  pm10: number | null;
+  no2: number | null;
+  ozone: number | null;
+  grass_pollen: number | null;
+  birch_pollen: number | null;
+  uv_max: number | null;
+  temp_max: number | null;
+  temp_min: number | null;
+  outcode: string;
+};
 type GpColumns = { gp_practice: string | null; gp_address: string | null; gp_email: string | null; gp_letters_consent: boolean };
 
 type PendingDatabase = Omit<Database, "public"> & {
@@ -93,6 +120,8 @@ type PendingDatabase = Omit<Database, "public"> & {
       letter_deliveries: { Row: DeliveryRow; Insert: never; Update: never; Relationships: [] };
       document_signatures: { Row: SignatureRow; Insert: never; Update: never; Relationships: [] };
       cloudrx_orders: { Row: CloudRxOrderRow; Insert: never; Update: never; Relationships: [] };
+      environment_areas: { Row: { id: string; outcode: string; latitude: number; longitude: number; created_at: string }; Insert: never; Update: never; Relationships: [] };
+      library_documents: { Row: LibraryRow; Insert: LibraryWrite & { title: string; body: string; added_by: string }; Update: LibraryWrite; Relationships: [] };
       contact_message_reads: { Row: { user_id: string; ghl_contact_id: string; read_at: string }; Insert: never; Update: never; Relationships: [] };
     };
     Functions: Pub["Functions"] & {
@@ -112,6 +141,16 @@ type PendingDatabase = Omit<Database, "public"> & {
       cancel_cloudrx_order: { Args: { _id: string; _reason: string; _by: string }; Returns: undefined };
       list_team_members: { Args: Record<PropertyKey, never>; Returns: { profile_id: string; full_name: string; email: string; roles: string[]; suspended: boolean }[] };
       set_team_member_suspended: { Args: { _user: string; _suspended: boolean }; Returns: undefined };
+      log_ai_use: { Args: { _kind: string; _patient: string | null; _model: string }; Returns: undefined };
+      panel_latest_marker: { Args: { _marker: string; _min: number | null; _max: number | null }; Returns: { patient_id: string; patient_name: string; clinic_ref: string; marker: string; value: number; unit: string | null; sampled_on: string }[] };
+      panel_on_medicine: { Args: { _name: string }; Returns: { patient_id: string; patient_name: string; clinic_ref: string; medicine: string; dose: string | null; kind: string; started_on: string }[] };
+      panel_with_diagnosis: { Args: { _label: string }; Returns: { patient_id: string; patient_name: string; clinic_ref: string; diagnosis: string; status: string; diagnosed_on: string | null }[] };
+      research_outcomes: { Args: { _medicine: string; _marker: string }; Returns: { timepoint: string; patients: number; average_value: number | null; average_change: number | null; unit: string | null }[] };
+      research_consent_count: { Args: Record<PropertyKey, never>; Returns: number };
+      environment_outcodes: { Args: Record<PropertyKey, never>; Returns: { outcode: string }[] };
+      save_environment_area: { Args: { _outcode: string; _latitude: number; _longitude: number }; Returns: string };
+      save_environment_reading: { Args: { _area: string; _day: string; _values: Record<string, number | null> }; Returns: undefined };
+      patient_environment: { Args: { _patient: string; _days: number }; Returns: EnvironmentDay[] };
       contact_unread_count: { Args: Record<PropertyKey, never>; Returns: number };
       mark_contact_messages_read: { Args: { _contact: string }; Returns: undefined };
       claim_ghl_import_run: { Args: { _gap_seconds: number }; Returns: boolean };

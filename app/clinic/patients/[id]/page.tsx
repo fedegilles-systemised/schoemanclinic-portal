@@ -20,6 +20,7 @@ import { ReadingsTable } from "@/components/wearables/readings-table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { AlertBar } from "@/components/ui/alert-bar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RegistrationPanel, RegistrationSummary } from "@/components/registration/registration-panel";
@@ -36,6 +37,9 @@ import { listDocuments } from "@/lib/data/documents";
 import { getPatientContact } from "@/lib/data/patient-contact";
 import { getPatientTimeline } from "@/lib/data/timeline";
 import { listSignatures } from "@/lib/data/signatures";
+import { AskBox } from "@/components/ai/ask-box";
+import { isAssistantOn } from "@/lib/ai/claude";
+import { pendingClient } from "@/lib/supabase/pending";
 import { getCatalogue } from "@/lib/data/prescriptions";
 import { listForms, submitterLabels } from "@/lib/data/forms";
 import { getClinicalSummary, getGuardians, getMyStaffId, getPatientRecord, getRecordings, getSafeguardingAlerts } from "@/lib/data/patient-record";
@@ -77,6 +81,9 @@ function NoteOptions({ options }: { options: TreatmentOptions }) {
     </div>
   );
 }
+
+// Asking about the record can take up to a minute.
+export const maxDuration = 120;
 
 /** A patient's record for the clinic: who looks after them, and their clinical notes. */
 export default async function PatientRecordPage({
@@ -137,7 +144,12 @@ export default async function PatientRecordPage({
   const editsContact = user.roles.includes("pa");
   const contact = editsContact ? await getPatientContact(record.id) : null;
   const guardians = managesGuardians ? await getGuardians(record.id) : [];
-  const [timeline, signatures] = await Promise.all([getPatientTimeline(record.id), listSignatures(record.id)]);
+  const [timeline, signatures, environmentRows] = await Promise.all([
+    getPatientTimeline(record.id),
+    listSignatures(record.id),
+    pendingClient().then((client) => client.rpc("patient_environment", { _patient: record.id, _days: 14 })),
+  ]);
+  const environment = environmentRows.data ?? [];
   // Paid blood tests with no results yet: shown at the top so nobody misses them.
   const awaited = orders.filter((o) => o.status === "paid" || o.status === "sample_taken");
   const drafts = record.notes.filter((note) => note.status === "draft");
@@ -319,6 +331,51 @@ export default async function PatientRecordPage({
           {readings.length === 0 ? <EmptyState>The patient has not added any readings.</EmptyState> : <ReadingsTable readings={readings} />}
         </section>
       </div>
+
+      {isAssistantOn() && canWrite ? (
+        <section aria-labelledby="ask" className="mb-12 flex flex-col gap-4">
+          <SectionHeader id="ask" title="Ask the " accent="record" />
+          <AskBox mode="record" patientId={record.id} placeholder="How have their results changed since the last appointment, and what did we agree?" />
+        </section>
+      ) : null}
+
+      {environment.length > 0 ? (
+        <section aria-labelledby="environment" className="mb-12 flex flex-col gap-4">
+          <SectionHeader id="environment" title="Where they " accent="live" />
+          <p className="type-small text-content-muted">Daily figures for postcode area {environment[0]!.outcode}, from Open-Meteo (Copernicus). The patient agreed to this.</p>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Day</TableHead>
+                <TableHead>PM2.5</TableHead>
+                <TableHead>NO₂</TableHead>
+                <TableHead>Ozone</TableHead>
+                <TableHead>Grass pollen</TableHead>
+                <TableHead>Birch pollen</TableHead>
+                <TableHead>UV</TableHead>
+                <TableHead>Max / min °C</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {environment.map((e) => (
+                <TableRow key={e.day}>
+                  <TableCell>{formatDate(e.day)}</TableCell>
+                  <TableCell className="tabular-nums">{e.pm2_5 ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">{e.no2 ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">{e.ozone ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">{e.grass_pollen ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">{e.birch_pollen ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">{e.uv_max ?? "–"}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {e.temp_max ?? "–"} / {e.temp_min ?? "–"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="type-small text-content-muted">Air in micrograms per cubic metre, pollen in grains per cubic metre.</p>
+        </section>
+      ) : null}
 
       <section aria-labelledby="timeline" className="mb-12 flex flex-col gap-4">
         <SectionHeader id="timeline" title="Sent and " accent="opened" />

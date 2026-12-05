@@ -115,6 +115,7 @@ We made these choices to keep moving. Each is built as described. If one is wron
 
 ### Built since 4 December
 
+- **Clinic intelligence (5 December):** the clinic Library; Ask the record, across patients and the library, with sources; suggested follow-up from the note; research outcomes from patients who agreed to anonymised research; and environmental data by postcode area. Switched on with the Anthropic account and the clinic's agreement to the privacy and consent wording.
 - **Follow-up** after each appointment: letter, tasks, prescription, referral and special investigations, with signing a letter ticking its step.
 - **Letters drafted by Claude** from the consultation note, switched on once the Anthropic account is set up; supplements fill in from the record.
 - **Letters to the GP**, with the patient's agreement, emailed as a PDF.
@@ -137,7 +138,8 @@ We made these choices to keep moving. Each is built as described. If one is wron
 
 - Load the clinic's real list of panels, prices, tubes and preparation.
 - Run the whole bloods loop with test payments, from order to released result, with the clinic's own team (the test run below).
-- Clear the test data, so that only real patients remain.
+- Clear the test data, so that only real patients remain. Some messages go out without a switch once the site is live (prescription run-out reminders, feedback surveys and unpaid-order reminders), so this comes first.
+- Set the site's two remaining safeguards: the secret the daily jobs need (without it no reminders or catch-ups run) and the check on the public booking page that stops automated bookings.
 - Train the doctors and the administration team, and agree a quiet weekend for the switch.
 - Make the final security check before real patients use it.
 
@@ -278,6 +280,15 @@ Each provider asks an organisation to register an application. Register one in t
 
 Open the sign-in page and choose **Forgot password**. A link arrives at your address.
 
-### H. CloudRx's partner portal
+### H. CloudRx
 
-Sign in at portal.cloudrx.co.uk with the clinic's account. Request sandbox access and choose the client ID "schoeman-clinic" (it stays the same when you go live). When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Then share the password manager entry with us, and we connect Clinic Hub. Ask Andy at Molecule whether each doctor needs their own code.
+Sandbox access is requested in CloudRx's partner portal under the clinic's account. When CloudRx approve it, sign in again and copy the client ID and secret straight into the password manager: the secret is shown once. Change the portal password first if it was ever sent by email.
+
+Sent to Andy Pal at Molecule on the existing thread (4 December 2026):
+
+> Thank you for the API document and access. We have requested sandbox access in the partner portal under the clinic's account, and the integration on our side is built and ready to test as soon as it is approved.
+>
+> 1. Is our clinic code TSC80RR, the one you gave us for Semble, or is there a separate code for the API?
+> 2. Does each prescribing doctor need their own code or credential, or is one clinic login with each doctor's name and GMC number on the order enough?
+
+Still for the clinic to confirm (item 9 on the Waiting list): Patient Pay or Account, the £30 prescriber fee, CloudRx's written confirmation that an order from Clinic Hub is accepted as the prescription, and their data processing agreement.
