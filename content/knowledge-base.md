@@ -850,8 +850,8 @@ The clinic answered the rest on 11 November. Those answers are under Decisions a
 - Conversations from GoHighLevel, with patients and with everyone else, are kept in Clinic Hub for as long as GoHighLevel keeps them, with no separate end date (George, for the clinic, 4 December 2026). Unread counts cover the last 30 days, for patients and contacts alike.
 - Clinic intelligence (Dr Schoeman, 5 December 2026), towards a Clinic Hub that keeps learning and builds a knowledge base for research:
   - A clinic **Library** of protocols, guides, example letters (with patient details removed) and research. Letter drafts follow it and write in the voice of the example letters; the assistant cites it.
-  - **Ask the record**, on each patient: a question about that patient is answered from their record, with every source numbered and linked.
-  - **Ask across patients**: for example, which patients on HRT have a ferritin under 30, or whose bloods are missing before an appointment. It only looks at patients the person can open and is never given names.
+  - **Ask the record**, on each patient: a question about that patient is answered from their record (signed notes, results, letters, medicines, wearables), with every source numbered and linked. For doctors, nurses and longevity coaches.
+  - **Ask across patients**: for example, which patients on HRT have a ferritin under 30, or whose bloods are missing before an appointment. It only looks at patients the person can open, and its lookups give it clinic references, not names. Doctors, nurses and longevity coaches can use it.
   - **Ask the library**: questions answered from the clinic's own documents.
   - **Suggest from the note** on Follow-up: the five steps proposed from that day's consultation note, for the team to apply or ignore.
   - **Research outcomes** (doctors and admins): how a marker moved after patients started a medicine or supplement, only from patients who agreed to anonymised research, with no names and nothing shown for fewer than five patients.

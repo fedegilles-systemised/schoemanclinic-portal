@@ -115,7 +115,7 @@ const NAV: Record<PortalKind, NavGroup[]> = {
         // The import queue is a section of the results page; its count joins the reports to review.
         { label: "Results", icon: ClipboardList, href: "/clinic/results", countKeys: ["review", "imports"] },
         { label: "Letters", icon: FileText, href: "/clinic/letters" },
-        { label: "Ask", icon: Sparkles, href: "/clinic/ask" },
+        { label: "Ask", icon: Sparkles, href: "/clinic/ask", roles: ["doctor", "nurse", "health_coach"] },
         { label: "Library", icon: Library, href: "/clinic/library" },
         { label: "Research", icon: LineChart, href: "/clinic/research", roles: ["doctor", "admin"] },
         { label: "Lab orders", icon: FlaskConical, href: "/clinic/orders", roles: ["doctor", "pa", "admin"] },

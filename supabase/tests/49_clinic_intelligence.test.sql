@@ -38,6 +38,18 @@ select lives_ok($$ select * from public.panel_on_medicine('vit') $$, 'a doctor l
 reset role;
 select ok(exists (select 1 from public.audit_log where action = 'asked_assistant' and entity_id = 'd0000000-0000-4000-8000-000000000001'), 'the log names the patient, not the question');
 
+-- PAs use the library, not the assistant on patients.
+select pg_temp.become('a0000000-0000-4000-8000-000000000003');
+select throws_ok($$ select public.log_ai_use('ask_record', 'd0000000-0000-4000-8000-000000000001', 'x') $$, '42501', null, 'a PA does not ask about a patient');
+select throws_ok($$ select * from public.panel_on_medicine('vit') $$, '42501', null, 'nor looks across patients');
+select lives_ok($$ select public.log_ai_use('ask_library', null, 'x') $$, 'but asks the library');
+reset role;
+select pg_temp.become('a0000000-0000-4000-8000-000000000001');
+select throws_ok($$ select * from public.panel_with_diagnosis('%') $$, '22023', null, 'a lookup needs a real term');
+select is((select count(*)::int from public.panel_with_diagnosis('%%')), 0, 'and wildcards are taken literally');
+reset role;
+select ok(exists (select 1 from public.audit_log where action = 'looked_across_patients'), 'lookups are logged');
+
 -- Research outcomes: doctors and admins only.
 select pg_temp.become('a0000000-0000-4000-8000-000000000003');
 select throws_ok($$ select * from public.research_outcomes('vitamin', 'vitamin') $$, '42501', null, 'a PA cannot see research outcomes');

@@ -55,7 +55,8 @@ export async function recordForAi(patientId: string): Promise<{ text: string; so
       .eq("patient_id", patientId)
       .order("created_at", { ascending: false })
       .limit(400),
-    supabase.from("clinical_notes").select("id, title, body, status, created_at").eq("patient_id", patientId).is("archived_at", null).order("created_at", { ascending: false }).limit(12),
+    // Signed notes only: an unchecked transcript is not sent.
+    supabase.from("clinical_notes").select("id, title, body, status, created_at").eq("patient_id", patientId).eq("status", "signed").is("archived_at", null).order("created_at", { ascending: false }).limit(12),
     supabase.from("letters").select("id, title, letter_date, content").eq("patient_id", patientId).eq("status", "signed").order("signed_at", { ascending: false }).limit(5),
     supabase.from("wearable_readings").select("metric, value, measured_on").eq("patient_id", patientId).is("archived_at", null).gte("measured_on", since),
     supabase.rpc("patient_environment", { _patient: patientId, _days: 14 }),
@@ -68,9 +69,9 @@ export async function recordForAi(patientId: string): Promise<{ text: string; so
 
   sources.set("A", { id: "A", label: "Allergies, diagnoses and medicines", href: base });
   parts.push(
-    `[A] Allergies: ${(allergies.data ?? []).map((a) => [a.substance, a.reaction, a.severity].filter(Boolean).join(", ")).join("; ") || "none recorded"}.\n` +
+    `[A] Allergies: ${clean((allergies.data ?? []).map((a) => [a.substance, a.reaction, a.severity].filter(Boolean).join(", ")).join("; ")) || "none recorded"}.\n` +
       `Diagnoses: ${(diagnoses.data ?? []).map((d) => `${d.label} (${d.status}${d.diagnosed_on ? `, ${d.diagnosed_on}` : ""})`).join("; ") || "none recorded"}.\n` +
-      `Medicines and supplements: ${(medicines.data ?? []).map((m) => `${m.name}${m.dose ? ` ${m.dose}` : ""} (${m.kind}, ${m.status}, from ${m.start_date})${m.instructions ? `: ${m.instructions}` : ""}`).join("; ") || "none recorded"}.`,
+      `Medicines and supplements: ${clean((medicines.data ?? []).map((m) => `${m.name}${m.dose ? ` ${m.dose}` : ""} (${m.kind}, ${m.status}, from ${m.start_date})${m.instructions ? `: ${m.instructions}` : ""}`).join("; ")) || "none recorded"}.`,
   );
 
   // Results grouped by report, newest first.
@@ -97,7 +98,7 @@ export async function recordForAi(patientId: string): Promise<{ text: string; so
   (notes.data ?? []).forEach((n, i) => {
     const id = `N${i + 1}`;
     sources.set(id, { id, label: `Note: ${n.title} (${n.created_at.slice(0, 10)})`, href: `${base}#notes` });
-    parts.push(`[${id}] Clinical note "${clean(n.title)}", ${n.created_at.slice(0, 10)}, ${n.status}:\n${clean(n.body).slice(0, 6000)}`);
+    parts.push(`[${id}] Signed clinical note "${clean(n.title)}", ${n.created_at.slice(0, 10)}:\n${clean(n.body).slice(0, 6000)}`);
   });
 
   (letters.data ?? []).forEach((l, i) => {

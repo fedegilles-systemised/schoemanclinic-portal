@@ -18,6 +18,7 @@ const fields = z.object({
   tags: z.string().max(400),
   source: z.string().trim().max(500, "Use 500 characters or fewer for the source."),
   useForAi: z.boolean(),
+  deidentified: z.boolean(),
 });
 
 async function requireKeeper() {
@@ -36,6 +37,7 @@ function read(formData: FormData) {
     tags: formData.get("tags") ?? "",
     source: formData.get("source") ?? "",
     useForAi: formData.get("useForAi") === "on",
+    deidentified: formData.get("deidentified") === "on",
   });
 }
 
@@ -47,6 +49,7 @@ export async function addLibraryDocument(_state: LibraryFormState, formData: For
   const parsed = read(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const d = parsed.data;
+  if (!d.deidentified) return { error: "Confirm that no patient can be identified from it." };
   const supabase = await pendingClient();
   const { data, error } = await supabase
     .from("library_documents")
@@ -65,6 +68,7 @@ export async function updateLibraryDocument(_state: LibraryFormState, formData: 
   if (!id.success) return { error: "That document could not be found." };
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const d = parsed.data;
+  if (!d.deidentified) return { error: "Confirm that no patient can be identified from it." };
   const supabase = await pendingClient();
   const { data, error } = await supabase
     .from("library_documents")

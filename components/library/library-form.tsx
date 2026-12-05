@@ -55,7 +55,10 @@ export function LibraryForm({ doc }: { doc?: Doc }) {
         <input type="checkbox" name="useForAi" defaultChecked={doc?.useForAi ?? true} className="mt-1 size-4 shrink-0 accent-secondary" />
         The assistant may use this in letter drafts and answers.
       </label>
-      <p className="type-small text-content-muted">For an example letter, remove the patient&apos;s name and anything else that could identify them before saving.</p>
+      <label className="type-body flex items-start gap-3">
+        <input type="checkbox" name="deidentified" required className="mt-1 size-4 shrink-0 accent-secondary" />
+        No patient can be identified from this: names, dates of birth, addresses, contact details and clinic references are removed. The whole team can read it.
+      </label>
       <FormMessage state={state} />
       <div>
         <Button type="submit" loading={pending}>

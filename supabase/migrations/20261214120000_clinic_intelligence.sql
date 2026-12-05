@@ -74,6 +74,9 @@ begin
   if _kind not in ('ask_record', 'ask_panel', 'ask_library', 'suggest_follow_up') then
     raise exception 'That is not a use of the assistant.' using errcode = '22023';
   end if;
+  if _kind <> 'ask_library' and not private.is_clinician() then
+    raise exception 'Only doctors, nurses and longevity coaches ask about patients.' using errcode = '42501';
+  end if;
   if _patient is not null and not private.in_scope(_patient) then
     raise exception 'You cannot open this record.' using errcode = '42501';
   end if;
@@ -89,17 +92,56 @@ create function public.log_ai_use(_kind text, _patient uuid, _model text)
 returns void language sql security invoker set search_path = ''
 as $$ select private.log_ai_use(_kind, _patient, _model); $$;
 
+
+-- A search term taken literally: % and _ match themselves, and at least two characters.
+create function private.like_term(_term text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$ select replace(replace(replace(btrim(coalesce(_term, '')), '\', '\\'), '%', '\%'), '_', '\_'); $$;
+
+-- The clinicians who use the assistant on records: doctors, nurses and longevity coaches.
+create function private.is_clinician()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select private.my_staff_id() is not null and ((select private.has_role('doctor')) or (select private.has_role('nurse')) or (select private.has_role('health_coach'))); $$;
+
+-- Each lookup across patients is logged: who, which lookup. Never the term.
+create function private.log_panel_lookup(_lookup text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.audit_log (actor_id, action, entity, metadata)
+  values ((select auth.uid()), 'looked_across_patients', 'clinic', jsonb_build_object('lookup', _lookup));
+$$;
+
 -- 3. Lookups across patients, for the assistant --------------------------------------------------------
 
 -- The latest numeric result for a marker (by name or code), within a range, for each patient this
 -- person can open.
 create function private.panel_latest_marker(_marker text, _min numeric, _max numeric)
 returns table (patient_id uuid, patient_name text, clinic_ref text, marker text, value numeric, unit text, sampled_on date)
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+#variable_conflict use_column
+begin
+  if not private.is_clinician() then
+    raise exception 'Only doctors, nurses and longevity coaches look across patients.' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(_marker, ''))) < 2 then
+    raise exception 'Name the marker.' using errcode = '22023';
+  end if;
+  perform private.log_panel_lookup('marker');
+  return query
   select x.patient_id, x.patient_name, x.clinic_ref, x.marker, x.value, x.unit, x.sampled_on
   from (
     select distinct on (r.patient_id) r.patient_id, p.first_name || ' ' || p.last_name as patient_name, p.clinic_ref,
@@ -109,49 +151,69 @@ as $$
     join public.markers m on m.id = r.marker_id
     join public.lab_reports l on l.id = r.lab_report_id
     join public.patient_profiles p on p.id = r.patient_id and p.archived_at is null
-    where (m.name ilike '%' || btrim(_marker) || '%' or m.code ilike btrim(_marker))
+    where (m.name ilike '%' || private.like_term(_marker) || '%' or m.code ilike private.like_term(_marker))
       and r.value_numeric is not null
       and private.in_scope(r.patient_id)
-      and private.my_staff_id() is not null
     order by r.patient_id, coalesce(l.sample_date, l.received_at::date) desc
   ) x
   where (_min is null or x.value >= _min) and (_max is null or x.value <= _max)
   order by x.sampled_on desc
   limit 200;
+end;
 $$;
 
 -- Patients taking a medicine or supplement now, by name.
 create function private.panel_on_medicine(_name text)
 returns table (patient_id uuid, patient_name text, clinic_ref text, medicine text, dose text, kind text, started_on date)
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+begin
+  if not private.is_clinician() then
+    raise exception 'Only doctors, nurses and longevity coaches look across patients.' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(_name, ''))) < 2 then
+    raise exception 'Name the medicine.' using errcode = '22023';
+  end if;
+  perform private.log_panel_lookup('medicine');
+  return query
   select p.id, p.first_name || ' ' || p.last_name, p.clinic_ref, md.name, md.dose, md.kind::text, md.start_date
   from public.medications md
   join public.patient_profiles p on p.id = md.patient_id and p.archived_at is null
-  where md.name ilike '%' || btrim(_name) || '%' and md.status = 'active' and md.archived_at is null
-    and private.in_scope(md.patient_id) and private.my_staff_id() is not null
+  where md.name ilike '%' || private.like_term(_name) || '%' and md.status = 'active' and md.archived_at is null
+    and private.in_scope(md.patient_id)
   order by md.start_date desc
   limit 200;
+end;
 $$;
 
 -- Patients with a diagnosis, by its label or ICD-10 code.
 create function private.panel_with_diagnosis(_label text)
 returns table (patient_id uuid, patient_name text, clinic_ref text, diagnosis text, status text, diagnosed_on date)
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+begin
+  if not private.is_clinician() then
+    raise exception 'Only doctors, nurses and longevity coaches look across patients.' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(_label, ''))) < 2 then
+    raise exception 'Name the diagnosis.' using errcode = '22023';
+  end if;
+  perform private.log_panel_lookup('diagnosis');
+  return query
   select p.id, p.first_name || ' ' || p.last_name, p.clinic_ref, d.label, d.status::text, d.diagnosed_on
   from public.diagnoses d
   join public.patient_profiles p on p.id = d.patient_id and p.archived_at is null
-  where (d.label ilike '%' || btrim(_label) || '%' or d.icd10_code ilike btrim(_label) || '%') and d.archived_at is null
-    and private.in_scope(d.patient_id) and private.my_staff_id() is not null
+  where (d.label ilike '%' || private.like_term(_label) || '%' or d.icd10_code ilike private.like_term(_label) || '%') and d.archived_at is null
+    and private.in_scope(d.patient_id)
   order by d.diagnosed_on desc nulls last
   limit 200;
+end;
 $$;
 
 create function public.panel_latest_marker(_marker text, _min numeric, _max numeric)
@@ -203,13 +265,14 @@ begin
   if char_length(btrim(coalesce(_medicine, ''))) < 3 or char_length(btrim(coalesce(_marker, ''))) < 2 then
     raise exception 'Name a medicine and a marker.' using errcode = '22023';
   end if;
+  perform private.log_panel_lookup('research');
   return query
   with starts as (
     select md.patient_id, min(md.start_date) as started
     from public.medications md
     join public.patient_profiles pp on pp.id = md.patient_id and pp.archived_at is null
-    where md.name ilike '%' || btrim(_medicine) || '%' and md.archived_at is null
-      and private.has_research_consent(md.patient_id)
+    where md.name ilike '%' || private.like_term(_medicine) || '%' and md.archived_at is null
+      and private.has_research_consent(md.patient_id) and private.in_scope(md.patient_id)
     group by md.patient_id
   ),
   readings as (
@@ -218,7 +281,7 @@ begin
     from public.results r
     join public.markers m on m.id = r.marker_id
     join public.lab_reports l on l.id = r.lab_report_id
-    where (m.name ilike '%' || btrim(_marker) || '%' or m.code ilike btrim(_marker)) and r.value_numeric is not null
+    where (m.name ilike '%' || private.like_term(_marker) || '%' or m.code ilike private.like_term(_marker)) and r.value_numeric is not null
       -- Only results a doctor has signed off.
       and l.status in ('reviewed', 'released')
   ),
@@ -239,7 +302,8 @@ begin
       order by b.patient_id, t.label, abs((rd.on_day - b.started) - t.target)
     ) x
   )
-  select p.timepoint, count(*)::integer,
+  -- Fewer than five patients: no count and no figure, even to someone calling this directly.
+  select p.timepoint, case when count(*) >= 5 then count(*)::integer end,
     case when count(*) >= 5 then round(avg(p.value), 2) end,
     case when count(*) >= 5 and p.timepoint <> 'Before' then round(avg(p.change), 2) end,
     max(p.unit)
@@ -401,6 +465,9 @@ language sql stable security invoker set search_path = ''
 as $$ select * from private.patient_environment(_patient, _days); $$;
 
 -- Grants --------------------------------------------------------------------------------------------------
+
+revoke all on function private.like_term(text), private.is_clinician(), private.log_panel_lookup(text) from public, anon, authenticated;
+grant execute on function private.like_term(text), private.is_clinician(), private.log_panel_lookup(text) to authenticated;
 
 revoke all on function
   private.log_ai_use(text, uuid, text), public.log_ai_use(text, uuid, text),

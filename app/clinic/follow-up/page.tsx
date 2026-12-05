@@ -62,7 +62,7 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
 
       )}
 
-      <FollowUpList key={outstanding ? "outstanding" : date} showDate={outstanding} canSuggest={isAssistantOn()} appointments={appointments} clinicianNames={clinicianNames} myStaffId={isClinician ? myStaffId : null} />
+      <FollowUpList key={outstanding ? "outstanding" : date} showDate={outstanding} canSuggest={isAssistantOn() && isClinician} appointments={appointments} clinicianNames={clinicianNames} myStaffId={isClinician ? myStaffId : null} />
     </>
   );
 }

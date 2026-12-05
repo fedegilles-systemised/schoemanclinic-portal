@@ -14,7 +14,7 @@ export const maxDuration = 120;
 export default async function AskPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.isSuspended || !user.isStaff) redirect("/clinic");
+  if (user.isSuspended || !user.roles.some((r) => r === "doctor" || r === "nurse" || r === "health_coach")) redirect("/clinic");
   return (
     <>
       <PageHeader
