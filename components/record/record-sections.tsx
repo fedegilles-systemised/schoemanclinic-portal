@@ -288,7 +288,7 @@ export function ConsentsSection({ consents }: { consents: Partial<Record<Consent
     <section aria-labelledby="consents" className="mb-12 flex flex-col gap-4">
       <SectionHeader id="consents" title="Consent" />
       <ul className={listClass}>
-        {CONSENT_TYPES.map((type) => {
+        {CONSENT_TYPES.filter((type) => type !== "environment" || consents[type] !== undefined).map((type) => {
           const current = consents[type];
           return (
             <li key={type} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">

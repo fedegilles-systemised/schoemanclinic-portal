@@ -24,7 +24,8 @@ export async function setConsent(_state: ConsentFormState, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase.from("consents").insert({
     patient_id: parsed.data.patientId,
-    consent_type: parsed.data.type,
+    // "environment" is a value the generated types do not know yet (see lib/consents/constants.ts).
+    consent_type: parsed.data.type as Exclude<typeof parsed.data.type, "environment">,
     version: CONSENT_VERSION,
     granted: parsed.data.granted === "yes",
   });

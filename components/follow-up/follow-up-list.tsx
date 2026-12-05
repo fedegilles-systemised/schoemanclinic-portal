@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Circle, CircleDashed, FileText, Minus, Search } from "lucide-react";
+import { Check, ChevronDown, Circle, CircleDashed, FileText, Minus, Search, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -12,6 +12,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { FollowUpAppointment, FollowUpStep } from "@/lib/data/follow-up";
 import { londonParts } from "@/lib/calendar/time";
 import { formatDate } from "@/lib/format";
+import { suggestFollowUp, type Suggestion } from "@/lib/ai/actions";
 import { saveFollowUpStep } from "@/lib/follow-up/actions";
 import { FOLLOW_UP_LABELS, FOLLOW_UP_STATUSES, isFinished, NOTE_MAX, STATUS_LABELS, type FollowUpKind, type FollowUpStatus } from "@/lib/follow-up/steps";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,10 @@ export function FollowUpList({
   clinicianNames,
   myStaffId,
   showDate = false,
+  canSuggest = false,
 }: {
+  /** The assistant is on: offer suggestions from the consultation note. */
+  canSuggest?: boolean;
   /** Several days at once: each row says its date as well as its time. */
   showDate?: boolean;
   appointments: FollowUpAppointment[];
@@ -162,13 +166,14 @@ export function FollowUpList({
 
                 {expanded ? (
                   <div id={`follow-up-${a.id}`} className="flex flex-col gap-2 border-t border-surface-border px-4 py-4">
-                    <div className="flex flex-wrap justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Link href={`/clinic/patients/${a.patientId}`} className="type-small">
                         Open {a.patientName}&apos;s record ({a.clinicRef})
                       </Link>
+                      {canSuggest ? <SuggestSteps appointment={a} onApplied={(kind, change) => update(a.id, kind, change)} /> : null}
                     </div>
                     {a.steps.map((step) => (
-                      <StepRow key={step.kind} appointment={a} step={step} onChange={(change) => update(a.id, step.kind, change)} />
+                      <StepRow key={`${step.kind}-${step.updatedAt ?? ""}`} appointment={a} step={step} onChange={(change) => update(a.id, step.kind, change)} />
                     ))}
                   </div>
                 ) : null}
@@ -259,6 +264,75 @@ function StepRow({ appointment, step, onChange }: { appointment: FollowUpAppoint
       <span className="sr-only" aria-live="polite">
         {saving ? "Saving" : ""}
       </span>
+    </div>
+  );
+}
+
+/** Suggestions from that day's consultation note, which the team applies or ignores. */
+function SuggestSteps({ appointment, onApplied }: { appointment: FollowUpAppointment; onApplied: (kind: FollowUpKind, change: Partial<FollowUpStep>) => void }) {
+  const [steps, setSteps] = React.useState<Suggestion[] | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, start] = React.useTransition();
+  const [applying, startApplying] = React.useTransition();
+  const apply = () =>
+    startApplying(async () => {
+      for (const s of steps ?? []) {
+        const result = await saveFollowUpStep({ appointmentId: appointment.id, kind: s.kind, status: s.status, note: s.note });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        onApplied(s.kind, { status: s.status, note: s.note, updatedAt: new Date().toISOString() });
+      }
+      setSteps(null);
+    });
+  return (
+    <div className="flex basis-full flex-col gap-2 sm:basis-auto">
+      {steps ? null : (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          loading={pending}
+          onClick={() =>
+            start(async () => {
+              setError(null);
+              const result = await suggestFollowUp(appointment.id);
+              if (result.error) setError(result.error);
+              else setSteps(result.steps ?? []);
+            })
+          }
+        >
+          <Sparkles aria-hidden />
+          Suggest from the note
+        </Button>
+      )}
+      {error ? (
+        <p role="alert" className="type-small text-status-danger">
+          {error}
+        </p>
+      ) : null}
+      {steps ? (
+        <div className="flex flex-col gap-2 rounded-card border border-surface-border bg-surface-sunken p-3" aria-live="polite">
+          <p className="type-small text-content-muted">Suggested from the consultation note. Check them, then apply or ignore.</p>
+          <ul className="type-small flex flex-col gap-1">
+            {steps.map((s) => (
+              <li key={s.kind}>
+                <span className="type-value">{FOLLOW_UP_LABELS[s.kind]}</span>: {STATUS_LABELS[s.status]}
+                {s.note ? `. ${s.note}` : ""}
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" loading={applying} onClick={apply}>
+              Apply
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setSteps(null)}>
+              Ignore
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

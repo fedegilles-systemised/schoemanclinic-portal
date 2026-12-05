@@ -13,6 +13,7 @@ import { getMyStaffId } from "@/lib/data/patient-record";
 import { todayInLondon } from "@/lib/calendar/time";
 import { isLetterDraftingOn } from "@/lib/env";
 import { DRAFT_MODEL, draftLetter, type DraftedSections } from "@/lib/letters/ai-draft";
+import { libraryForAi } from "@/lib/ai/library";
 import { CONTENT_KEYS, DEFAULT_OPENING, readContent, SECTION_MAX, type LetterContent } from "@/lib/letters/sections";
 import { createClient } from "@/lib/supabase/server";
 
@@ -182,5 +183,6 @@ export async function draftLetterFromNote(patientId: string, letterId: string): 
     noteTitle: redactNote(input.note.title, input.patient),
     noteBody: redactNote(input.note.body, input.patient),
     bloodResults: letter.content.blood_results,
+    library: await libraryForAi(["example_letter", "protocol", "guide"], 150_000),
   });
 }
